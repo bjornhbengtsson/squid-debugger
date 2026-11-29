@@ -202,6 +202,113 @@ def apply_text(p: dict | None, status: str = "") -> str:
     return "\r\n".join(lines) + "\r\n"
 
 
+# ---------------------------------------------------------------- batch accept (ROUTING_HITL section 21)
+VIA_TO_VIA_MM = 0.20            # copper to copper between two vias of the same net (drill spacing, annular rings)
+
+
+def batch_eligible(p: dict, review_: dict, constraints: dict, net_class: dict[str, str]) -> str:
+    """'' when the proposal may go into a batch, else the reason it may not. Only PENDING proposals whose nets
+    are all auto-routed classes, or GND (the ground-via proposals), are eligible. Never: blocked, unreadable,
+    LOCKED nets (those are blocked already), or a hand-routed class ("suggestion only")."""
+    if p.get("error"):
+        return "unreadable"
+    if review_.get("status") != "pending":
+        return "blocked"
+    classes = constraints.get("net_classes") or {}
+    for net in p.get("nets") or []:
+        mode = str((classes.get(net_class.get(net, "")) or {}).get("route_mode", ""))
+        if mode.startswith("hand"):
+            return f"{net} is a hand-routed class"
+        if mode not in ("auto", "planes"):
+            return f"{net} has no auto class"
+    return ""
+
+
+def _copper_shapes(p: dict) -> list[tuple]:
+    """(net, layer, segment, half width, is_via) for every track and via of a proposal."""
+    out = [(o["n"], o["l"], (o["x1"], o["y1"], o["x2"], o["y2"]), o["w"] / 2, False) for o in p.get("tracks") or []]
+    out += [(v["n"], "Multi Layer", (v["x"], v["y"], v["x"], v["y"]), v["d"] / 2, True) for v in p.get("vias") or []]
+    return out
+
+
+def conflict_mm(a: dict, b: dict, constraints: dict) -> float | None:
+    """Smallest gap in mm between the copper of two proposals where it is below what is allowed, else None.
+    Different nets on a shared layer: fab.clearance_preferred. Two vias of the SAME net: VIA_TO_VIA_MM
+    (same-net tracks may touch: that is a connection)."""
+    need = float((constraints.get("fab") or {}).get("clearance_preferred", 0.15)) / bridge.MIL
+    via_need = VIA_TO_VIA_MM / bridge.MIL
+    worst = None
+    sb = _copper_shapes(b)
+    for net, layer, seg, half, is_via in _copper_shapes(a):
+        for onet, olayer, oseg, ohalf, o_via in sb:
+            if not bridge._same_layer(layer, olayer):
+                continue
+            if net != onet:
+                limit = need
+            elif is_via and o_via:
+                limit = via_need
+            else:
+                continue
+            gap = bridge.seg_seg_dist(seg, oseg) - half - ohalf
+            if gap < limit - 0.01 and (worst is None or gap < worst):
+                worst = gap
+    return None if worst is None else round(max(worst, 0.0) * bridge.MIL, 2)
+
+
+def select_batch(proposals: list[dict], reviews: list[dict], constraints: dict, net_class: dict[str, str]) -> dict:
+    """The proposals that can be accepted together with one click, checked AS A WHOLE.
+    Each proposal has so far only been checked against the board. Here every eligible proposal is also checked
+    against the copper of the ones already taken into the batch (in id order); one that conflicts is left out and
+    named with what it conflicts with. Returns {'ids', 'proposals', 'tracks', 'vias', 'left_out': [text]}."""
+    by_id = {r["id"]: r for r in reviews}
+    taken: list[dict] = []
+    left_out = []
+    for p in sorted(proposals, key=lambda q: q["id"]):
+        if batch_eligible(p, by_id.get(p["id"], {}), constraints, net_class):
+            continue                                      # not a batch candidate at all: shown on its own card
+        clash = None
+        for q in taken:
+            gap = conflict_mm(p, q, constraints)
+            if gap is not None:
+                clash = (q["id"], gap)
+                break
+        if clash:
+            left_out.append(f"{p['id']} conflicts with {clash[0]} ({clash[1]:.2f} mm)")
+        else:
+            taken.append(p)
+    return {"ids": [p["id"] for p in taken], "proposals": taken,
+            "tracks": sum(len(p["tracks"]) for p in taken), "vias": sum(len(p["vias"]) for p in taken),
+            "left_out": left_out}
+
+
+def batch_text(batch: dict) -> str:
+    """One line for the HUD, e.g. 'batch: 5 proposals, 141 vias, 141 tracks, 2 left out: P-007 conflicts ...'."""
+    if not batch["ids"] and not batch["left_out"]:
+        return "batch: none"
+    text = f"batch: {len(batch['ids'])} proposals, {batch['vias']} vias, {batch['tracks']} tracks"
+    if batch["left_out"]:
+        text += f", {len(batch['left_out'])} left out: " + "; ".join(batch["left_out"][:2])
+        if len(batch["left_out"]) > 2:
+            text += f" (+{len(batch['left_out']) - 2} more)"
+    return text
+
+
+def apply_batch_text(batch: dict) -> str:
+    """apply_batch.hud: what the HUD's "Accept batch" creates. Header, ids=, count=, then per proposal a prop= line
+    followed by its trk= / via= lines (same format as apply.hud). An empty batch has no ids and no copper lines."""
+    lines = [HUD_HEADER.replace("ghost preview", "batch accept list"),
+             "ids=" + ",".join(batch["ids"]), f"count={len(batch['ids'])}"]
+    ox, oy = ORIGIN_MILS
+    for p in batch["proposals"]:
+        lines.append(f"prop={p['id']}")
+        for o in p["tracks"]:
+            lines.append(f"trk={o['n']}|{'B' if o['l'] == 'Bottom Layer' else 'T'}|{_units(o['x1'], ox)}|{_units(o['y1'], oy)}|"
+                         f"{_units(o['x2'], ox)}|{_units(o['y2'], oy)}|{_units(o['w'])}")
+        for v in p["vias"]:
+            lines.append(f"via={v['n']}|{_units(v['x'], ox)}|{_units(v['y'], oy)}|{_units(v['d'])}|{_units(v['h'])}")
+    return "\r\n".join(lines) + "\r\n"
+
+
 def copper_keys(p: dict) -> dict[str, list]:
     """net -> copper keys of this proposal, in the form bridge.free_copper gives for a dump (to recognise it later)."""
     return bridge.free_copper({"tracks": p["tracks"], "vias": p["vias"]})

@@ -234,6 +234,7 @@ def build_state(board: dict, constraints: dict, parts_yaml: dict, *, mode: str =
             proposal.apply_class_widths(p, constraints, classes)
     reviews = [proposal.review(p, set(board["pads"]), owners, constraints, classes, board.get("obstacles"), dump)
                for p in proposals or []]
+    batch = proposal.select_batch([p for p in proposals or [] if not p.get("error")], reviews, constraints, classes)
     for r in reviews:
         if r["status"] == "pending":
             for net in r["nets"]:
@@ -251,6 +252,8 @@ def build_state(board: dict, constraints: dict, parts_yaml: dict, *, mode: str =
         "owner_counts": counts,
         "owners": owners,
         "net_class": classes,
+        "batch": {"ids": batch["ids"], "tracks": batch["tracks"], "vias": batch["vias"], "left_out": batch["left_out"],
+                  "text": proposal.batch_text(batch)},
         "proposals": reviews,
         "bridge": info,
         "checks": build_checks(board, constraints, parts_yaml, progress, dump, classes),
@@ -305,6 +308,9 @@ def hud_state_text(state: dict) -> str:
     if len(props) > 1:
         card += f"   (+{len(props) - 1} more)"
     lines.append(f"proposal_text={_flat(card)}")
+    b = state.get("batch") or {}
+    lines.append(f"batch_text={_flat(b.get('text', 'batch: none'))}")
+    lines.append(f"batch_count={len(b.get('ids') or [])}")
     lines += [f"check={ch['status'].upper()}|{_flat(ch['text'])}" for ch in state["checks"]]
     lines += [f"message={_flat(m)}" for m in state["messages"][-3:]]
     return "\r\n".join(lines) + "\r\n"
@@ -391,41 +397,70 @@ def load_accepted(session: Path) -> dict[str, dict]:
         return {}
 
 
+def _file_proposal(pid: str, session: Path, folder: str) -> None:
+    src = session / "proposals" / f"{pid}.json"
+    dest = session / "proposals" / folder
+    dest.mkdir(parents=True, exist_ok=True)
+    n = len(list(dest.glob(f"{pid}*.json")))
+    os.replace(src, dest / (f"{pid}.json" if n == 0 else f"{pid}_{n + 1}.json"))
+
+
+def _record_accept(pid: str, lock: bool, session: Path) -> str:
+    """Record one proposal's copper as accepted (accepted.json) and file it under accepted/. '' = done, else why not."""
+    if not pid or not (session / "proposals" / f"{pid}.json").exists():
+        return f"no proposal {pid or '(no id)'}"
+    prop = next((p for p in proposal.load_proposals(session) if p["id"] == pid and not p.get("error")), None)
+    if prop is None:
+        return f"proposal {pid} could not be read"
+    try:                                               # the HUD created the copper at the class widths (apply.hud)
+        constraints = load_inputs()[1]
+        proposal.apply_class_widths(prop, constraints, net_classes(constraints, prop["nets"]))
+    except (OSError, ValueError, KeyError):
+        pass
+    accepted = load_accepted(session)
+    for net, keys in proposal.copper_keys(prop).items():
+        rec = accepted.setdefault(net, {"keys": [], "lock": False, "ids": []})
+        rec["keys"] += [list(k) for k in keys]
+        rec["lock"] = bool(lock) or bool(rec.get("lock"))
+        rec["ids"].append(pid)
+    write_atomic(session / "accepted.json", json.dumps(accepted) + "\n")
+    _file_proposal(pid, session, "accepted")
+    return ""
+
+
 def act_on(cmd: dict, session: Path) -> tuple[str, str]:
     """Carry out one HUD command. Returns (action for the log, text for the HUD).
     accept: the HUD has ALREADY put the proposal's copper on the board; here it is recorded as accepted copper
             (so the next dump does not take it for a hand edit) and the proposal file is filed under accepted/.
+    accept_batch: the same for every proposal in "proposals"; one log line per proposal plus the batch line.
     reject: the proposal file is filed under rejected/.  Everything else is only logged."""
     kind = cmd.get("cmd")
+    if kind == "accept_batch":
+        ids = [str(i) for i in cmd.get("proposals") or []]
+        done, failed = [], []
+        stamp = dt.datetime.now().isoformat(timespec="seconds")
+        with open(session / "log.jsonl", "a", encoding="utf-8") as fh:
+            for pid in ids:
+                why = _record_accept(pid, bool(cmd.get("lock")), session)
+                (failed if why else done).append(pid)
+                fh.write(json.dumps({"received": stamp, "who": "engineer", "action": "accept" if not why else "accept_unknown",
+                                     "proposal": pid, "batch": cmd.get("id"), **({"why": why} if why else {})}) + "\n")
+        text = f"accepted batch of {len(done)}: " + ", ".join(done[:6]) + (f" (+{len(done) - 6} more)" if len(done) > 6 else "")
+        if failed:
+            text += f"; NOT recorded: {', '.join(failed)}"
+        return "accept_batch", text
     if kind not in ("accept", "reject"):
         detail = cmd.get("value") or cmd.get("text") or ""
         return "logged_only", f"logged: {kind or '?'} {detail}".strip() + " (not acted on yet)"
     pid = str(cmd.get("proposal") or "")              # "id" is the command's own id (H-12), added by the HUD
-    src = session / "proposals" / f"{pid}.json"
-    if not pid or not src.exists():
-        return f"{kind}_unknown", f"{kind}: no proposal {pid or '(no id)'}"
     if kind == "accept":
-        prop = next((p for p in proposal.load_proposals(session) if p["id"] == pid and not p.get("error")), None)
-        if prop is None:
-            return "accept_unreadable", f"accept: proposal {pid} could not be read"
-        try:                                           # the HUD created the copper at the class widths (apply.hud)
-            constraints = load_inputs()[1]
-            proposal.apply_class_widths(prop, constraints, net_classes(constraints, prop["nets"]))
-        except (OSError, ValueError, KeyError):
-            pass
-        accepted = load_accepted(session)
-        for net, keys in proposal.copper_keys(prop).items():
-            rec = accepted.setdefault(net, {"keys": [], "lock": False, "ids": []})
-            rec["keys"] += [list(k) for k in keys]
-            rec["lock"] = bool(cmd.get("lock"))
-            rec["ids"].append(pid)
-        write_atomic(session / "accepted.json", json.dumps(accepted) + "\n")
-    dest = session / "proposals" / ("accepted" if kind == "accept" else "rejected")
-    dest.mkdir(parents=True, exist_ok=True)
-    n = len(list(dest.glob(f"{pid}*.json")))
-    os.replace(src, dest / (f"{pid}.json" if n == 0 else f"{pid}_{n + 1}.json"))
-    if kind == "accept":
+        why = _record_accept(pid, bool(cmd.get("lock")), session)
+        if why:
+            return ("accept_unknown" if why.startswith("no proposal") else "accept_unreadable"), f"accept: {why}"
         return ("accept_lock" if cmd.get("lock") else "accept"), f"accepted {pid}" + (" and locked" if cmd.get("lock") else "")
+    if not pid or not (session / "proposals" / f"{pid}.json").exists():
+        return "reject_unknown", f"reject: no proposal {pid or '(no id)'}"
+    _file_proposal(pid, session, "rejected")
     why = f": {cmd['why']}" if cmd.get("why") else ""
     return "reject", f"rejected {pid}{why}"
 
@@ -505,6 +540,9 @@ def run_once(session: Path = SESSION, heartbeat: int = 0, seen: int = 0, message
     shown = next((p for p in proposals if p["id"] == current and not p.get("error")), None)
     write_atomic(session / "preview.hud", proposal.preview_text(shown))
     write_atomic(session / "apply.hud", proposal.apply_text(shown, state["proposals"][0]["status"] if shown else ""))
+    in_batch = set(state["batch"]["ids"])               # proposals carry the class widths since build_state
+    write_atomic(session / "apply_batch.hud", proposal.apply_batch_text(
+        {"ids": state["batch"]["ids"], "proposals": [p for p in sorted(proposals, key=lambda q: q["id"]) if p["id"] in in_batch]}))
     write_state(state, session)
     write_hud_views(state, board, parts_yaml, session, constraints)
     return state, seen, messages
