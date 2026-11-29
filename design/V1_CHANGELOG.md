@@ -622,13 +622,16 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** compute connectivity in Python from the geometry (re-implements what Altium already knows);
   a separate script file for the bridge (calls between script files are unproven here, so it lives in the HUD file).
 
-## 40. Router copilot: quicker automatic dumps, last dump shown (Nov 29; NOT yet run in Altium)
+## 40. Router copilot: quicker automatic dumps, last dump shown (Nov 29; run in Altium the same day)
 - **What:** the automatic 10-second dump now reads only the copper and the ratsnest, not all 162 parts and their
   pads again; the pads come from the last full dump (button, first dump, every 30th). The HUD's bottom line shows
   the number, time and duration of the last dump.
 - **Why:** a dump froze Altium for about 1.4 s, and automatic dumps gave no sign that they had happened.
-- **Not measured yet:** how much faster the copper-only dump is. Each dump now reports the time spent on pads, so
-  the first run in Altium gives the number.
+- **Measured in Altium 26.11.1 (Nov 29):** a full dump took 1412 ms, of which 1005 ms was reading parts and pads.
+  Five automatic copper-only dumps took 386 to 406 ms each, so the freeze is about 0.4 s instead of 1.4 s. The
+  window kept showing 0 / 369 during them, and the bottom line counted dump 3, 4, 5, 6 with time and duration.
+- **Not tested:** that the 30th dump is a full one again (five minutes of waiting); how 0.4 s every 10 s feels
+  while routing; dump time once there is real copper on the board.
 - **Alternatives:** dump less often (slower to notice a hand edit); detect changes before dumping (needs calls that
   have not been proven in this Altium).
 
