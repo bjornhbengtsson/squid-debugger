@@ -331,6 +331,23 @@ Begin
   Result := '"x1":' + BM(Rc.Left, BrX0) + ',"y1":' + BM(Rc.Bottom, BrY0) + ',"x2":' + BM(Rc.Right, BrX0) + ',"y2":' + BM(Rc.Top, BrY0);
 End;
 
+{ Found in Altium on Nov 29: once a through-hole pad connects to an internal plane, Pd.BoundingRectangle grows by the
+  plane relief (about 10 mil per side). P3-5 and P3-6 then overlapped, counted as already joined, and the total went
+  from 369 to 368; the clearance check also saw fatter pads. The box is now built from the pad's own copper size:
+  x, y, TopXSize, TopYSize, Rotation (all already run here by place_v1.pas ProbePads). At 90 / 270 degrees X and Y
+  swap; at any other angle the larger size is used both ways (slightly strict, never too small). }
+Function PadBox(Pd : IPCB_Pad) : String;
+Var HX, HY, R : Integer;
+Begin
+  HX := Pd.TopXSize Div 2; HY := Pd.TopYSize Div 2;
+  R := Round(Pd.Rotation) Mod 180; If R < 0 Then R := R + 180;
+  If R = 90 Then Begin R := HX; HX := HY; HY := R; End
+  Else If R <> 0 Then Begin
+    If HY > HX Then HX := HY Else HY := HX;
+  End;
+  Result := '"x1":' + BM(Pd.x - HX, BrX0) + ',"y1":' + BM(Pd.y - HY, BrY0) + ',"x2":' + BM(Pd.x + HX, BrX0) + ',"y2":' + BM(Pd.y + HY, BrY0);
+End;
+
 Function BIter(Board : IPCB_Board; Kind : Integer; Copper : Boolean) : IPCB_BoardIterator;
 Var It : IPCB_BoardIterator;
 Begin
@@ -371,7 +388,7 @@ Begin
     While Pd <> Nil Do Begin
       N := ''; If Pd.Net <> Nil Then N := JsonEsc(Pd.Net.Name);
       If FirstPad = 1 Then Begin Lead := ''; FirstPad := 0; End Else Lead := ',';
-      P.Add(Lead + '{"d":"' + D + '","p":"' + JsonEsc(Pd.Name) + '","l":"' + Layer2String(Pd.Layer) + '",' + BBox(Pd.BoundingRectangle) + ',"n":"' + N + '"}');
+      P.Add(Lead + '{"d":"' + D + '","p":"' + JsonEsc(Pd.Name) + '","l":"' + Layer2String(Pd.Layer) + '",' + PadBox(Pd) + ',"n":"' + N + '"}');
       Pd := G.NextPCBObject;
     End;
     C.GroupIterator_Destroy(G);
