@@ -635,6 +635,22 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** dump less often (slower to notice a hand edit); detect changes before dumping (needs calls that
   have not been proven in this Altium).
 
+## 41. Router copilot: proposals shown as ghost tracks on Mechanical 15 (Nov 29; NOT yet run in Altium)
+- **What:** a candidate route (a "proposal") can now be shown on the board before anything is decided. The HUD draws
+  it as plain lines on the mechanical layer 15: solid for the top side, dashed for the bottom side, an octagon for a
+  via. They carry no net and are not copper. Show ghost draws, Clear ghost removes exactly what was drawn.
+- **First write to the board file:** until now the copilot only read. It still never touches copper, parts or text.
+- **Rules already enforced:** a proposal that touches a net the engineer owns (locked), or that breaks the power
+  width or keep-out zone rules, is marked blocked.
+- **Why Mechanical 15:** chosen by Bjorn; mechanical layers have no electrical meaning and are not in the Gerber set
+  for copper.
+- **Test proposal:** there is no router yet, so `proposal.py demo` makes a straight two-segment line between two
+  pads that ignores everything in its way. It exists to test the drawing, not to be used.
+- **Tested without Altium:** 54 unit tests. **Not tested:** the drawing itself in Altium.
+- **Alternatives:** draw ghosts as real copper marked "proposed" (risky: it changes connectivity and DRC); a separate
+  generated script per proposal (needs File > Run Script each time); a second mechanical layer for the bottom side
+  (one layer was asked for, so the bottom side is dashed).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

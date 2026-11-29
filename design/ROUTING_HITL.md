@@ -249,3 +249,29 @@ So a timer dump blocks Altium for about 0.4 s instead of 1.4 s. What remains is 
 writing the file; with tracks on the board this part will grow. Whether 0.4 s every 10 s is smooth enough while
 routing is still for Bjorn to judge by hand.
 
+## 13. Proposals and the ghost preview (build step 3; code written Nov 29, NOT yet run in Altium)
+**This is the first step that writes to the board file.** It adds no copper: the only objects the HUD creates or
+deletes are its own tracks on **Mechanical 15**, without a net, and only when a button is pressed.
+
+- **Proposal file:** `route_session/proposals/P-001.json`, same keys and units as `board_dump.json` (format in the
+  header of `tools/route/proposal.py`). Nothing produces real proposals yet; `python tools/route/proposal.py demo
+  [NET]` writes a test one (a straight dogleg between two pads that **ignores obstacles**: for testing the
+  preview only), and `... clear` deletes them.
+- **Review (Python):** a proposal is `pending`, or `blocked` when it touches a `LOCKED` net (authority rule 1), names
+  an unknown net, leaves Top/Bottom, is empty, or fails the width or zone check (rule 4). A pending proposal's nets
+  show as `PROPOSED` ("pending" in the HUD's owner counts); this is display only and is not written to `owners.json`.
+- **Ghost geometry (Python → `preview.hud`):** Top tracks are one solid line at their real width, Bottom tracks are
+  dashed (40 mil on / 40 off), a via is an octagon at its pad diameter. Coordinates are written as whole numbers in
+  Altium's internal units, so the HUD needs no decimal parsing.
+- **HUD:** a proposal card, **Show ghost** and **Clear ghost**. Every track drawn is listed (by exact coordinates) in
+  `route_session/preview_drawn.txt`; Clear ghost removes exactly the listed tracks, so anything else on Mechanical 15
+  is left alone. Show ghost first clears the previous ghost. Each draw or clear is one undo step. `RunGhostClear`
+  clears without the HUD.
+- **Consequences to know:** the board tab shows as modified after a draw; **clear the ghost before saving the board**
+  (a saved ghost is harmless electrically but would sit in the file). The bridge dump reads copper layers only, so a
+  ghost never counts as copper and never locks a net. Mechanical 15 must be visible in the View Configuration to see it.
+- **New in this Altium (confirm in the test):** creating a track on the board (not in a library) on a layer given as
+  a number, the layer search `Layer2String(1..120) = 'Mechanical 15'`, `ParseInt` (digits via `Pos`, no `StrToInt`),
+  removing tracks collected through a board iterator with a one-layer filter.
+- **Not built yet:** Accept / Reject / Retry (steps 4 and 5), ghosts for arcs.
+

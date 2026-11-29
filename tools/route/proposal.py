@@ -1,0 +1,236 @@
+"""Proposals and their ghost preview (design/ROUTING_HITL.md, build step 3).
+
+A proposal is candidate copper that is NOT on the board yet: route_session/proposals/P-001.json
+
+    {"id": "P-001", "source": "demo", "note": "...", "nets": ["CAN_INT"],
+     "tracks": [{"n": "CAN_INT", "l": "Top Layer", "x1": .., "y1": .., "x2": .., "y2": .., "w": 7.87}],
+     "vias":   [{"n": "CAN_INT", "x": .., "y": .., "d": 23.62, "h": 11.81}]}
+
+Same keys and units as board_dump.json (mils, pcb_dump.txt frame), so accepted copper can later be matched
+against a dump. The HUD draws the current proposal as "ghost" tracks on Mechanical 15: no net, no copper.
+DelphiScript cannot parse JSON or decimals safely, so the orchestrator writes route_session/preview.hud with
+ready-to-draw segments in Altium's internal units (integers, 10000 per mil, absolute coordinates):
+
+    id=P-001
+    seg=x1|y1|x2|y2|width
+
+    python tools/route/proposal.py demo [NET]   write a test proposal (straight dogleg, ignores obstacles)
+    python tools/route/proposal.py clear        delete all proposals
+"""
+from __future__ import annotations
+
+import json
+import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bridge  # noqa: E402
+
+ORIGIN_MILS = (11558.4886, 3895.504)     # board origin: BrX0 / BrY0 in copilot_hud.pas, X0 / Y0 in DumpV1
+UNITS_PER_MIL = 10000                    # Altium internal coordinate units
+ROUTABLE = ("Top Layer", "Bottom Layer")
+DASH_MILS = 40.0                         # Bottom-layer ghosts are dashed: 40 on, 40 off
+VIA_LINE_MILS = 4.0
+HUD_HEADER = "# router copilot ghost preview v1 - derived from the current proposal, do not edit"
+
+
+# ---------------------------------------------------------------- reading + checking
+def load_proposals(session: Path) -> list[dict]:
+    """Every readable proposals/*.json, sorted by id. A broken file becomes {'id', 'error'}."""
+    out = []
+    for path in sorted((session / "proposals").glob("*.json")):
+        try:
+            p = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(p, dict):
+                raise ValueError("not an object")
+            p.setdefault("id", path.stem)
+            p.setdefault("tracks", [])
+            p.setdefault("vias", [])
+            p["nets"] = sorted({o.get("n", "") for o in p["tracks"] + p["vias"]})
+            for o in p["tracks"]:
+                for k in ("x1", "y1", "x2", "y2", "w"):
+                    o[k] = float(o[k])
+            for o in p["vias"]:
+                for k in ("x", "y", "d", "h"):
+                    o[k] = float(o[k])
+        except (ValueError, KeyError, TypeError) as exc:
+            p = {"id": path.stem, "error": f"unreadable proposal: {exc}", "tracks": [], "vias": [], "nets": []}
+        out.append(p)
+    return out
+
+
+def length_mm(p: dict) -> float:
+    return sum(math.hypot(o["x2"] - o["x1"], o["y2"] - o["y1"]) for o in p["tracks"]) * bridge.MIL
+
+
+def review(p: dict, board_nets, owners: dict[str, str], constraints: dict, net_class: dict[str, str]) -> dict:
+    """Summary the HUD and state.json show. status: pending | blocked (may not be shown as acceptable).
+    Blocked when it touches a LOCKED net (authority rule 1), names an unknown net, leaves Top/Bottom,
+    is empty, or fails a hard check (rule 4)."""
+    problems = []
+    if p.get("error"):
+        problems.append(p["error"])
+    elif not p["tracks"] and not p["vias"]:
+        problems.append("empty proposal")
+    unknown = [n for n in p["nets"] if n not in board_nets]
+    if unknown:
+        problems.append("unknown net: " + ", ".join(n or "(none)" for n in unknown))
+    locked = [n for n in p["nets"] if owners.get(n) == "LOCKED"]
+    if locked:
+        problems.append("touches LOCKED net: " + ", ".join(locked))
+    layers = sorted({o["l"] for o in p["tracks"]})
+    off = [layer for layer in layers if layer not in ROUTABLE]
+    if off:
+        problems.append("not a routable layer: " + ", ".join(off))
+    as_dump = {"tracks": p["tracks"], "arcs": [], "vias": p["vias"], "areas": []}
+    checks = []
+    for cid, (status, text) in (("HF-WIDTH", bridge.width_check(as_dump, constraints)),
+                                ("HF-ZONE", bridge.zone_check(as_dump, constraints, net_class))):
+        checks.append({"id": cid, "status": status, "text": text})
+        if status == "fail":
+            problems.append(text)
+    return {"id": p["id"], "source": p.get("source", ""), "note": p.get("note", ""), "nets": p["nets"],
+            "status": "blocked" if problems else "pending", "problems": problems,
+            "length_mm": round(length_mm(p), 2), "tracks": len(p["tracks"]), "vias": len(p["vias"]),
+            "layers": layers, "checks": checks}
+
+
+def card_text(r: dict) -> str:
+    """One line for the HUD's proposal card."""
+    where = "+".join(layer.split()[0] for layer in r["layers"]) or "-"
+    text = f"{r['id']}  {', '.join(r['nets'][:3]) or '-'}  {where}  {r['length_mm']:.1f} mm  {r['vias']} vias"
+    if r["source"]:
+        text += f"  ({r['source']})"
+    if r["status"] == "blocked":
+        text += "  BLOCKED: " + "; ".join(r["problems"])[:120]
+    return text
+
+
+# ---------------------------------------------------------------- ghost geometry
+def _dashes(x1, y1, x2, y2, dash=DASH_MILS):
+    length = math.hypot(x2 - x1, y2 - y1)
+    if length <= dash:
+        return [(x1, y1, x2, y2)]
+    ux, uy = (x2 - x1) / length, (y2 - y1) / length
+    out, pos = [], 0.0
+    while pos < length:
+        end = min(pos + dash, length)
+        out.append((x1 + ux * pos, y1 + uy * pos, x1 + ux * end, y1 + uy * end))
+        pos += 2 * dash
+    return out
+
+
+def ghost_segments(p: dict) -> list[tuple]:
+    """(x1, y1, x2, y2, width) in mils. Top tracks: one solid line at the real width. Bottom tracks: dashed.
+    Via: an octagon at the pad diameter."""
+    segs = []
+    for o in p["tracks"]:
+        if o["l"] == "Bottom Layer":
+            segs += [(*d, o["w"]) for d in _dashes(o["x1"], o["y1"], o["x2"], o["y2"])]
+        else:
+            segs.append((o["x1"], o["y1"], o["x2"], o["y2"], o["w"]))
+    for v in p["vias"]:
+        r = v["d"] / 2
+        pts = [(v["x"] + r * math.cos(math.radians(22.5 + 45 * k)), v["y"] + r * math.sin(math.radians(22.5 + 45 * k)))
+               for k in range(9)]
+        segs += [(*pts[k], *pts[k + 1], VIA_LINE_MILS) for k in range(8)]
+    return segs
+
+
+def _units(mils: float, origin: float = 0.0) -> int:
+    return round((mils + origin) * UNITS_PER_MIL)
+
+
+def preview_text(p: dict | None) -> str:
+    """preview.hud for one proposal; with None, a file that says there is nothing to draw."""
+    lines = [HUD_HEADER, f"id={p['id'] if p else ''}"]
+    for x1, y1, x2, y2, w in (ghost_segments(p) if p else []):
+        lines.append(f"seg={_units(x1, ORIGIN_MILS[0])}|{_units(y1, ORIGIN_MILS[1])}|"
+                     f"{_units(x2, ORIGIN_MILS[0])}|{_units(y2, ORIGIN_MILS[1])}|{_units(w)}")
+    return "\r\n".join(lines) + "\r\n"
+
+
+# ---------------------------------------------------------------- demo proposal (for testing the preview only)
+def _centre(pad: dict) -> tuple[float, float]:
+    b = pad["box"]
+    return (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+
+
+def dogleg(a, b) -> list[tuple]:
+    """a -> b with 45-degree corners only: one straight run, then one diagonal. Ignores everything in between."""
+    (x1, y1), (x2, y2) = a, b
+    dx, dy = x2 - x1, y2 - y1
+    diag = min(abs(dx), abs(dy))
+    if diag < 1e-6 or abs(abs(dx) - abs(dy)) < 1e-6:
+        return [(x1, y1, x2, y2)]
+    if abs(dx) > abs(dy):
+        mx, my = x2 - math.copysign(diag, dx), y1
+    else:
+        mx, my = x1, y2 - math.copysign(diag, dy)
+    return [(x1, y1, mx, my), (mx, my, x2, y2)]
+
+
+def _shared_layer(a: str, b: str) -> str | None:
+    """Copper layer two pads can be joined on without a via; a through-hole pad ('Multi Layer') is on both."""
+    if a == b:
+        return "Top Layer" if a == "Multi Layer" else a
+    if "Multi Layer" in (a, b):
+        return b if a == "Multi Layer" else a
+    return None
+
+
+def demo_proposal(board: dict, constraints: dict, net_class: dict[str, str], net: str | None = None,
+                  pid: str = "P-001") -> dict:
+    """Join the two closest same-layer pads of `net` (default: the shortest Top-layer two-pad net) with a dogleg.
+    This is NOT a route: it ignores obstacles. Its only job is to give the preview something to draw."""
+    best = None
+    for name, pads in sorted(board["pads"].items()):
+        if net and name != net:
+            continue
+        real = [p for p in pads if p["pad"] != "via" and p["layer"] in ROUTABLE + ("Multi Layer",)]
+        if not net and (len(real) != 2 or name == "GND"):
+            continue
+        for i in range(len(real)):
+            for j in range(i):
+                layer = _shared_layer(real[i]["layer"], real[j]["layer"])
+                if layer and (net or layer == "Top Layer"):
+                    a, b = _centre(real[j]), _centre(real[i])
+                    d = math.hypot(a[0] - b[0], a[1] - b[1])
+                    if d > 20 and (best is None or d < best[0]):
+                        best = (d, name, real[j], real[i], layer)
+    if best is None:
+        raise SystemExit(f"no pad pair found for {net or 'any two-pad Top-layer net'}")
+    _, name, pa, pb, layer = best
+    width = float((constraints.get("net_classes") or {}).get(net_class.get(name, ""), {}).get("width") or 0.2) / bridge.MIL
+    tracks = [{"n": name, "l": layer, "x1": round(s[0], 2), "y1": round(s[1], 2), "x2": round(s[2], 2),
+               "y2": round(s[3], 2), "w": round(width, 2)} for s in dogleg(_centre(pa), _centre(pb))]
+    return {"id": pid, "source": "demo", "nets": [name], "tracks": tracks, "vias": [],
+            "note": f"{pa['des']}-{pa['pad']} to {pb['des']}-{pb['pad']}: straight dogleg that ignores obstacles. "
+                    "For testing the preview only; never accept it as a route."}
+
+
+def main(argv: list[str]) -> None:
+    import copilot as cp
+    session = cp.SESSION
+    if argv[:1] == ["clear"]:
+        n = 0
+        for path in (session / "proposals").glob("*.json"):
+            path.unlink()
+            n += 1
+        print(f"deleted {n} proposal(s)")
+    elif argv[:1] == ["demo"]:
+        board, constraints, _ = cp.load_inputs()
+        dump = bridge.load_dump(session)
+        board = (bridge.board_from_dump(dump) if dump else None) or bridge.load_pads_cache(session) or board
+        classes = cp.net_classes(constraints, sorted(board["pads"]))
+        p = demo_proposal(board, constraints, classes, argv[1] if len(argv) > 1 else None)
+        cp.write_atomic(session / "proposals" / f"{p['id']}.json", json.dumps(p, indent=1) + "\n")
+        print(f"wrote proposals/{p['id']}.json: {p['nets'][0]}, {len(p['tracks'])} tracks, {length_mm(p):.1f} mm")
+        print(p["note"])
+    else:
+        print(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

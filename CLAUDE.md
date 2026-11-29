@@ -202,6 +202,11 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   counts the dumps; 30th-dump-is-full NOT tested; table in ROUTING_HITL.md 12a): timer dumps are copper-only ("kind":"copper"; pads from route_session/
   pads_cache.json, written at each full dump = button / first / every 30th); "ms_pads" in the dump tells if pads were the
   slow part; status line shows the last dump.
+- GHOST PREVIEW (Nov 29, changelog #41, ROUTING_HITL.md section 13; NOT yet run in Altium): FIRST BOARD WRITE of the copilot.
+  HUD Show ghost / Clear ghost draw the current proposal (route_session/proposals/P-*.json -> preview.hud) as net-less tracks
+  on Mechanical 15 only; preview_drawn.txt lists them and Clear removes exactly those. Never copper. Clear the ghost before
+  saving the board. Test proposal: python tools/route/proposal.py demo [NET] (ignores obstacles: never accept it) / clear.
+  Proposals touching a LOCKED net or failing width/zone are "blocked". 54 tests.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
