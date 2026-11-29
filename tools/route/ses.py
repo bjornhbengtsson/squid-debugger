@@ -147,8 +147,28 @@ def to_proposal(pid: str, net: str, route: dict, source: str = "freerouting") ->
             "tracks": route["tracks"], "vias": route["vias"]}
 
 
-def write_proposals(nets: dict[str, dict], names: list[str], session: Path = SESSION) -> list[str]:
-    """One proposal file per named net, replacing the pending ones (accepted/ and rejected/ are left alone)."""
+def pairs_of(constraints: dict) -> dict[str, str]:
+    """net -> its differential-pair partner, from every class with a diff_pair."""
+    out = {}
+    for cls in (constraints.get("net_classes") or {}).values():
+        pair = cls.get("diff_pair")
+        if pair and len(pair) == 2:
+            out[pair[0]], out[pair[1]] = pair[1], pair[0]
+    return out
+
+
+def write_proposals(nets: dict[str, dict], names: list[str], session: Path = SESSION,
+                    pairs: dict[str, str] | None = None) -> list[str]:
+    """One proposal file per named net, replacing the pending ones (accepted/ and rejected/ are left alone).
+    A net of a differential pair brings its partner into the SAME proposal: the pair is judged and accepted as one."""
+    pairs = pairs or {}
+    done, groups = set(), []
+    for name in names:
+        if name in done:
+            continue
+        group = [name] + ([pairs[name]] if pairs.get(name) in nets else [])
+        done.update(group)
+        groups.append(group)
     missing = [n for n in names if n not in nets]
     if missing:
         raise KeyError("not routed in the session file: " + ", ".join(missing))
@@ -157,9 +177,10 @@ def write_proposals(nets: dict[str, dict], names: list[str], session: Path = SES
     for old in folder.glob("*.json"):
         old.unlink()
     written = []
-    for k, name in enumerate(names, start=1):
+    for k, group in enumerate(groups, start=1):
         pid = f"P-{k:03d}"
-        (folder / f"{pid}.json").write_text(json.dumps(to_proposal(pid, name, nets[name]), indent=1) + "\n", encoding="utf-8")
+        route = {"tracks": [o for n in group for o in nets[n]["tracks"]], "vias": [o for n in group for o in nets[n]["vias"]]}
+        (folder / f"{pid}.json").write_text(json.dumps(to_proposal(pid, " + ".join(group), route), indent=1) + "\n", encoding="utf-8")
         written.append(pid)
     return written
 
@@ -287,8 +308,9 @@ def main(argv: list[str]) -> None:
         if SUGGEST.exists():                               # hand-routed classes: only the suggestion run has them
             extra = read_session(SUGGEST.read_text(encoding="utf-8", errors="replace"))
             nets.update({n: r for n, r in extra.items() if n not in nets or not nets[n]["tracks"]})
-        ids = write_proposals(nets, argv[2:])
-        print("wrote " + ", ".join(f"{i} ({n})" for i, n in zip(ids, argv[2:])))
+        constraints = yaml.safe_load(cp.CONSTRAINTS.read_text(encoding="utf-8")) or {}
+        ids = write_proposals(nets, argv[2:], pairs=pairs_of(constraints))
+        print("wrote " + ", ".join(ids) + " for " + ", ".join(argv[2:]))
         return
     print(__doc__)
 

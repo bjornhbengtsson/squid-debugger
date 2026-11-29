@@ -102,7 +102,8 @@ def review(p: dict, board_nets, owners: dict[str, str], constraints: dict, net_c
            obstacles: list[dict] | None = None, dump: dict | None = None) -> dict:
     """Summary the HUD and state.json show. status: pending | blocked (Accept is refused for a blocked one).
     Blocked when it touches a LOCKED net (authority rule 1), names an unknown net, leaves Top/Bottom,
-    is empty, or fails a hard check (rule 4): power width, zones, clearance to other nets."""
+    is empty, or fails a hard check (rule 4): power width, zones, clearance to other nets, or the finer rules
+    of its net class (vias, length, differential pair kept together)."""
     problems = []
     if p.get("error"):
         problems.append(p["error"])
@@ -122,7 +123,8 @@ def review(p: dict, board_nets, owners: dict[str, str], constraints: dict, net_c
     checks = []
     for cid, (status, text) in (("HF-WIDTH", bridge.width_check(as_dump, constraints)),
                                 ("HF-ZONE", bridge.zone_check(as_dump, constraints, net_class)),
-                                ("HF-CLEAR", bridge.clearance_check(p, obstacles or [], dump, constraints))):
+                                ("HF-CLEAR", bridge.clearance_check(p, obstacles or [], dump, constraints)),
+                                ("HF-CLASS", bridge.class_rule_check(p, constraints, net_class))):
         checks.append({"id": cid, "status": status, "text": text})
         if status == "fail":
             problems.append(text)
@@ -138,8 +140,10 @@ def card_text(r: dict) -> str:
     text = f"{r['id']}  {', '.join(r['nets'][:3]) or '-'}  {where}  {r['length_mm']:.1f} mm  {r['vias']} vias"
     if r["source"]:
         text += f"  ({r['source']})"
+    seen_tags = set()
     for net, w in list((r.get("widths") or {}).items())[:2]:      # net class and the width that will be accepted
-        if w.get("class"):
+        if w.get("class") and (w["class"], w.get("changed")) not in seen_tags:    # a pair shares one tag
+            seen_tags.add((w["class"], w.get("changed")))
             text += f"  [{w['class']} {w['width_mm']:.2f} mm" if w.get("width_mm") else f"  [{w['class']}"
             if w.get("changed"):
                 text += f", widened from {w['from_mm']:.2f}"

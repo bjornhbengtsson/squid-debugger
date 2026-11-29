@@ -195,3 +195,42 @@ def test_guidance_names_special_roles():
     assert "CAN_H, CAN_L: 0.25 mm, gap 0.20 mm, hand-routed" in pair and "(RES 4.5)" in pair
     assert any(ln.startswith("SIGNAL CAN_TX: 0.20 mm, auto-routed") for ln in u2)
     assert not any("DECOUPLING" in ln for ln in guide.guidance("R1", [("1", "+5V_TGT"), ("2", "GND")], cls, c))
+
+
+def test_class_rules_vias_length_and_pair():
+    import bridge
+    c = {"net_classes": {
+        "CLOCK": {"nets": ["CAN_OSC_1"], "width": 0.2, "max_length_mm": 12, "max_vias": 0},
+        "CAN_DIFF": {"diff_pair": ["CAN_H", "CAN_L"], "width": 0.25, "gap": 0.2, "max_uncoupled_mm": 3},
+        "SIGNAL": {"nets": "default", "width": 0.2}}}
+    cls = {"CAN_OSC_1": "CLOCK", "CAN_H": "CAN_DIFF", "CAN_L": "CAN_DIFF", "X": "SIGNAL"}
+    def trk(n, x1, y1, x2, y2, layer="Top Layer"): return {"n": n, "l": layer, "x1": x1, "y1": y1, "x2": x2, "y2": y2, "w": 9.84}
+    def check(tracks, vias=()): return bridge.class_rule_check({"tracks": tracks, "vias": list(vias)}, c, cls)
+    assert check([trk("X", 0, 0, 5000, 0)]) == ("ok", "class rules: none apply")
+    # crystal: 10 mm and no via passes; a via or 13 mm fails
+    assert check([trk("CAN_OSC_1", 0, 0, 394, 0)])[0] == "ok"
+    st, text = check([trk("CAN_OSC_1", 0, 0, 394, 0)], [{"n": "CAN_OSC_1", "x": 0, "y": 0, "d": 20, "h": 10}])
+    assert st == "fail" and "1 vias, at most 0" in text
+    st, text = check([trk("CAN_OSC_1", 0, 0, 512, 0)])
+    assert st == "fail" and "13.0 mm long, at most 12 mm" in text
+    # pair: alone -> must come together
+    st, text = check([trk("CAN_H", 0, 0, 1000, 0)])
+    assert st == "fail" and "propose it together with CAN_L" in text
+    # pair side by side at width + gap (0.45 mm = 17.7 mil): coupled
+    assert check([trk("CAN_H", 0, 0, 1000, 0), trk("CAN_L", 0, 17.7, 1000, 17.7)])[0] == "ok"
+    # the partner leaves for 200 mil (5.1 mm): too long alone
+    st, text = check([trk("CAN_H", 0, 0, 1000, 0), trk("CAN_L", 0, 17.7, 800, 17.7), trk("CAN_L", 800, 17.7, 800, 400)])
+    assert st == "fail" and "not beside" in text and "at most 3 mm uncoupled" in text
+    # a partner on the other layer does not couple
+    assert check([trk("CAN_H", 0, 0, 1000, 0), trk("CAN_L", 0, 17.7, 1000, 17.7, "Bottom Layer")])[0] == "fail"
+
+
+def test_pair_is_taken_as_one_proposal(tmp_path):
+    nets = {"CAN_H": {"tracks": [{"n": "CAN_H", "l": "Top Layer", "x1": 0, "y1": 0, "x2": 10, "y2": 0, "w": 9.84}], "vias": []},
+            "CAN_L": {"tracks": [{"n": "CAN_L", "l": "Top Layer", "x1": 0, "y1": 18, "x2": 10, "y2": 18, "w": 9.84}], "vias": []},
+            "X": {"tracks": [{"n": "X", "l": "Top Layer", "x1": 0, "y1": 50, "x2": 10, "y2": 50, "w": 7.87}], "vias": []}}
+    pairs = ses.pairs_of({"net_classes": {"CAN_DIFF": {"diff_pair": ["CAN_H", "CAN_L"]}}})
+    assert pairs == {"CAN_H": "CAN_L", "CAN_L": "CAN_H"}
+    assert ses.write_proposals(nets, ["CAN_L", "X", "CAN_H"], tmp_path, pairs) == ["P-001", "P-002"]
+    loaded = proposal.load_proposals(tmp_path)
+    assert loaded[0]["nets"] == ["CAN_H", "CAN_L"] and loaded[1]["nets"] == ["X"]
