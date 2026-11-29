@@ -296,7 +296,20 @@ def read_commands(session: Path, seen: int) -> tuple[list[dict], int]:
 
 
 def log_commands(commands: list[dict], session: Path, now: dt.datetime | None = None) -> list[str]:
-    """Append each command to log.jsonl (nothing is acted on yet). Returns one HUD message per command."""
+    """Append each command to log.jsonl (nothing is acted on yet). Returns one HUD message per command.
+    A command that is already in log.jsonl (same id, timestamp and content) is skipped: after a restart the line
+    counter starts at 0 and commands.jsonl is read from the top again, and old commands must not be replayed."""
+    if not commands:
+        return []
+    done = set()
+    log_path = session / "log.jsonl"
+    if log_path.exists():
+        for ln in log_path.read_text(encoding="utf-8").splitlines():
+            try:
+                done.add(json.dumps(json.loads(ln)["command"], sort_keys=True))
+            except (ValueError, KeyError, TypeError):
+                pass
+    commands = [c for c in commands if json.dumps(c, sort_keys=True) not in done]
     if not commands:
         return []
     stamp = (now or dt.datetime.now()).isoformat(timespec="seconds")

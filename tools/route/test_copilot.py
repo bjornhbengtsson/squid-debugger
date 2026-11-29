@@ -193,6 +193,21 @@ def test_commands_are_read_once_and_logged(tmp_path):
     assert [c["cmd"] for c in cmds] == ["ask", "invalid"] and seen == 4
 
 
+def test_restart_does_not_log_old_commands_again(tmp_path):
+    """Found in Altium on Nov 29: stopping and restarting --watch logged H-1..H-3 a second time."""
+    f = tmp_path / "commands.jsonl"
+    f.write_text('{"id":"H-1","ts":"t1","cmd":"pause"}\n{"id":"H-2","ts":"t2","cmd":"mode","value":"auto"}\n', encoding="utf-8")
+    cmds, seen = cp.read_commands(tmp_path, 0)
+    assert len(cp.log_commands(cmds, tmp_path)) == 2
+    cmds, seen = cp.read_commands(tmp_path, 0)                 # restart: the counter is back at 0
+    assert len(cmds) == 2 and cp.log_commands(cmds, tmp_path) == []
+    with open(f, "a", encoding="utf-8") as fh:
+        fh.write('{"id":"H-3","ts":"t3","cmd":"pause"}\n')     # same command, new id and time: a new request
+    cmds, seen = cp.read_commands(tmp_path, 0)
+    assert len(cp.log_commands(cmds, tmp_path)) == 1
+    assert len((tmp_path / "log.jsonl").read_text(encoding="utf-8").splitlines()) == 3
+
+
 def test_commands_missing_file_and_ansi_text(tmp_path):
     assert cp.read_commands(tmp_path, 0) == ([], 0)
     (tmp_path / "commands.jsonl").write_bytes('{"cmd":"ask","text":"3.9 µH?"}\r\n'.encode("cp1252"))
