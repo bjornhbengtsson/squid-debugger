@@ -300,7 +300,7 @@ deletes are its own tracks on **Mechanical 15**, without a net, and only when a 
 - The long draw message is cut off at the right edge of the HUD ("- clear it befor…").
 - Not tested: a Bottom-layer (dashed) ghost, a via octagon, and a blocked proposal shown in the HUD.
 
-### 13a. Decision: the ghost gets its own layer, found by name (Nov 29; NOT yet run in Altium)
+### 13a. Decision: the ghost gets its own layer, found by name (Nov 29; run in Altium 26.11.1 the same day)
 Mechanical 15 turned out to be this board's "Top Courtyard". Bjorn chose a dedicated layer instead. This replaces
 "Mechanical 15" everywhere in section 13.
 - **Setup, once, by hand:** in View Configuration add an unused mechanical layer, name it `ROUTE_PROPOSAL`, enable
@@ -313,3 +313,30 @@ Mechanical 15 turned out to be this board's "Top Courtyard". Bjorn chose a dedic
   that the courtyard layer is no longer touched. Still untested from section 13: a Bottom (dashed) ghost, a via
   octagon, a blocked proposal in the HUD.
 
+**Run in Altium 26.11.1 (Nov 29, board not saved).** Bjorn added the layer by hand: `ROUTE_PROPOSAL` = mechanical 21, cyan.
+
+| Item | Result |
+|---|---|
+| HUD starts | **Failed as pushed:** Altium error "Error in declaration block". Four lines of the old `FindGhostLayer` body were left after the new function's `End;`. Removed; loads |
+| Show ghost before the layer exists | Pass: "nothing drawn: no mechanical layer is named ROUTE_PROPOSAL (View Configuration)"; nothing registered |
+| Show ghost with the layer | Pass: "P-001: 2 ghost lines on ROUTE_PROPOSAL, mechanical 21"; fits the HUD; cyan line from U6 pin 12 |
+| Top Courtyard (mechanical 15) gained no free tracks | Pass. A probe with the ghost on the board listed every free track: 4 on Top Overlay, 2 on "Mechanical Layer 21", none on layer 71 |
+| Show ghost twice, Clear ghost | **Failed as pushed:** the second Show did not replace the first and Clear removed 0. Pass after the fix below: "…, replaced 2", then "ghost cleared: 2 lines removed" |
+| Bottom-layer proposal (hand-written) | Pass: card "P-001 CAN_INT Bottom 18.4 mm 0 vias (hand test)", 10 ghost lines, visibly dashed |
+| Proposal with a via (hand-written) | Pass by count: "Bottom+Top … 1 vias", 14 lines (1 solid + 5 dashes + 8 for the octagon). The 23.6 mil octagon was too small to judge by eye at the zoom used |
+| Blocked proposal (0.2 mm track on `+12V_TGT`) | Pass: card "… BLOCKED: power_class_width_violations: 1 of 1 power tracks too narrow (+12V_TGT 0.20 < 0.50 mm)" on two lines; owners "pending 0" |
+| End state | Clear ghost removed 14; `proposal.py clear`; card "none" |
+
+- **Fix: the iterator's layer filter cannot see mechanical layers above 16.** Their layer numbers are large
+  (mechanical 15 = 71, 16 = 72, 17 = 67108881, 21 = 67108885) and do not fit a classic layer set. With
+  `AddFilter_LayerSet(MkSet(layer))` and also with `AddFilter_LayerSet(AllLayers)` the board iterator returned no
+  track on mechanical 21. With **no layer filter** it returns every track (1745 here) and `O.Layer` gives the real
+  number, so `GhostClear` now compares `O.Layer = GGhostLayer` itself. `Layer2String` of that number gives
+  "Mechanical Layer 21", not the layer's own name.
+- **The same limit applies to anything else that iterates with `AllLayers`:** it silently skips mechanical layers
+  17 and up. The bridge dump only reads copper layers, so it is not affected.
+- A blocked proposal can still be drawn with Show ghost (`preview.hud` keeps its segments). Left as it is.
+- **The layer lives in the board file.** It was added in the open, unsaved board. It is gone if Altium closes without
+  saving, so it has to be added again, or the board saved once with the ghost cleared (Bjorn's call).
+- The session could not add the layer itself: the right-click menu of the View Configuration panel does not appear in
+  its screen captures.

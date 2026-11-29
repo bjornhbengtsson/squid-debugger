@@ -660,12 +660,21 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   generated script per proposal (needs File > Run Script each time); a second mechanical layer for the bottom side
   (one layer was asked for, so the bottom side is dashed).
 
-## 42. Router copilot: ghost moved to its own layer, ROUTE_PROPOSAL (Nov 29; NOT yet run in Altium)
+## 42. Router copilot: ghost moved to its own layer, ROUTE_PROPOSAL (Nov 29; run in Altium the same day)
 - **What:** the ghost preview is no longer drawn on Mechanical 15. It goes on a mechanical layer that Bjorn adds and
   names `ROUTE_PROPOSAL`; the HUD finds it by that name and draws nowhere else.
 - **Why:** on this board Mechanical 15 is the Top Courtyard layer, so ghosts looked like courtyard lines and would
   have appeared in any courtyard output. Changelog #41 chose Mechanical 15 before that was known.
 - **Safety:** if no enabled layer has that name, nothing is drawn. The HUD never creates or enables layers itself.
+- **Run in Altium 26.11.1 (Nov 29):** Bjorn added the layer (it became mechanical layer 21, cyan). Without the
+  layer the HUD refuses to draw; with it the ghost is drawn there and nowhere else, and the courtyard layer stays
+  untouched. A bottom-side proposal is drawn dashed, a proposal with a via adds its octagon, and a 0.2 mm track
+  proposed on the 12 V rail is shown as BLOCKED with the reason.
+- **Two faults found and fixed in that run:** the window did not start (four leftover lines after an edit), and
+  Clear ghost removed nothing on the new layer, so a second Show ghost doubled the ghost. Cause: Altium's standard
+  way of searching a layer does not reach mechanical layers above 16. The search now goes through all tracks and
+  compares the layer itself.
+- **To remember:** the new layer exists only in the open board until the board is saved; the board was not saved.
 - **Alternatives:** stay on Mechanical 15 (clearing was already safe, but the mix-up remains); hard-code another
   layer number (breaks silently if the layers are renumbered or the board file is replaced).
 
