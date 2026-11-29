@@ -1,5 +1,7 @@
-{ Router copilot HUD - READ-ONLY (design/ROUTING_HITL.md, build steps 1 and 7).
-  It creates, moves and deletes no board object. It reads the selection, reads route_session\state.hud and
+{ Router copilot HUD (design/ROUTING_HITL.md, build steps 1, 2, 3 and 7).
+  It never touches copper, parts or text. The ONLY board objects it creates or deletes are its own "ghost" tracks
+  on Mechanical 15 (no net), and only when Show ghost / Clear ghost is pressed: see the ghost preview section.
+  Everything else is read-only. It reads the selection, reads route_session\state.hud and
   parts.hud (written by tools/route/copilot.py) and appends commands to route_session\commands.jsonl.
   Start the orchestrator first:  python tools/route/copilot.py --watch
   Run: File > Run Script > RouterCopilot.PrjScr > RunCopilotHud.
@@ -14,7 +16,7 @@
 Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-Debugger\';
       PillOn  = 11855540;   { light green, as a plain number (blue*65536 + green*256 + red) }
       PillOff = 15790320;   { light grey }
-      FullHeight = 546;     { ClientHeight in the .dfm }
+      FullHeight = 598;     { ClientHeight in the .dfm }
       SmallHeight = 78;     { pills + progress text + bar }
       BrX0 = 11558.4886;    { board origin in mils: the same frame as DumpV1 / pcb_dump.txt and the zone rectangles }
       BrY0 = 3895.504;
@@ -23,6 +25,7 @@ Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-D
 
 Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo : String;   { GDumpInfo: last dump, shown in the status line }
     GTicks, GStale, GSelMode, GColorOk, GMsgHold, GCollapsed : Integer;
+    GGhostLayer : Integer;   { layer number of Mechanical 15, found at run time; 0 = not found }
     GDumpSeq, GAutoDump, GFirst, GNT, GNA, GNV, GNR, GNC : Integer;   { bridge dump: sequence, auto on/off, JSON comma state, counters }   { GMsgHold: ticks a HUD-local message stays before the state message returns }
     GDs1, GDs2, GDs3, GDs4 : String;          { datasheet URL per row }
     GLay1, GLay2, GLay3, GLay4 : String;      { layout URL per row }
@@ -172,6 +175,7 @@ Begin
       Else If K = 'progress_text' Then lblProgress.Caption := V
       Else If K = 'progress_bar' Then lblBar.Caption := V
       Else If K = 'owners_text' Then lblOwners.Caption := 'Owners:  ' + V
+      Else If K = 'proposal_text' Then lblProp.Caption := V
       Else If K = 'message' Then Begin If GMsgHold > 0 Then GMsgHold := GMsgHold - 1 Else lblMsg.Caption := V; End
       Else If K = 'check' Then Begin
         St := Field(V, 1);
@@ -501,6 +505,126 @@ Begin
   Else If Loud Or (Pos('SKIPPED', R) > 0) Then LocalMsg(R);
 End;
 
+{ ---------------------------------------------------------------- ghost preview (ROUTING_HITL.md build step 3)
+  THE ONLY PART OF THIS FILE THAT WRITES TO THE BOARD. Show ghost draws the current proposal (route_session\preview.hud,
+  written by tools/route/copilot.py) as plain tracks on Mechanical 15: no net, no copper, no electrical effect.
+  Every track it adds is listed in route_session\preview_drawn.txt, and Clear ghost removes exactly the listed tracks
+  and nothing else, so other drawings on Mechanical 15 are safe. Each draw / clear is one undo step (Ctrl+Z).
+  The board tab shows as modified afterwards: clear the ghost before saving the board.
+  Already run in this Altium by place_v1.pas: PCBObjectFactory(eTrackObject, eNoDimension, eCreate_Default), AddPCBObject,
+  RemovePCBObject via TInterfaceList, PreProcess / PostProcess, ViewManager_FullUpdate, MkSet of a layer variable.
+  No eMechanical15 constant (never run here): the layer number is searched with Layer2String.
+  No StrToInt (never run here): ParseInt below reads digits with Pos. }
+Function ParseInt(S : String) : Integer;   { '-123' -> -123; anything that is not a whole number -> 0 }
+Var I, D, Sign : Integer;
+Begin
+  Result := 0; Sign := 1; S := Trim(S);
+  For I := 1 To Length(S) Do Begin
+    If (I = 1) And (Copy(S, 1, 1) = '-') Then Sign := -1
+    Else Begin
+      D := Pos(Copy(S, I, 1), '0123456789') - 1;
+      If D < 0 Then Begin Result := 0; Exit; End;
+      Result := Result * 10 + D;
+    End;
+  End;
+  Result := Result * Sign;
+End;
+
+Function FindGhostLayer : Integer;   { the layer whose name is 'Mechanical 15'; 0 when there is none }
+Var L : Integer; N : String;
+Begin
+  Result := 0;
+  For L := 1 To 120 Do Begin
+    N := '';
+    Try
+      N := Layer2String(L);
+    Except
+      N := '';
+    End;
+    If N = 'Mechanical 15' Then Begin Result := L; Exit; End;
+  End;
+End;
+
+Function GhostKey(O : IPCB_Track) : String;   { exact internal coordinates: how Clear ghost recognises its own tracks }
+Begin
+  Result := '<' + IntToStr(O.x1) + ',' + IntToStr(O.y1) + ',' + IntToStr(O.x2) + ',' + IntToStr(O.y2) + '>';
+End;
+
+Procedure SaveGhostList(L : TStringList);
+Begin
+  Try
+    L.SaveToFile(GRoot + 'route_session\preview_drawn.txt');
+  Except
+  End;
+End;
+
+Function GhostClear(Board : IPCB_Board) : Integer;   { removes the listed ghost tracks; returns how many }
+Var Reg : String; It : IPCB_BoardIterator; O : IPCB_Track; Lst : TInterfaceList; I : Integer; Empty : TStringList;
+Begin
+  Result := 0;
+  If GGhostLayer = 0 Then Exit;
+  Reg := LoadText(GRoot + 'route_session\preview_drawn.txt');
+  If Pos('<', Reg) = 0 Then Exit;
+  Lst := TInterfaceList.Create;
+  It := Board.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(eTrackObject));
+  It.AddFilter_LayerSet(MkSet(GGhostLayer));
+  It.AddFilter_Method(eProcessAll);
+  O := It.FirstPCBObject;
+  While O <> Nil Do Begin
+    If (Not O.InComponent) And (Pos(GhostKey(O), Reg) > 0) Then Lst.Add(O);
+    O := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+  PCBServer.PreProcess;
+  For I := 0 To Lst.Count - 1 Do Board.RemovePCBObject(Lst.Items[I]);
+  PCBServer.PostProcess;
+  Result := Lst.Count;
+  Lst.Free;
+  Empty := TStringList.Create;
+  Empty.Add('# ghost tracks drawn by the router copilot on Mechanical 15 (none at the moment)');
+  SaveGhostList(Empty);
+  Empty.Free;
+End;
+
+Function GhostDraw(Board : IPCB_Board) : String;   { returns the message for the HUD }
+Var T, Ln, V, Id : String; Reg : TStringList; Tr : IPCB_Track; N, Old : Integer;
+Begin
+  If GGhostLayer = 0 Then GGhostLayer := FindGhostLayer;
+  If GGhostLayer = 0 Then Begin Result := 'layer "Mechanical 15" not found: nothing drawn'; Exit; End;
+  T := LoadText(GRoot + 'route_session\preview.hud');
+  If Pos('seg=', T) = 0 Then Begin Result := 'no proposal to draw (is copilot.py running, and is there a proposal?)'; Exit; End;
+  Old := GhostClear(Board);
+  Reg := TStringList.Create;
+  Reg.Add('# ghost tracks drawn by the router copilot on Mechanical 15; Clear ghost removes exactly these');
+  N := 0; Id := '';
+  PCBServer.PreProcess;
+  GBuf := T;
+  While (GBuf <> '') And (N < 5000) Do Begin
+    Ln := PopLine;
+    If Copy(Ln, 1, 3) = 'id=' Then Id := Copy(Ln, 4, Length(Ln));
+    If Copy(Ln, 1, 4) = 'seg=' Then Begin
+      V := Copy(Ln, 5, Length(Ln));
+      Tr := PCBServer.PCBObjectFactory(eTrackObject, eNoDimension, eCreate_Default);
+      Tr.Layer := GGhostLayer;
+      Tr.x1 := ParseInt(Field(V, 1)); Tr.y1 := ParseInt(Field(V, 2));
+      Tr.x2 := ParseInt(Field(V, 3)); Tr.y2 := ParseInt(Field(V, 4));
+      Tr.Width := ParseInt(Field(V, 5));
+      Board.AddPCBObject(Tr);
+      Reg.Add(GhostKey(Tr));
+      N := N + 1;
+    End;
+  End;
+  GBuf := '';
+  PCBServer.PostProcess;
+  Board.ViewManager_FullUpdate;
+  SaveGhostList(Reg);
+  Reg.Free;
+  Result := 'ghost of ' + Id + ': ' + IntToStr(N) + ' lines on Mechanical 15';
+  If Old > 0 Then Result := Result + ' (replaced ' + IntToStr(Old) + ' old ones)';
+  Result := Result + ' - clear it before saving the board';
+End;
+
 Procedure HudTick;
 Var Board : IPCB_Board; S : String;
 Begin
@@ -592,6 +716,33 @@ Begin
   Else Begin GAutoDump := 1; btnAuto.Caption := 'Auto: on'; End;
 End;
 
+Procedure TCopilotHudForm.btnGhostClick(Sender : TObject);
+Var Board : IPCB_Board;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin LocalMsg('no PCB document active: nothing drawn'); Exit; End;
+  Try
+    LocalMsg(GhostDraw(Board));
+  Except
+    LocalMsg('drawing the ghost failed - check Mechanical 15 and press Clear ghost');
+  End;
+End;
+
+Procedure TCopilotHudForm.btnGhostClearClick(Sender : TObject);
+Var Board : IPCB_Board; N : Integer;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin LocalMsg('no PCB document active'); Exit; End;
+  Try
+    If GGhostLayer = 0 Then GGhostLayer := FindGhostLayer;
+    N := GhostClear(Board);
+    Board.ViewManager_FullUpdate;
+    LocalMsg('ghost cleared: ' + IntToStr(N) + ' lines removed from Mechanical 15');
+  Except
+    LocalMsg('clearing the ghost failed');
+  End;
+End;
+
 Procedure TCopilotHudForm.btnAskClick(Sender : TObject);
 Begin
   If Trim(edAsk.Text) = '' Then Exit;
@@ -601,7 +752,7 @@ End;
 
 Procedure RunCopilotHud;
 Begin
-  GTicks := 0; GStale := 0; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GLastSel := '-'; GLastBeat := '-';
+  GTicks := 0; GStale := 0; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GGhostLayer := 0; GLastSel := '-'; GLastBeat := '-';
   GRoot := HudRepoRoot(PCBServer.GetCurrentPCBBoard);
   lblStatus.Caption := 'repo: ' + GRoot;
   UpdateParts('');
@@ -623,4 +774,16 @@ Begin
   R := BridgeDump(Board, True);
   If R = '' Then ShowMessage('Could not write route_session\board_dump.json. Run tools/route/copilot.py once to create the folder.')
   Else ShowMessage('Bridge ' + R);
+End;
+
+Procedure RunGhostClear;   { remove the copilot's ghost tracks without the HUD: File > Run Script > RunGhostClear }
+Var Board : IPCB_Board; N : Integer;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin ShowMessage('Open DebugBoard.PcbDoc first'); Exit; End;
+  GRoot := HudRepoRoot(Board);
+  GGhostLayer := FindGhostLayer;
+  N := GhostClear(Board);
+  Board.ViewManager_FullUpdate;
+  ShowMessage('Ghost cleared: ' + IntToStr(N) + ' lines removed from Mechanical 15.');
 End;

@@ -32,6 +32,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bridge  # noqa: E402
+import proposal  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 DUMP = ROOT / "tools" / "altium" / "pcb_dump.txt"
@@ -204,8 +205,10 @@ def build_checks(board: dict, constraints: dict, parts_yaml: dict, progress: dic
 
 def build_state(board: dict, constraints: dict, parts_yaml: dict, *, mode: str = DEFAULT_MODE, heartbeat: int = 0,
                 messages: list[str] | None = None, now: dt.datetime | None = None,
-                dump: dict | None = None, owner_records: dict[str, dict] | None = None) -> dict:
-    """`dump` = bridge dump or None. `owner_records` = owners.json content ({net: {'state': ...}})."""
+                dump: dict | None = None, owner_records: dict[str, dict] | None = None,
+                proposals: list[dict] | None = None) -> dict:
+    """`dump` = bridge dump or None. `owner_records` = owners.json content ({net: {'state': ...}}).
+    `proposals` = proposal.load_proposals(); a net of a pending proposal shows as PROPOSED."""
     per_net = connections_per_net(board["pads"])
     total = sum(per_net.values())
     info = bridge.summary(dump) if dump else None
@@ -219,6 +222,11 @@ def build_state(board: dict, constraints: dict, parts_yaml: dict, *, mode: str =
                     "source": "pads only (no bridge dump with a ratsnest count yet), so routed is 0 by definition"}
     classes = net_classes(constraints, sorted(board["pads"]))
     owners = {net: (owner_records or {}).get(net, {}).get("state", "UNASSIGNED") for net in sorted(board["pads"])}
+    reviews = [proposal.review(p, set(board["pads"]), owners, constraints, classes) for p in proposals or []]
+    for r in reviews:
+        if r["status"] == "pending":
+            for net in r["nets"]:
+                owners[net] = "PROPOSED"           # shown only: owners.json keeps the engineer's decisions
     counts = {s: 0 for s in OWNER_STATES}
     counts.update(Counter(owners.values()))
     return {
@@ -232,7 +240,7 @@ def build_state(board: dict, constraints: dict, parts_yaml: dict, *, mode: str =
         "owner_counts": counts,
         "owners": owners,
         "net_class": classes,
-        "proposals": [],
+        "proposals": reviews,
         "bridge": info,
         "checks": build_checks(board, constraints, parts_yaml, progress, dump, classes),
         "messages": list(messages or []),
@@ -281,6 +289,11 @@ def hud_state_text(state: dict) -> str:
         f"progress_bar=[{'#' * cells}{'.' * (BAR_CELLS - cells)}]",
         f"owners_text=locked {c['LOCKED']}   released {c['RELEASED']}   pending {c['PROPOSED']}   unassigned {c['UNASSIGNED']}",
     ]
+    props = state.get("proposals") or []
+    card = proposal.card_text(props[0]) if props else "none"
+    if len(props) > 1:
+        card += f"   (+{len(props) - 1} more)"
+    lines.append(f"proposal_text={_flat(card)}")
     lines += [f"check={ch['status'].upper()}|{_flat(ch['text'])}" for ch in state["checks"]]
     lines += [f"message={_flat(m)}" for m in state["messages"][-3:]]
     return "\r\n".join(lines) + "\r\n"
@@ -399,8 +412,12 @@ def run_once(session: Path = SESSION, heartbeat: int = 0, seen: int = 0, message
             write_atomic(session / "pads_cache.json", json.dumps(live) + "\n")
         board = live or bridge.load_pads_cache(session) or board
         messages += track_hand_edits(dump, owner_records, session)
+    proposals = proposal.load_proposals(session)
     state = build_state(board, constraints, parts_yaml, heartbeat=heartbeat, messages=messages[-10:],
-                        dump=dump, owner_records=owner_records)
+                        dump=dump, owner_records=owner_records, proposals=proposals)
+    current = state["proposals"][0]["id"] if state["proposals"] else None
+    write_atomic(session / "preview.hud",
+                 proposal.preview_text(next((p for p in proposals if p["id"] == current and not p.get("error")), None)))
     write_state(state, session)
     write_hud_views(state, board, parts_yaml, session)
     return state, seen, messages
