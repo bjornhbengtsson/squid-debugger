@@ -122,11 +122,36 @@ Run by a Claude Code session on the PC, which reported the version as 26.11.1. S
 | `TTimer` in the `.dfm`, 1 s | Works: 32 ticks in 32 s |
 | `.PrjScr` listing only the `.pas` | Works: Altium pairs the `.dfm` by file name |
 | Reading a file every tick (`TStringList.LoadFromFile`) while Python renames a new one over it | Works: 0 rename retries in 376 writes |
-| Selection, 2D: `Board.SelectecObject[i]` with `ObjectId = eComponentObject` | **Not tested yet** |
+| Selection, 2D: `Board.SelectecObject[i]` with `ObjectId = eComponentObject` | Works (HUD run, Nov 29): top-side U6 and bottom-side R71 both show up |
 | Selection, 3D view | A click selects the **component body**, not the component: map `eComponentBodyObject` → `O.Component.Name.Text` |
 | Open URL: `CreateOleObject(...)`, `ShellExecute` | **Fail: "Undeclared identifier"** in this Altium |
-| Open URL: `RunApplication('explorer.exe "<url>"')` | Works: the default browser comes to the front. Whether `#page=N` survives is **not confirmed** |
+| Open URL: `RunApplication('explorer.exe "<url>"')` | Works: the default browser comes to the front. Whether `#page=N` survives is **not confirmed** (the session cannot see the browser; Bjorn checks) |
 | Clipboard: `TEdit.SelectAll` + `TEdit.CopyToClipboard` | Works |
+
+HUD run in Altium 26.11.1 (Nov 29, `RunCopilotHud`, orchestrator running):
+
+| Item | Result |
+|---|---|
+| Form loads, no DFM or compile error | Pass |
+| Heartbeat counts in the status line; ASSIST pill marked (and green: `TPanel.Color` works) | Pass |
+| "0 / 369 connections routed", bar, 7 check lines | Pass |
+| U3 → TPS2121 with Datasheet / "Layout p.33" / Notes | Pass |
+| R71 → "No datasheet", no buttons | Pass |
+| L1 → "Würth" and "µH" (UTF-8 file with byte-order mark, read by `TStringList.LoadFromFile`) | Pass. "µH" was outside the visible part of the row; it now shows in Notes |
+| Selection in the 2D view | Pass |
+| 6 selected → first 4 rows and "+ 2 more selected" | Pass |
+| Datasheet / Layout buttons bring the browser forward | Pass. Landing on page 33: **not confirmed** (Bjorn checks) |
+| Notes; Copy URL → clipboard | Pass |
+| Pause, mode pill, Ask with `"` → `commands.jsonl`, "logged:" in the terminal, `log.jsonl` | Pass (the quote arrives escaped and parses) |
+| Orchestrator stopped → "state not updating for N s" after 5 s | Pass |
+| Close, run `RunCopilotHud` again | Pass. The form opens about 39 px further right and down each time (Windows default placement) |
+
+Three defects found in that run and fixed:
+- HUD-local messages ("URL copied", "sent: …") were replaced by the orchestrator's message within one tick. They now
+  stay for 4 ticks (`LocalMsg`, `GMsgHold`).
+- A long "use" text (L1) is cut off by the row's buttons. Notes now starts with the full part and use line.
+- After a restart, `copilot.py` logged every old command in `commands.jsonl` again. Harmless while commands are only
+  logged, but it would replay Pause / Accept later. `log_commands` now skips a command already in `log.jsonl` (test added).
 
 Rules that follow from it:
 1. **An undeclared global identifier is not caught by `Try/Except`.** The script stays paused in the debugger and every
