@@ -21,6 +21,12 @@ document. The revision used for the V1 design review is noted.
 | SMBJ5.0A / SMBJ13A | Input TVS | [Littelfuse SMBJ](https://www.littelfuse.com/assetdocs/littelfuse-tvs-diode-smbj-datasheet) |
 | 219-4MST | DIP switch | [CTS 219 series](https://www.ctscorp.com/wp-content/uploads/219.pdf) |
 | JST BM12B-GHS-TBT | J1 | [JST GH series](https://www.jst-mfg.com/product/pdf/eng/eGH.pdf) |
+| TXC 7M-16.000MAAJ-T | 16 MHz crystal Y1 (18 pF, ±30 ppm, 3.2 × 2.5 mm) | [TXC 7M series, Rev 1.09](https://www.mouser.com/datasheet/2/417/7m_accuracy-2256292.pdf) (distributor-hosted copy) |
+| Würth 744787039 | Buck inductor L1 (WE-PD2SR, 3.9 µH, 3.8 A) | [Würth 744787039](https://www.we-online.com/components/products/datasheet/744787039.pdf) |
+| Würth 150120SS75000 | Red 1206 LEDs D1–D3 | [Würth 150120SS75000](https://www.we-online.com/components/products/datasheet/150120SS75000.pdf) |
+| Samtec TSW-102-22-G-S | 2-pin header P1/P2 | [Samtec TSW/HTSW catalog page](https://suddendocs.samtec.com/catalog_english/tsw_th.pdf) |
+| Würth 61300611121 | 1×6 breakout headers P3/P4 (WR-PHD) | [Würth 61300611121](https://www.we-online.com/components/products/datasheet/61300611121.pdf) |
+| Keystone 575-4 | Banana jacks TP1–TP5 | [DigiKey 575-4 (links Keystone datasheet)](https://www.digikey.com/en/products/detail/keystone-electronics/575-4/318493). Specs are on Keystone catalog M65 p.111; keyelco.com blocks automated download |
 
 Ordering links (DigiKey/Octopart) for every new V1 part: [`design/V1_PARTS_LINKS.md`](../design/V1_PARTS_LINKS.md).
 `TPS2121_datasheet_sec10.4_XREF.png` is a short excerpt of the TPS2121 datasheet's XREF example, used in the
