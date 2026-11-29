@@ -3,7 +3,7 @@ object CopilotHudForm: TCopilotHudForm
   Top = 120
   BorderStyle = bsToolWindow
   Caption = 'Router copilot'
-  ClientHeight = 736
+  ClientHeight = 756
   ClientWidth = 470
   FormStyle = fsStayOnTop
   object pnlManual: TPanel
@@ -362,9 +362,25 @@ object CopilotHudForm: TCopilotHudForm
     Caption = 'Reject'
     OnClick = btnRejectClick
   end
+  object btnBatch: TButton
+    Left = 296
+    Top = 606
+    Width = 166
+    Height = 23
+    Caption = 'Accept batch (0)'
+    OnClick = btnBatchClick
+  end
+  object lblBatch: TLabel
+    Left = 8
+    Top = 634
+    Width = 454
+    Height = 13
+    AutoSize = False
+    Caption = 'batch: none'
+  end
   object edUrl: TEdit
     Left = 8
-    Top = 636
+    Top = 656
     Width = 376
     Height = 21
     ReadOnly = True
@@ -372,7 +388,7 @@ object CopilotHudForm: TCopilotHudForm
   end
   object btnCopy: TButton
     Left = 388
-    Top = 635
+    Top = 655
     Width = 74
     Height = 23
     Caption = 'Copy URL'
@@ -380,14 +396,14 @@ object CopilotHudForm: TCopilotHudForm
   end
   object edAsk: TEdit
     Left = 8
-    Top = 666
+    Top = 686
     Width = 376
     Height = 21
     Text = ''
   end
   object btnAsk: TButton
     Left = 388
-    Top = 665
+    Top = 685
     Width = 74
     Height = 23
     Caption = 'Ask'
@@ -395,7 +411,7 @@ object CopilotHudForm: TCopilotHudForm
   end
   object lblMsg: TLabel
     Left = 8
-    Top = 696
+    Top = 716
     Width = 454
     Height = 13
     AutoSize = False
@@ -403,7 +419,7 @@ object CopilotHudForm: TCopilotHudForm
   end
   object lblStatus: TLabel
     Left = 8
-    Top = 714
+    Top = 734
     Width = 454
     Height = 13
     AutoSize = False

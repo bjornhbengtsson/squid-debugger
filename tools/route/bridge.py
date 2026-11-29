@@ -94,7 +94,10 @@ def free_copper(dump: dict) -> dict[str, list[tuple]]:
     out = defaultdict(list)
     for o in dump.get("tracks") or []:
         if not o.get("c"):
-            out[o.get("n", "")].append(_segment_key(o))
+            key = _segment_key(o)
+            if key[2:4] == key[4:6]:                   # a track of no length at 0.1 mil: Altium adds such a stub when it
+                continue                               # snaps a new track end onto a pad centre (seen Nov 29, 0.01 mil)
+            out[o.get("n", "")].append(key)
     for o in dump.get("arcs") or []:
         if not o.get("c"):
             out[o.get("n", "")].append(("A", o["l"], _r(o["xc"]), _r(o["yc"]), _r(o["r"]), _r(o["a1"]), _r(o["a2"]), _r(o["w"])))

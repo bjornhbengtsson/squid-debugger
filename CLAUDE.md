@@ -256,6 +256,11 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
 - GND VIAS (Nov 29, changelog #50, HITL 20): python tools/route/gndvias.py [--only U6,C9] [--dry] plans one via within
   0.5 mm of every SMD GND pad (+ in-pad grid for thermal pads) from the last dump and writes proposals in batches of 25.
   This board: 119 pads -> 141 vias, 5 proposals, all pending; NOT accepted yet. Not checked: far-side bodies, artwork. 86 tests.
+- BATCH ACCEPT (Nov 29, changelog #51, HITL 21; RUN IN ALTIUM): proposal.select_batch = pending + auto classes or GND,
+  cross-checked against each other (left out ones are named); apply_batch.hud; HUD "Accept batch (N)" with two-click confirm
+  (5 s), one undo step; command accept_batch. Test: 141 GND vias + 111 tracks in 1230 ms, unrouted 353 -> 234, DRC 0 clearance /
+  0 short but 20 new solder-mask slivers (vias not tented: decide). Undone; board has NO copper. Zero-length stub tracks are
+  ignored by bridge.free_copper. We are building the HUD, NOT routing: never leave accepted copper on the board. 95 tests.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.

@@ -807,6 +807,26 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** via-in-pad everywhere (needs filled vias, more expensive); letting Freerouting fan out ground
   (its first run did, with 230 vias placed for routing convenience, not next to the pads).
 
+## 51. Copilot: accept many proposals at once (Nov 29)
+- **What:** one button accepts every proposal that is safe to accept together: automatically routed nets and the
+  ground vias, never a refused proposal and never a hand-route suggestion. Before offering the batch the copilot
+  checks the proposals against each other and leaves out any that would collide, naming it. The button needs a
+  second click within five seconds. The whole batch is one undo step.
+- **Why:** 141 ground vias and 47 routes would have needed one click each.
+- **Tried in Altium as a test, then undone:** the five ground-via proposals went on in 1.2 seconds (141 vias, 111
+  short tracks); Altium's unrouted count dropped from 353 to 234, so every ground pad reached the planes; Altium's
+  check found no spacing error and no short; one Ctrl+Z removed all of it. The board was not saved.
+- **Found:** Altium's check reports 20 thin solder-mask strips between the new vias and nearby pads. To settle
+  before the vias are used: cover the vias with solder mask (tenting, the usual choice) or move them out a little.
+- **Fixed on the way:** a stray track of no length that Altium adds when joining a track to a pad made the copilot
+  think the ground net had been edited by hand.
+- **Alternatives:** a confirmation dialog (needs a call not yet proven in this Altium); accepting one by one.
+
+## Board pictures refreshed (Nov 29)
+- `screenshots/V1_pcb_top.jpg`, `V1_pcb_bottom.jpg`, `V1_pcb_top_3d.jpg`, `V1_pcb_bottom_3d.jpg` replaced with Bjorn's
+  new views of the current board: eFuse models, ROUTE_PROPOSAL layer and GND planes in place, no routing yet. They
+  replace the pictures taken before the eFuse models were added.
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

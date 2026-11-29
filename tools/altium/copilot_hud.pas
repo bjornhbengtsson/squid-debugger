@@ -19,7 +19,7 @@
 Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-Debugger\';
       PillOn  = 11855540;   { light green, as a plain number (blue*65536 + green*256 + red) }
       PillOff = 15790320;   { light grey }
-      FullHeight = 736;     { ClientHeight in the .dfm }
+      FullHeight = 756;     { ClientHeight in the .dfm }
       SmallHeight = 78;     { pills + progress text + bar }
       BrX0 = 11558.4886;    { board origin in mils: the same frame as DumpV1 / pcb_dump.txt and the zone rectangles }
       BrY0 = 3895.504;
@@ -29,6 +29,7 @@ Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-D
 
 Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo, GSch : String;   { GSch: schematic sheet picture of the first selected part }   { GDumpInfo: last dump, shown in the status line }
     GTicks, GStale, GSelMode, GColorOk, GMsgHold, GCollapsed : Integer;
+    GBatchN, GBatchArm : Integer;   { proposals in the batch (state.hud batch_count); ticks left to confirm (0 = not armed) }
     GGhostLayer : Integer;   { layer number of the ROUTE_PROPOSAL mechanical layer, found at run time; 0 = not found }
     GGhostName : String;     { that layer's name on this board (it may have been renamed), or why it cannot be used }
     GDumpSeq, GAutoDump, GFirst, GNT, GNA, GNV, GNR, GNC : Integer;   { bridge dump: sequence, auto on/off, JSON comma state, counters }   { GMsgHold: ticks a HUD-local message stays before the state message returns }
@@ -142,6 +143,21 @@ Begin
   L.Free;
 End;
 
+Function ParseInt(S : String) : Integer;   { '-123' -> -123; anything that is not a whole number -> 0 }
+Var I, D, Sign : Integer;
+Begin
+  Result := 0; Sign := 1; S := Trim(S);
+  For I := 1 To Length(S) Do Begin
+    If (I = 1) And (Copy(S, 1, 1) = '-') Then Sign := -1
+    Else Begin
+      D := Pos(Copy(S, I, 1), '0123456789') - 1;
+      If D < 0 Then Begin Result := 0; Exit; End;
+      Result := Result * 10 + D;
+    End;
+  End;
+  Result := Result * Sign;
+End;
+
 { ---------------------------------------------------------------- state display }
 Procedure SetPills(Mode : String);
 Begin
@@ -181,6 +197,8 @@ Begin
       Else If K = 'progress_bar' Then lblBar.Caption := V
       Else If K = 'owners_text' Then lblOwners.Caption := 'Owners:  ' + V
       Else If K = 'proposal_text' Then lblProp.Caption := V
+      Else If K = 'batch_text' Then lblBatch.Caption := V
+      Else If K = 'batch_count' Then GBatchN := ParseInt(V)
       Else If K = 'message' Then Begin Msg := V; HasMsg := 1; End
       Else If K = 'check' Then Begin
         St := Field(V, 1);
@@ -557,21 +575,6 @@ End;
   RemovePCBObject via TInterfaceList, PreProcess / PostProcess, ViewManager_FullUpdate, MkSet of a layer variable.
   No eMechanical.. constant (never run here): the layer is looked up by name, see FindGhostLayer.
   No StrToInt (never run here): ParseInt below reads digits with Pos. }
-Function ParseInt(S : String) : Integer;   { '-123' -> -123; anything that is not a whole number -> 0 }
-Var I, D, Sign : Integer;
-Begin
-  Result := 0; Sign := 1; S := Trim(S);
-  For I := 1 To Length(S) Do Begin
-    If (I = 1) And (Copy(S, 1, 1) = '-') Then Sign := -1
-    Else Begin
-      D := Pos(Copy(S, I, 1), '0123456789') - 1;
-      If D < 0 Then Begin Result := 0; Exit; End;
-      Result := Result * 10 + D;
-    End;
-  End;
-  Result := Result * Sign;
-End;
-
 { The ghost goes on a mechanical layer of its own, found by NAME: ROUTE_PROPOSAL (Bjorn's choice, Nov 29, after the
   first test showed that Mechanical 15 is this board's "Top Courtyard"). The user adds and names that layer in
   View Configuration; the HUD never creates, renames or enables a layer, and it draws on no other layer.
@@ -817,6 +820,9 @@ Begin
   GTicks := GTicks + 1;
   If (GAutoDump = 1) And (GTicks Mod DumpEvery = 0) Then DoDump(False);
   UpdateState;
+  If GBatchArm > 0 Then GBatchArm := GBatchArm - 1;   { the 5 s to confirm run down here }
+  If GBatchArm > 0 Then btnBatch.Caption := 'Confirm ' + IntToStr(GBatchN) + '?  (' + IntToStr(GBatchArm) + ' s)'
+  Else btnBatch.Caption := 'Accept batch (' + IntToStr(GBatchN) + ')';
   Board := PCBServer.GetCurrentPCBBoard;
   If Board = Nil Then Begin lblPartsHdr.Caption := 'Parts in play (no PCB document active)'; Exit; End;
   S := HudSelection(Board);
@@ -934,6 +940,112 @@ Begin
   End;
 End;
 
+{ ---- Batch accept (ROUTING_HITL.md section 21). Creates the copper of EVERY proposal in route_session\apply_batch.hud
+  (written by copilot.py: only pending proposals of auto classes and GND, cross-checked against each other) in ONE
+  PreProcess / PostProcess, so the whole batch is one undo step. All or nothing, like AcceptApply. The ghost is
+  cleared first, as its own undo step. Nets are looked up once per run of equal names (FindNet walks every
+  component); every net found is analysed once at the end. No new global calls: everything here has run in
+  AcceptApply or BridgeDump. }
+Function BatchApply(Board : IPCB_Board) : String;
+Var T, Ln, V, Ids, Nm, LastNm, Fail : String; Net : IPCB_Net; Tr : IPCB_Track; Vi : IPCB_Via;
+    Lst, Nets : TInterfaceList; NT, NV, NP, I, Ms : Integer; T0 : Double;
+Begin
+  T := LoadText(GRoot + 'route_session\apply_batch.hud');
+  If (Pos('trk=', T) = 0) And (Pos('via=', T) = 0) Then Begin
+    Result := 'nothing to accept as a batch (is copilot.py running?)';
+    Exit;
+  End;
+  T0 := Now;
+  Try
+    If GGhostLayer = 0 Then GGhostLayer := FindGhostLayer;
+    I := GhostClear(Board);
+  Except
+  End;
+  Lst := TInterfaceList.Create; Nets := TInterfaceList.Create;
+  NT := 0; NV := 0; NP := 0; Ids := ''; LastNm := ''; Fail := ''; Net := Nil;
+  PCBServer.PreProcess;
+  Try
+    GBuf := T;
+    While (GBuf <> '') And (Fail = '') Do Begin
+      Ln := PopLine;
+      If Copy(Ln, 1, 4) = 'ids=' Then Ids := Copy(Ln, 5, Length(Ln));
+      If Copy(Ln, 1, 5) = 'prop=' Then NP := NP + 1;
+      If (Copy(Ln, 1, 4) = 'trk=') Or (Copy(Ln, 1, 4) = 'via=') Then Begin
+        V := Copy(Ln, 5, Length(Ln));
+        Nm := Field(V, 1);
+        If Nm <> LastNm Then Begin
+          Net := FindNet(Board, Nm); LastNm := Nm;
+          If Net <> Nil Then Nets.Add(Net);
+        End;
+        If Net = Nil Then Fail := 'net ' + Nm + ' has no pad on this board'
+        Else If Copy(Ln, 1, 4) = 'trk=' Then Begin
+          Tr := PCBServer.PCBObjectFactory(eTrackObject, eNoDimension, eCreate_Default);
+          If Field(V, 2) = 'B' Then Tr.Layer := eBottomLayer Else Tr.Layer := eTopLayer;
+          Tr.x1 := ParseInt(Field(V, 3)); Tr.y1 := ParseInt(Field(V, 4));
+          Tr.x2 := ParseInt(Field(V, 5)); Tr.y2 := ParseInt(Field(V, 6));
+          Tr.Width := ParseInt(Field(V, 7));
+          Tr.Net := Net;
+          Board.AddPCBObject(Tr);
+          Lst.Add(Tr);
+          NT := NT + 1;
+        End Else Begin
+          Vi := PCBServer.PCBObjectFactory(eViaObject, eNoDimension, eCreate_Default);
+          Vi.x := ParseInt(Field(V, 2)); Vi.y := ParseInt(Field(V, 3));
+          Vi.Size := ParseInt(Field(V, 4)); Vi.HoleSize := ParseInt(Field(V, 5));
+          Vi.LowLayer := eTopLayer; Vi.HighLayer := eBottomLayer;
+          Vi.Net := Net;
+          Board.AddPCBObject(Vi);
+          Lst.Add(Vi);
+          NV := NV + 1;
+        End;
+      End;
+    End;
+  Except
+    Fail := 'Altium raised an error after ' + IntToStr(NT) + ' tracks and ' + IntToStr(NV) + ' vias';
+  End;
+  GBuf := '';
+  If Fail <> '' Then Begin
+    Try
+      For I := 0 To Lst.Count - 1 Do Board.RemovePCBObject(Lst.Items[I]);
+    Except
+      Fail := Fail + ' - AND the clean-up failed: press Ctrl+Z';
+    End;
+  End Else Begin
+    Try
+      For I := 0 To Nets.Count - 1 Do Board.AnalyzeNet(Nets.Items[I]);
+    Except
+    End;
+  End;
+  PCBServer.PostProcess;
+  Board.ViewManager_FullUpdate;
+  Lst.Free; Nets.Free;
+  If Fail <> '' Then Begin Result := 'batch NOT accepted: ' + Fail + '. Nothing was left on the board.'; Exit; End;
+  Ms := Round((Now - T0) * 86400000);
+  AppendCommand('"cmd":"accept_batch","proposals":["' + ReplaceAll(JsonEsc(Ids), ',', '","') + '"],"lock":false,"ms":' + IntToStr(Ms) + ',"tracks":' + IntToStr(NT) + ',"vias":' + IntToStr(NV));
+  DoDump(False);
+  Result := 'BATCH ACCEPTED: ' + IntToStr(NP) + ' proposals, ' + IntToStr(NT) + ' tracks, ' + IntToStr(NV) + ' vias in ' + IntToStr(Ms) + ' ms (one Ctrl+Z undoes all)';
+End;
+
+Procedure TCopilotHudForm.btnBatchClick(Sender : TObject);   { first click arms for 5 s, second click applies: no dialog }
+Var Board : IPCB_Board;
+Begin
+  If GBatchN = 0 Then Begin LocalMsg('no batch: ' + lblBatch.Caption); Exit; End;
+  If GBatchArm = 0 Then Begin
+    GBatchArm := 5;
+    btnBatch.Caption := 'Confirm ' + IntToStr(GBatchN) + '?  (5 s)';
+    LocalMsg('click again within 5 s to accept ' + IntToStr(GBatchN) + ' proposals as one undo step');
+    Exit;
+  End;
+  GBatchArm := 0;
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin LocalMsg('no PCB document active: nothing accepted'); Exit; End;
+  Try
+    LocalMsg(BatchApply(Board));
+  Except
+    LocalMsg('batch accept failed unexpectedly: press Ctrl+Z and check the board');
+  End;
+End;
+
 Procedure DoAccept(Lock : Boolean);
 Var Board : IPCB_Board;
 Begin
@@ -976,7 +1088,7 @@ End;
 
 Procedure RunCopilotHud;
 Begin
-  GTicks := 0; GStale := 0; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GGhostLayer := 0; GLastSel := '-'; GLastBeat := '-';
+  GTicks := 0; GStale := 0; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GGhostLayer := 0; GBatchN := 0; GBatchArm := 0; GLastSel := '-'; GLastBeat := '-';
   GRoot := HudRepoRoot(PCBServer.GetCurrentPCBBoard);
   lblStatus.Caption := 'repo: ' + GRoot;
   UpdateParts('');
