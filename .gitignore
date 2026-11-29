@@ -42,3 +42,7 @@ reference/_cache/
 
 # Router copilot session folder (state.json, commands.jsonl, logs)
 route_session/
+
+# Silkscreen artwork sources: kept local on purpose (ownership of the source photos is open). Never commit.
+design/art/
+design/V1_bottom_art_preview.png
