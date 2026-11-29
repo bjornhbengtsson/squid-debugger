@@ -65,6 +65,38 @@ def length_mm(p: dict) -> float:
     return sum(math.hypot(o["x2"] - o["x1"], o["y2"] - o["y1"]) for o in p["tracks"]) * bridge.MIL
 
 
+def class_width_mm(constraints: dict, cls: str) -> tuple[float, float]:
+    """(full width, smallest width allowed) of a net class in mm. The smaller one is width_min_at_pins when the class
+    has it (neck-down at fine-pitch pads), else the full width. (0, 0) for a class without a width (GND: planes)."""
+    c = (constraints.get("net_classes") or {}).get(cls) or {}
+    full = float(c.get("width") or 0)
+    return full, float(c.get("width_min_at_pins") or full)
+
+
+def apply_class_widths(p: dict, constraints: dict, net_class: dict[str, str]) -> dict:
+    """Give every track of the proposal the width its net class asks for in routing_constraints.yaml, so what is
+    shown, checked and accepted is the researched width, whatever the source of the proposal drew.
+    A track narrower than the class allows is widened to the full class width. A track between width_min_at_pins and
+    the full width is a neck-down and is kept; a wider track is kept. Records what it did in p['widths']:
+    {net: {'class', 'width_mm', 'changed', 'from_mm'}}. The clearance check then runs on the widened copper."""
+    info: dict[str, dict] = {}
+    for o in p.get("tracks") or []:
+        net = o.get("n", "")
+        cls = net_class.get(net, "")
+        full, floor = class_width_mm(constraints, cls)
+        rec = info.setdefault(net, {"class": cls, "width_mm": full, "changed": 0, "from_mm": None})
+        if full and o["w"] * bridge.MIL < floor - 0.005:
+            rec["changed"] += 1
+            rec["from_mm"] = round(o["w"] * bridge.MIL, 2)
+            o["w"] = round(full / bridge.MIL, 2)
+    for o in p.get("vias") or []:
+        net = o.get("n", "")
+        info.setdefault(net, {"class": net_class.get(net, ""), "width_mm": class_width_mm(constraints, net_class.get(net, ""))[0],
+                              "changed": 0, "from_mm": None})
+    p["widths"] = info
+    return info
+
+
 def review(p: dict, board_nets, owners: dict[str, str], constraints: dict, net_class: dict[str, str],
            obstacles: list[dict] | None = None, dump: dict | None = None) -> dict:
     """Summary the HUD and state.json show. status: pending | blocked (Accept is refused for a blocked one).
@@ -96,7 +128,7 @@ def review(p: dict, board_nets, owners: dict[str, str], constraints: dict, net_c
     return {"id": p["id"], "source": p.get("source", ""), "note": p.get("note", ""), "nets": p["nets"],
             "status": "blocked" if problems else "pending", "problems": problems,
             "length_mm": round(length_mm(p), 2), "tracks": len(p["tracks"]), "vias": len(p["vias"]),
-            "layers": layers, "checks": checks}
+            "layers": layers, "checks": checks, "widths": p.get("widths") or {}}
 
 
 def card_text(r: dict) -> str:
@@ -105,6 +137,12 @@ def card_text(r: dict) -> str:
     text = f"{r['id']}  {', '.join(r['nets'][:3]) or '-'}  {where}  {r['length_mm']:.1f} mm  {r['vias']} vias"
     if r["source"]:
         text += f"  ({r['source']})"
+    for net, w in list((r.get("widths") or {}).items())[:2]:      # net class and the width that will be accepted
+        if w.get("class"):
+            text += f"  [{w['class']} {w['width_mm']:.2f} mm" if w.get("width_mm") else f"  [{w['class']}"
+            if w.get("changed"):
+                text += f", widened from {w['from_mm']:.2f}"
+            text += "]"
     if r["status"] == "blocked":
         text += "  BLOCKED: " + "; ".join(r["problems"])[:120]
     return text

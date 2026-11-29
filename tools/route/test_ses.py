@@ -86,3 +86,78 @@ def test_summary_and_proposal_files(tmp_path):
 def test_not_a_session_file():
     with pytest.raises(ValueError):
         ses.read_session("(pcb x (structure))")
+
+
+# ---------------------------------------------------------------- class rules into the .dsn, class widths on proposals
+CONSTRAINTS = {
+    "fab": {"clearance_preferred": 0.15},
+    "net_classes": {
+        "GND": {"route_mode": "planes", "nets": ["GND"]},
+        "POWER_BENCH": {"nets": ["+5V_TGT"], "width": 1.0, "width_min_at_pins": 0.5},
+        "POWER_LOGIC": {"nets": ["+3V3_AUX"], "width": 0.3},
+        "SIGNAL": {"nets": "default", "width": 0.2},
+    },
+    "freerouting": {"ignore_net_classes": ["GND", "POWER_BENCH"]},
+}
+
+DSN_TEXT = """(pcb x.PcbDoc
+    (structure
+        (rule
+            (width 7.8740)
+            (clearance 5.0000)
+        )
+    )
+    (network
+        (net GND
+            (pins R1-1 )
+        )
+        (net +5V_TGT
+            (pins R1-2 )
+        )
+        (net +3V3_AUX
+            (pins R2-1 )
+        )
+        (net CAN_INT
+            (pins R2-2 )
+        )
+    )
+    (wiring
+    )
+)
+"""
+
+
+def test_patch_dsn_adds_classes_and_clearance():
+    assert ses.dsn_nets(DSN_TEXT) == ["GND", "+5V_TGT", "+3V3_AUX", "CAN_INT"]
+    out, summary = ses.patch_dsn(DSN_TEXT, CONSTRAINTS)
+    assert "(clearance 5.9055)" in out and "(clearance 5.0000)" not in out
+    assert summary["POWER_BENCH"] == {"nets": 1, "width_mm": 1.0} and summary["SIGNAL"]["nets"] == 1
+    tree = ses.parse_sexpr(out)                                        # still balanced
+    network = ses._find(tree, "network")
+    classes = {c[1]: c for c in ses._children(network, "class")}
+    assert set(classes) == {"GND", "POWER_BENCH", "POWER_LOGIC", "SIGNAL"}
+    assert classes["POWER_BENCH"][2] == "+5V_TGT" and ses._find(classes["POWER_BENCH"], "width")[1] == "39.3701"
+    assert ses._find(classes["POWER_LOGIC"], "width")[1] == "11.8110"
+    assert ses._find(classes["GND"], "rule") is None                   # planes: no width
+    assert ses._find(tree, "wiring") is not None                       # the classes went inside (network ...)
+    with pytest.raises(ValueError):
+        ses.patch_dsn(out, CONSTRAINTS)                                # never patch twice
+
+
+def test_class_widths_are_applied_to_a_proposal():
+    net_class = {"+5V_TGT": "POWER_BENCH", "+3V3_AUX": "POWER_LOGIC", "CAN_INT": "SIGNAL"}
+    def trk(n, w): return {"n": n, "l": "Top Layer", "x1": 0.0, "y1": 0.0, "x2": 100.0, "y2": 0.0, "w": w}
+    p = {"id": "P-001", "tracks": [trk("+5V_TGT", 7.87), trk("+5V_TGT", 19.69), trk("+5V_TGT", 39.37),
+                                   trk("+3V3_AUX", 7.87), trk("CAN_INT", 7.87), trk("CAN_INT", 15.0)],
+         "vias": [], "nets": ["+3V3_AUX", "+5V_TGT", "CAN_INT"]}
+    info = proposal.apply_class_widths(p, CONSTRAINTS, net_class)
+    w = [t["w"] for t in p["tracks"]]
+    assert w[0] == 39.37                                               # 0.20 mm power track -> full 1.00 mm
+    assert w[1] == 19.69 and w[2] == 39.37                             # a 0.50 mm neck-down and the full width are kept
+    assert w[3] == 11.81                                               # 0.20 -> 0.30 mm
+    assert w[4] == 7.87 and w[5] == 15.0                               # right or wider: untouched
+    assert info["+5V_TGT"] == {"class": "POWER_BENCH", "width_mm": 1.0, "changed": 1, "from_mm": 0.2}
+    assert info["CAN_INT"]["changed"] == 0 and info["CAN_INT"]["class"] == "SIGNAL"
+    r = {"id": "P-001", "nets": ["+5V_TGT"], "layers": ["Top Layer"], "length_mm": 2.5, "vias": 0, "source": "freerouting",
+         "status": "pending", "problems": [], "widths": {"+5V_TGT": info["+5V_TGT"]}}
+    assert "[POWER_BENCH 1.00 mm, widened from 0.20]" in proposal.card_text(r)
