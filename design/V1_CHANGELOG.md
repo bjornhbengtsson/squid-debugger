@@ -594,6 +594,13 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   and a build chain; overkill for a student project); parsing JSON inside DelphiScript (fragile; flat view files are
   simpler and the JSON stays the source of truth).
 
+## 38. Router copilot HUD: Collapse button (Nov 29; NOT yet run in Altium)
+- **What:** a Collapse / Expand button in the top row of the HUD. Collapsed, the window shows only the mode pills,
+  the progress text and the bar (78 px high, not 546).
+- **Why:** the window stays on top of every program, not only Altium, so it covered the datasheet in the browser.
+- **Alternatives:** drop "stay on top" (then it hides behind Altium while routing); make it semi-transparent
+  (harder to read); a hot-key (scripts cannot register one).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

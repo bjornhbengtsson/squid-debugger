@@ -14,9 +14,11 @@
 Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-Debugger\';
       PillOn  = 11855540;   { light green, as a plain number (blue*65536 + green*256 + red) }
       PillOff = 15790320;   { light grey }
+      FullHeight = 546;     { ClientHeight in the .dfm }
+      SmallHeight = 78;     { pills + progress text + bar }
 
 Var GRoot, GLastSel, GLastBeat, GBuf : String;
-    GTicks, GStale, GSelMode, GColorOk, GMsgHold : Integer;   { GMsgHold: ticks a HUD-local message stays before the state message returns }
+    GTicks, GStale, GSelMode, GColorOk, GMsgHold, GCollapsed : Integer;   { GMsgHold: ticks a HUD-local message stays before the state message returns }
     GDs1, GDs2, GDs3, GDs4 : String;          { datasheet URL per row }
     GLay1, GLay2, GLay3, GLay4 : String;      { layout URL per row }
     GNote1, GNote2, GNote3, GNote4 : String;  { notes per row }
@@ -337,6 +339,20 @@ Procedure TCopilotHudForm.pnlAssistClick(Sender : TObject); Begin AppendCommand(
 Procedure TCopilotHudForm.pnlAutoClick(Sender : TObject);   Begin AppendCommand('"cmd":"mode","value":"auto"'); End;
 Procedure TCopilotHudForm.btnPauseClick(Sender : TObject);  Begin AppendCommand('"cmd":"pause"'); End;
 
+{ The HUD stays on top of every window. Collapse shrinks it to the pills, progress text and bar. }
+Procedure TCopilotHudForm.btnCollapseClick(Sender : TObject);
+Begin
+  Try
+    If GCollapsed = 0 Then Begin
+      CopilotHudForm.ClientHeight := SmallHeight; GCollapsed := 1; btnCollapse.Caption := 'Expand';
+    End Else Begin
+      CopilotHudForm.ClientHeight := FullHeight; GCollapsed := 0; btnCollapse.Caption := 'Collapse';
+    End;
+  Except
+    LocalMsg('collapse is not available in this Altium');
+  End;
+End;
+
 Procedure TCopilotHudForm.btnAskClick(Sender : TObject);
 Begin
   If Trim(edAsk.Text) = '' Then Exit;
@@ -346,10 +362,14 @@ End;
 
 Procedure RunCopilotHud;
 Begin
-  GTicks := 0; GStale := 0; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GLastSel := '-'; GLastBeat := '-';
+  GTicks := 0; GStale := 0; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GLastSel := '-'; GLastBeat := '-';
   GRoot := HudRepoRoot(PCBServer.GetCurrentPCBBoard);
   lblStatus.Caption := 'repo: ' + GRoot;
   UpdateParts('');
+  Try
+    CopilotHudForm.ClientHeight := FullHeight; btnCollapse.Caption := 'Collapse';   { a rerun starts expanded }
+  Except
+  End;
   Timer1.Enabled := True;
   CopilotHudForm.Show;   { modeless: the procedure returns and Altium stays usable }
 End;
