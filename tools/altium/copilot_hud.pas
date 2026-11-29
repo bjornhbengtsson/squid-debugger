@@ -19,7 +19,7 @@
 Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-Debugger\';
       PillOn  = 11855540;   { light green, as a plain number (blue*65536 + green*256 + red) }
       PillOff = 15790320;   { light grey }
-      FullHeight = 626;     { ClientHeight in the .dfm }
+      FullHeight = 736;     { ClientHeight in the .dfm }
       SmallHeight = 78;     { pills + progress text + bar }
       BrX0 = 11558.4886;    { board origin in mils: the same frame as DumpV1 / pcb_dump.txt and the zone rectangles }
       BrY0 = 3895.504;
@@ -27,7 +27,7 @@ Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-D
       DumpEvery = 10;       { auto dump period in timer ticks (seconds) }
       FullEvery = 30;       { every 30th dump re-reads components and pads even on the timer (placement may have changed) }
 
-Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo : String;   { GDumpInfo: last dump, shown in the status line }
+Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo, GSch : String;   { GSch: schematic sheet picture of the first selected part }   { GDumpInfo: last dump, shown in the status line }
     GTicks, GStale, GSelMode, GColorOk, GMsgHold, GCollapsed : Integer;
     GGhostLayer : Integer;   { layer number of the ROUTE_PROPOSAL mechanical layer, found at run time; 0 = not found }
     GGhostName : String;     { that layer's name on this board (it may have been renamed), or why it cannot be used }
@@ -216,7 +216,7 @@ Begin
   If Des <> '' Then Begin
     I := Pos(#10 + Des + '|', Parts);   { every data line follows the header line, so it starts after a line feed }
     If I > 0 Then Begin
-      Ln := Copy(Parts, I + 1, 2000);
+      Ln := Copy(Parts, I + 1, 6000);   { the notes field carries the routing guidance: long lines }
       I := Pos(#10, Ln);
       If I > 0 Then Ln := Copy(Ln, 1, I - 1);
       Ln := Trim(Ln);
@@ -233,6 +233,11 @@ Begin
   BLay.Visible := Ds <> '';
   BNotes.Visible := Notes <> '';
   If Ds <> '' Then BLay.Caption := Field(Ln, 6);
+  If N = 1 Then Begin   { parts.hud fields 8 / 9: picture of the schematic sheet, and its label }
+    GSch := Field(Ln, 8);
+    btnSch.Visible := GSch <> '';
+    If GSch <> '' Then btnSch.Caption := 'Schematic: ' + Field(Ln, 9);
+  End;
 End;
 
 Procedure UpdateParts(Sel : String);   { Sel = 'U6 D7 ' }
@@ -250,7 +255,8 @@ Begin
   If I > 0 Then lblMore.Caption := '+ ' + IntToStr(I) + ' more selected (showing the first 4)' Else lblMore.Caption := '';
   If D1 = '' Then lblPartsHdr.Caption := 'Parts in play (select a component in Altium)'
   Else lblPartsHdr.Caption := 'Parts in play';
-  lblNotes.Caption := '';
+  If (D1 <> '') And (D2 = '') Then lblNotes.Caption := GNote1   { one part selected: show its routing guidance at once }
+  Else lblNotes.Caption := '';
   If (D1 <> '') And (Parts = '') Then lblMore.Caption := 'parts.hud not found - run: python tools/route/copilot.py';
 End;
 
@@ -348,6 +354,16 @@ Begin
   Result := '"x1":' + BM(Pd.x - HX, BrX0) + ',"y1":' + BM(Pd.y - HY, BrY0) + ',"x2":' + BM(Pd.x + HX, BrX0) + ',"y2":' + BM(Pd.y + HY, BrY0);
 End;
 
+Function PadShape(Pd : IPCB_Pad) : String;   { Pd.TopShape as a number (1 = Round); '0' when this Altium has no such property }
+Begin
+  Result := '0';
+  Try
+    Result := IntToStr(Pd.TopShape);
+  Except
+    Result := '0';
+  End;
+End;
+
 Function BIter(Board : IPCB_Board; Kind : Integer; Copper : Boolean) : IPCB_BoardIterator;
 Var It : IPCB_BoardIterator;
 Begin
@@ -388,7 +404,7 @@ Begin
     While Pd <> Nil Do Begin
       N := ''; If Pd.Net <> Nil Then N := JsonEsc(Pd.Net.Name);
       If FirstPad = 1 Then Begin Lead := ''; FirstPad := 0; End Else Lead := ',';
-      P.Add(Lead + '{"d":"' + D + '","p":"' + JsonEsc(Pd.Name) + '","l":"' + Layer2String(Pd.Layer) + '",' + PadBox(Pd) + ',"n":"' + N + '"}');
+      P.Add(Lead + '{"d":"' + D + '","p":"' + JsonEsc(Pd.Name) + '","l":"' + Layer2String(Pd.Layer) + '",' + PadBox(Pd) + ',"sh":' + PadShape(Pd) + ',"n":"' + N + '"}');
       Pd := G.NextPCBObject;
     End;
     C.GroupIterator_Destroy(G);
@@ -842,6 +858,11 @@ Procedure TCopilotHudForm.btnNotes1Click(Sender : TObject); Begin lblNotes.Capti
 Procedure TCopilotHudForm.btnNotes2Click(Sender : TObject); Begin lblNotes.Caption := GNote2; End;
 Procedure TCopilotHudForm.btnNotes3Click(Sender : TObject); Begin lblNotes.Caption := GNote3; End;
 Procedure TCopilotHudForm.btnNotes4Click(Sender : TObject); Begin lblNotes.Caption := GNote4; End;
+
+Procedure TCopilotHudForm.btnSchClick(Sender : TObject);   { opens the sheet picture in the default viewer }
+Begin
+  OpenUrl(GSch);
+End;
 
 Procedure TCopilotHudForm.btnCopyClick(Sender : TObject);
 Begin
