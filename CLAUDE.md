@@ -187,8 +187,9 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   (copilot_hud.pas/.dfm; SquidPcbTools.PrjScr untouched). Tests: python -m pytest tools/route -q. What works in this
   Altium = ROUTING_HITL.md section 10. GOTCHA: an undeclared global identifier (CreateOleObject, ShellExecute...) is
   not caught by Try/Except and blocks ALL scripts until Run > Stop: try new calls in copilot_spike.pas first.
-  URL open = RunApplication('explorer.exe "url"'). 3D-view clicks select the component body. Untested: the HUD form
-  itself, 2D selection, #page=N landing.
+  URL open = RunApplication('explorer.exe "url"'). 3D-view clicks select the component body. HUD RUN IN ALTIUM Nov 29:
+  all test items pass (table in ROUTING_HITL.md section 10); only the #page=N landing is unconfirmed. The form opens ~39 px
+  further right/down on each run: take a screenshot before clicking it. Keep CRLF on the Altium .pas/.dfm files.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
