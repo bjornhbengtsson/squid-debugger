@@ -734,6 +734,23 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Not done:** Altium width rules per net class; the old "2A Routing" rule names nets that no longer exist and was
   left alone. The server copy is not updated.
 
+## 46. Router copilot: first routes from a real router, Freerouting (Nov 29)
+- **What:** the board was exported from Altium in the Specctra format, routed by the open-source router Freerouting
+  (whole board in 72 seconds, nothing left unrouted), and its result is read back net by net as proposals for the
+  copilot. Nothing was put on the board: a Freerouting route is treated like any other proposal and still has to
+  pass the copilot's checks and an Accept.
+- **Result of the first look:** ordinary signal routes pass (CAN_INT, UART_TX, an SPI line). The 5 V target rail is
+  refused because Freerouting drew it 0.2 mm wide instead of at least 0.5 mm, and one LED net is refused for coming
+  0.13 mm from a neighbouring pad. That is the checks doing their job: the export gave the router one width and one
+  spacing for every net.
+- **Why Freerouting:** it is what the routing plan chose (do not write a router for this board). Its command-line
+  build needs no Java and is kept outside the repository.
+- **Not done:** giving the router the per-class widths, the 0.15 mm spacing and the list of nets it must leave
+  alone (power, switcher, crystal, CAN pair, ground). No Freerouting route has been accepted onto the board.
+- **Alternatives:** Altium's own autorouter (the plan's baseline to beat; no way to feed it the copilot's ownership
+  rules); a small grid router written in Python (no download, but cruder routes); the Java version of Freerouting
+  (needs a Java runtime installed).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

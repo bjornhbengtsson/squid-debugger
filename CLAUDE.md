@@ -236,6 +236,10 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   Manager Type drop-down, Save to PCB, double-click plane > Connect to Net). Unrouted 369 -> 353 (HUD 16 / 369). Pad boxes in the bridge
   dump come from TopXSize/TopYSize/Rotation, NOT Pd.BoundingRectangle (that is ~10 mil larger per side, more on plane nets;
   pcb_dump.txt still has the large boxes). Close the HUD before running any other script. Board saved Nov 29 13:13.
+- FREEROUTING ROUND TRIP (Nov 29, changelog #46, HITL 16): Altium File > Export > Specctra Design -> route_session/DebugBoard.dsn;
+  CLI (no Java) in ../route_tools/freerouting-cli-2.6.0/ (outside the repo); python tools/route/ses.py run | list | take NET.
+  72 s, 0 unrouted. Signal nets come out pending; power nets BLOCKED (DSN has one width 7.87 mil / clearance 5 mil for all).
+  NEXT: class widths + 0.15 mm clearance + fixed/ignored nets into the DSN; nothing from Freerouting accepted yet. 75 tests.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
