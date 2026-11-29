@@ -603,3 +603,38 @@ opened the sheet picture in the default viewer.
 its nets (supply and GND), not matched to the pin it serves; the Schematic button opens the whole sheet, not the
 part's position on it; the sheet pictures are as old as the last Smart PDF export; pad shape 9 (rounded rectangle)
 is still measured as a box.
+
+## 19. Class rules as a hard check, and where the copilot stands (Nov 29)
+
+**New hard check `HF-CLASS`** (`bridge.class_rule_check`, part of every proposal review), from keys of the net class:
+
+| Key | Meaning | Set for |
+|---|---|---|
+| `max_vias` | at most this many vias on the net | CLOCK: 0 (new key) |
+| `max_length_mm` | total track length of the net | CLOCK 12, ANALOG_SENSE 8 |
+| `diff_pair` + `gap` + `max_uncoupled_mm` | both nets in ONE proposal; each may run without its partner within width + 1.5 × gap on the same layer for at most this length | CAN_DIFF: gap 0.20, 3 mm |
+
+`ses.py take CAN_H` now brings CAN_L into the same proposal. Result on Freerouting's suggestions:
+- CAN_H + CAN_L: **BLOCKED**, 11.5 mm and 12.9 mm not beside each other (limit 3 mm). Freerouting routes them as
+  two separate nets.
+- CAN_OSC_1 / CAN_OSC_2: **BLOCKED**, 2 vias each (0 allowed) and 12.2 / 14.2 mm (limit 12).
+- ILM_LIM_3V3 (6.0 mm), ILM_LIM_12V (5.1 mm): pending. The 48 auto nets: still 47 pending, 1 blocked.
+So the suggestions for the crystal and the CAN pair are not acceptable as they come, which is what the research
+said: those are hand routes.
+
+**Where the copilot stands against the build order (section 8):**
+
+| Step | State |
+|---|---|
+| 1 Read-only HUD | Done, run in Altium |
+| 2 Bridge dump, hand-edit lock | Done, run in Altium |
+| 3 Ghost preview | Done, run in Altium |
+| 4 Accept one proposal as copper | Done with demo proposals; **no Freerouting route accepted yet** |
+| 5 Release / lock / retry commands; Assist; Auto | **Not built.** Buttons log only. No batch accept: 47 routes means 47 Accepts |
+| 6 Ask / add-rule through Claude | **Not built** (the Ask box logs the text) |
+| 7 Parts strip, datasheets, guidance | Done; layout page verified for 1 of 19 part types |
+| Proposal source | Freerouting round trip works for the 48 auto nets; nets are routed one result at a time and **not re-routed around copper accepted since**, so later accepts can collide (the clearance check catches it, the fix is a rerun with the accepted copper exported as fixed) |
+
+**Where the board stands:** 0 of 369 connections routed by track; 16 made by the planes. Left: 119 GND connections
+(a via per SMD ground pad; no tool for it yet), the hand routes (bench power, switcher, crystal, CAN pair, sense:
+about 49 nets), 48 auto nets ready as proposals, then Altium DRC, teardrops and the open pre-order items.
