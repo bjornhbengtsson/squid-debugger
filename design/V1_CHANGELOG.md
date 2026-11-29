@@ -565,6 +565,26 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** draw a separate SMBJ5.0A library symbol (same result, more files); swap the parts by hand in
   Altium (would be lost on the next regeneration of sheet 2).
 
+## 37. Router copilot: read-only HUD in Altium (Nov 29; HUD form NOT yet run in Altium)
+- **What:** first piece of the engineer-in-the-loop router (`design/ROUTING_HITL.md`, build steps 1 and 7). A small
+  always-on-top window in Altium shows routing progress (0 / 369 connections), the rule checks, who owns each net
+  (all unassigned for now) and, for the parts selected on the board, buttons that open the datasheet, its layout
+  page and the routing notes. It changes nothing on the board and routes nothing.
+- **Parts:** `tools/route/copilot.py` (Python, writes `route_session/state.json` and two flat view files),
+  `tools/altium/RouterCopilot.PrjScr` with `copilot_hud.pas` / `.dfm` (the window), `tools/route/test_copilot.py`
+  (19 tests). `SquidPcbTools.PrjScr` is untouched. `route_session/` is gitignored.
+- **Why a spike first:** the only public example of such a window targets Altium 20. The spike showed that a
+  non-blocking window with a 1 s timer works here, that `CreateOleObject` and `ShellExecute` do not exist in this
+  Altium (`RunApplication` with `explorer.exe` opens the browser instead), and that a click in the 3D view selects the
+  3D body, not the component. It also showed that one unknown function name freezes all scripting until Run » Stop,
+  so the window uses only calls that have already run here.
+- **Check on the numbers:** counting connections from the board dump gives 369, the same as Altium's own count.
+- **Not done / not tested:** the HUD window itself has not been run in Altium yet (only the spike has); selection in
+  the 2D view; whether the browser lands on the `#page=N` layout page; buttons only log commands.
+- **Alternatives:** a browser page beside Altium (cannot see the selection); an Altium extension in C# (needs the SDK
+  and a build chain; overkill for a student project); parsing JSON inside DelphiScript (fragile; flat view files are
+  simpler and the JSON stays the source of truth).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

@@ -108,6 +108,48 @@ it in the PDF.
 7. Parts strip + datasheet links (can come early: it only needs `parts.yaml` and the selection report).
 
 ## 9. Risks to check early
-- DelphiScript modeless forms + timers: confirm in the installed Altium version (the reference HUD targets Altium 20).
+- ~~DelphiScript modeless forms + timers~~: confirmed Nov 29, see section 10.
 - Applying scripted tracks must connect to pads exactly (endpoint snapping) or Altium flags opens. Test on one net.
 - Freerouting must respect fixed wires from the DSN; confirm with a locked net.
+
+## 10. What works in the installed Altium (Step 0 spike, Nov 29 2026)
+Run by a Claude Code session on the PC, which reported the version as 26.11.1. Spike files: `tools/altium/copilot_spike.pas`
+/ `.dfm` (kept as the place to try a new API call; not part of `RouterCopilot.PrjScr`).
+
+| Question | Result |
+|---|---|
+| Modeless form (`Form.Show`, `FormStyle = fsStayOnTop`, hand-written `.dfm`) | Works. Altium stays usable; parts can be clicked with the form open |
+| `TTimer` in the `.dfm`, 1 s | Works: 32 ticks in 32 s |
+| `.PrjScr` listing only the `.pas` | Works: Altium pairs the `.dfm` by file name |
+| Reading a file every tick (`TStringList.LoadFromFile`) while Python renames a new one over it | Works: 0 rename retries in 376 writes |
+| Selection, 2D: `Board.SelectecObject[i]` with `ObjectId = eComponentObject` | **Not tested yet** |
+| Selection, 3D view | A click selects the **component body**, not the component: map `eComponentBodyObject` → `O.Component.Name.Text` |
+| Open URL: `CreateOleObject(...)`, `ShellExecute` | **Fail: "Undeclared identifier"** in this Altium |
+| Open URL: `RunApplication('explorer.exe "<url>"')` | Works: the default browser comes to the front. Whether `#page=N` survives is **not confirmed** |
+| Clipboard: `TEdit.SelectAll` + `TEdit.CopyToClipboard` | Works |
+
+Rules that follow from it:
+1. **An undeclared global identifier is not caught by `Try/Except`.** The script stays paused in the debugger and every
+   other script is refused ("Another script executing now") until Run » Stop. So a call ships only after it has run
+   once in this Altium. `copilot_hud.pas` lists the global calls it relies on in its header; try anything new in the
+   spike first. (Calls on an object, such as a property of a control, fail as normal exceptions and can be caught.)
+2. DelphiScript has no JSON or YAML parser. `state.json` stays the source of truth, and the orchestrator also writes
+   two flat views beside it for the HUD: `state.hud` (`key=value` lines, pre-rendered progress text and bar) and
+   `parts.hud` (`designator|part|use|datasheet|layout_url|layout_label|notes`). Both start with a `#` comment line,
+   which also absorbs the UTF-8 byte-order mark if Altium does not understand it.
+3. The HUD writes `commands.jsonl` by load / add / save (`TStringList`), in the Windows code page. The orchestrator
+   reads UTF-8 first and falls back to cp1252, and counts lines to find new commands.
+4. `RunApplication` + `explorer.exe` is the URL opener; the HUD always puts the URL in a box with a Copy button as
+   the fallback. If `#page=N` turns out to be dropped, try `rundll32 url.dll,FileProtocolHandler <url>` in the spike.
+
+## 11. Read-only HUD (build steps 1 and 7): what exists
+- `tools/route/copilot.py` (`--watch` for a 1 s heartbeat): reads `pcb_dump.txt`, `routing_constraints.yaml`,
+  `parts.yaml`; writes `state.json`, `state.hud`, `parts.hud`; logs HUD commands to `log.jsonl` without acting on them.
+  Tests: `python -m pytest tools/route -q`.
+- Progress total = Σ over nets of (groups of pads not already touching − 1) = **369**, the same number as Altium's
+  DRC "unrouted" count. `DumpV1` writes no copper, so *routed* stays 0 until the bridge dump (build step 2) exists.
+- `tools/altium/copilot_hud.pas` / `.dfm`, entry `RunCopilotHud`: mode pills (show the mode from the state; a click
+  only sends a `mode` request), Pause, progress text and bar, owner counts, checks, "Parts in play" for up to four
+  selected components (Datasheet / Layout / Notes, "No datasheet" when there is none), Copy URL, Ask box.
+- The four `scoring.hard_fail` checks appear in the list; three are "not evaluated" until copper is dumped.
+
