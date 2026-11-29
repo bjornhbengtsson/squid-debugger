@@ -228,6 +228,9 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   accepted copper; Clear ghost now removes EVERY free track on ROUTE_PROPOSAL (undo-restored ghosts were not removable; cause
   unknown). Untested: Accept and lock, Reject, blocked, via. BY HAND before routing: Altium width rule is Min=Max=10 mil (All)
   -> set 0.15 / 0.2 / 2.0 mm. CHECK before Freerouting: L2/L3 show as "Layer 1/2" (signal-type?) - must not be routed (HITL 14b).
+  SECOND RUN Nov 29 (36eceb9): ALL PASS: one Ctrl+Z undoes an Accept, Clear ghost works after undo, Accept and lock, Reject,
+  blocked (clearance), via (eViaObject, 1:4). Undo of an accept-and-lock leaves the net LOCKED as "hand edit". L2/L3 ("Layer 1",
+  "Layer 2") are SIGNAL layers in the stack, not planes. HUD message hold now counts once per tick (state.hud has several message= lines).
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.

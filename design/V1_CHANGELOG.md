@@ -694,17 +694,22 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** generate a script per proposal and run it by hand (slower, easy to run the wrong one); let
   Altium's DRC be the only clearance check (it reports after the copper exists, not before).
 
-## 44. Router copilot: first accepted copper in Altium; undo and Clear ghost fixed (Nov 29; fixes NOT yet run)
+## 44. Router copilot: first accepted copper in Altium; undo and Clear ghost fixed (Nov 29; fixes run the same day)
 - **Result of the first run (Nov 29):** Accept put two tracks on net NetD1_A between R3 and D1. Altium counted the
   net as routed (1 of 369), its design rule check found no clearance error and no short, and the copilot did not
   mistake the copper for a hand edit. The copper was undone afterwards; the board was not saved.
 - **Two faults found:** undoing an Accept took two Ctrl+Z (the first only brought the ghost lines back), and those
   returned ghost lines could not be removed with Clear ghost.
 - **Fixes:** the ghost is cleared before the copper is made, so one Ctrl+Z removes exactly the accepted copper; and
-  Clear ghost now empties the whole ROUTE_PROPOSAL layer, which is the copilot's own. Not yet run in Altium.
+  Clear ghost now empties the whole ROUTE_PROPOSAL layer, which is the copilot's own.
+- **Second run (Nov 29), all pass:** one Ctrl+Z now removes an accepted route and the ghost stays away; Clear ghost
+  removes ghost lines that an undo brought back; Accept and lock locks the net; Reject files the proposal away
+  without touching the board; a proposal running across another net's pads is refused with the reason; a proposal
+  with a via gives a through-hole via on the right net. The board ended with no copper and was not saved.
+- **Found in that run:** short HUD messages disappeared within a second (fixed); and the two inner layers are set
+  up as signal layers, not planes, in Altium's layer stack, so a router would treat them as routable unless told.
 - **Found on the board, to fix by hand:** Altium's width rule allows exactly 10 mil for every net. It flagged the
   0.2 mm track and would flag every 1.0 mm power track. It needs a range (0.15 to 2.0 mm) before real routing.
-- **Still untested:** Accept and lock, Reject, a blocked proposal, a via.
 - **Reference noted:** DeepPCB's description of its AI router (rules and intent first, router second; plane layers
   wrongly typed as signal layers as the usual cause of bad autorouting). Recorded in `ROUTING_HITL.md` 14b with a
   check for this board's two ground layers.
