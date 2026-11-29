@@ -244,6 +244,11 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   classes + 0.15 mm clearance + ignore list (ses.patch_dsn, `ses.py run`), (2) onto every proposal before review
   (proposal.apply_class_widths: widen if narrower than class; neck-down kept), (3) onto the HUD card "[CLASS w mm]".
   Run: 48 auto nets routed in 36 s, 41 pending / 7 blocked (5 clearance, 2 zone). Zones + fab via not in the DSN yet. 77 tests.
+- GUIDANCE + SUGGESTIONS (Nov 29, changelog #48, HITL 18): tools/route/guide.py -> parts.hud fields 7 (guidance + notes), 8
+  (sheet picture), 9 ("Sheet N"); HUD shows it when ONE part is selected + button "Schematic: Sheet N" (RunApplication explorer).
+  ses.py suggest = Freerouting for hand-routed classes too (fr/suggest.ses, ~3 min); card says "HAND-ROUTE class: suggestion only".
+  DSN gets keepouts (freerouting.keepout_zones). Dump has pad shape "sh" (Pd.TopShape: 1 round, 2 rect, 9 rounded rect); round
+  pads measured as circles/ovals -> 47 of 48 auto nets pending. RESTART copilot.py --watch after changing tools/route. 79 tests.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
