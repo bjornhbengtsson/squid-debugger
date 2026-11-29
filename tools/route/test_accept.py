@@ -202,3 +202,13 @@ def test_blocked_proposal_gives_the_hud_nothing_to_apply(session):
     text = (session / "apply.hud").read_text(encoding="utf-8")
     assert state["proposals"][0]["status"] == "blocked" and "status=blocked" in text and "trk=" not in text
     assert (session / "preview.hud").read_text(encoding="utf-8").count("seg=") > 0     # still drawable as a ghost
+
+
+def test_undo_of_accept_and_lock_keeps_the_lock_and_its_reason():
+    t = track("A", 0, 0, 100, 0)
+    acc = {"A": {"keys": keys(t)["A"], "lock": True}}
+    owners = {}
+    bridge.lock_hand_edits(owners, {}, keys(t), "s1", 2, acc)
+    ev = bridge.lock_hand_edits(owners, keys(t), {}, "s2", 3, acc)
+    assert ev[0]["action"] == "accepted_copper_removed" and ev[0]["locked"] is True
+    assert owners["A"]["state"] == "LOCKED" and owners["A"]["reason"] == "accepted and locked"
