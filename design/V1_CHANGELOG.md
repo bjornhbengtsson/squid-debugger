@@ -622,6 +622,16 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** compute connectivity in Python from the geometry (re-implements what Altium already knows);
   a separate script file for the bridge (calls between script files are unproven here, so it lives in the HUD file).
 
+## 40. Router copilot: quicker automatic dumps, last dump shown (Nov 29; NOT yet run in Altium)
+- **What:** the automatic 10-second dump now reads only the copper and the ratsnest, not all 162 parts and their
+  pads again; the pads come from the last full dump (button, first dump, every 30th). The HUD's bottom line shows
+  the number, time and duration of the last dump.
+- **Why:** a dump froze Altium for about 1.4 s, and automatic dumps gave no sign that they had happened.
+- **Not measured yet:** how much faster the copper-only dump is. Each dump now reports the time spent on pads, so
+  the first run in Altium gives the number.
+- **Alternatives:** dump less often (slower to notice a hand edit); detect changes before dumping (needs calls that
+  have not been proven in this Altium).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

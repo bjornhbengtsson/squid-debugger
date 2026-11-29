@@ -223,3 +223,15 @@ Observations:
 - The dump number restarts at 1 whenever the HUD is restarted. The Python side does not rely on it.
 - The connections part of the dump runs last, and `route_session/bridge_log.txt` gets a line before and after it on
   the first dump, so a freeze there would show (rule 1 in section 10).
+
+### 12a. Faster timer dumps and a visible last dump (Nov 29; NOT yet run in Altium)
+- A full dump took about 1.4 s. Components and pads only change when placement changes, so the timer now writes a
+  **copper-only** dump (`"kind":"copper"`, empty `components` and `pads`). The Dump board button, the first dump of
+  a HUD run and every 30th dump are **full**. `copilot.py` saves the pads of each full dump in
+  `route_session/pads_cache.json` and uses them for the copper-only dumps.
+- Each dump records `ms_pads` (time spent on components and pads) next to `ms`, so the next run shows whether the
+  pads really were the slow part. Until that is measured, the saving is an expectation, not a result.
+- The status line ends with the last dump: `- dump 4 9:35:10 AM (1400 ms)`. This replaces the earlier note that
+  automatic dumps were silent.
+- Limit: a part moved while Auto is on is seen at the next full dump (press Dump board, or wait at most 30 dumps).
+

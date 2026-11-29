@@ -10,9 +10,10 @@ Coordinates are mils in the pcb_dump.txt frame; widths in mils. Shape of the fil
      "arcs":   [{"n": .., "l": .., "xc": .., "yc": .., "r": .., "a1": .., "a2": .., "w": .., "c": 0}],
      "vias":   [{"n": .., "x": .., "y": .., "d": 23.62, "h": 11.81, "c": 0}],
      "areas":  [{"k": "fill|region|poly", "n": .., "l": .., "x1": .., "y1": .., "x2": .., "y2": .., "c": 0}],
-     "errors": "", "ms": 85,
+     "errors": "", "kind": "full", "ms_pads": 900, "ms": 1400,
      "connections": [{"n": "GND"}, ...]}          # Altium's ratsnest lines = unrouted connections; null if not read
 
+"kind": "copper" = a timer dump with "components": [] and "pads": []; the pads of the last full dump are used.
 "c": 1 marks copper that belongs to a footprint (for example the TPS2121 via-in-pad stubs). Only free copper
 ("c": 0) counts for ownership: it is what a person or the router drew.
 """
@@ -40,7 +41,8 @@ def load_dump(session: Path) -> dict | None:
 
 
 def board_from_dump(dump: dict) -> dict | None:
-    """The same {'components', 'pads'} structure copilot.parse_dump returns, from the bridge dump's own pads."""
+    """The same {'components', 'pads'} structure copilot.parse_dump returns, from the bridge dump's own pads.
+    None for a copper-only dump (the timer leaves components and pads out to stay fast)."""
     if not dump.get("pads") or not dump.get("components"):
         return None
     components = {c["d"]: {"footprint": c.get("fp", ""), "layer": c.get("l", ""), "lib_ref": "", "comment": c.get("cm", "")}
@@ -56,6 +58,18 @@ def board_from_dump(dump: dict) -> dict | None:
             pads[v["n"]].append({"des": "", "pad": "via", "layer": "Multi Layer",
                                  "box": (v["x"] - r, v["y"] - r, v["x"] + r, v["y"] + r)})
     return {"components": components, "pads": dict(pads)}
+
+
+def load_pads_cache(session: Path) -> dict | None:
+    """Board structure of the last full dump, for the copper-only dumps in between."""
+    path = session / "pads_cache.json"
+    if not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if data.get("components") and data.get("pads") else None
+    except (ValueError, AttributeError):
+        return None
 
 
 # ---------------------------------------------------------------- copper per net
@@ -274,5 +288,7 @@ def summary(dump: dict) -> dict:
         "areas": sum(1 for o in dump.get("areas") or [] if not o.get("c")),
         "unrouted": len(conns) if isinstance(conns, list) else None,
         "errors": dump.get("errors", ""),
+        "kind": dump.get("kind", "full"),
         "ms": dump.get("ms"),
+        "ms_pads": dump.get("ms_pads"),
     }

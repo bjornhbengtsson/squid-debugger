@@ -207,3 +207,24 @@ def test_warnings_for_missing_ratsnest_wrong_board_and_skipped_parts(session):
     ids = {c["id"] for c in state["checks"]}
     assert {"BR-CONN", "BR-BOARD", "BR-ERRORS"} <= ids
     assert state["progress"]["routed"] == 0 and state["progress"]["total"] == 369
+
+
+def test_copper_only_dump_uses_the_pads_of_the_last_full_dump(session, monkeypatch):
+    full = dump_from_pcb_dump()
+    put(session, full)
+    cp.run_once(session)
+    assert (session / "pads_cache.json").exists()
+    monkeypatch.setattr(cp, "DUMP", session / "missing.txt")      # prove pcb_dump.txt is not what gets used
+    monkeypatch.setattr(cp, "load_inputs", lambda *a: ({"components": {}, "pads": {}}, CONSTRAINTS, {"parts": {}}))
+    quick = dict(full, seq=2, kind="copper", components=[], pads=[], tracks=[track("CAN_L", 0, 0, 40, 0)],
+                 connections=[{"n": "GND"}] * 368)
+    put(session, quick)
+    state = cp.run_once(session)[0]
+    assert state["progress"]["total"] == 369 and state["progress"]["routed"] == 1
+    assert state["owners"]["CAN_L"] == "LOCKED" and state["bridge"]["kind"] == "copper"
+
+
+def test_pads_cache_missing_or_broken(tmp_path):
+    assert bridge.load_pads_cache(tmp_path) is None
+    (tmp_path / "pads_cache.json").write_text("[1, 2", encoding="utf-8")
+    assert bridge.load_pads_cache(tmp_path) is None

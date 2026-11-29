@@ -394,7 +394,10 @@ def run_once(session: Path = SESSION, heartbeat: int = 0, seen: int = 0, message
     dump = bridge.load_dump(session)
     owner_records = bridge.load_owners(session)
     if dump:
-        board = bridge.board_from_dump(dump) or board     # live pads when the bridge dumped them
+        live = bridge.board_from_dump(dump)
+        if live:                                           # full dump: keep its pads for the copper-only dumps
+            write_atomic(session / "pads_cache.json", json.dumps(live) + "\n")
+        board = live or bridge.load_pads_cache(session) or board
         messages += track_hand_edits(dump, owner_records, session)
     state = build_state(board, constraints, parts_yaml, heartbeat=heartbeat, messages=messages[-10:],
                         dump=dump, owner_records=owner_records)
