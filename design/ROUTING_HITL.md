@@ -342,3 +342,6 @@ Mechanical 15 turned out to be this board's "Top Courtyard". Bjorn chose a dedic
   no manual setup is needed. The Altium 365 server copy does not have it until Bjorn does Save to Server.
 - The session could not add the layer itself: the right-click menu of the View Configuration panel does not appear in
   its screen captures.
+- **Decision (Bjorn, Nov 29): a blocked proposal may still be drawn with Show ghost.** Drawing is not accepting, and
+  seeing where a blocked route runs is how its block is judged. The card shows BLOCKED and the reason. Accept
+  (step 4) must refuse a blocked proposal.
