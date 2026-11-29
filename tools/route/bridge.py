@@ -51,6 +51,8 @@ def board_from_dump(dump: dict) -> dict | None:
     obstacles = []                                    # every pad, also without a net: what new copper must stay clear of
     for p in dump["pads"]:
         pad = {"des": p["d"], "pad": p["p"], "layer": p["l"], "box": (p["x1"], p["y1"], p["x2"], p["y2"])}
+        if p.get("sh") == ROUND_PAD:                  # Altium's "Round" shape: a circle, or an oval when X and Y differ
+            pad["round"] = True
         obstacles.append(dict(pad, net=p.get("n", "")))
         if p.get("n"):
             pads[p["n"]].append(pad)
@@ -221,10 +223,25 @@ def _same_layer(a: str, b: str) -> bool:
     return a == b or "Multi Layer" in (a, b)
 
 
+ROUND_PAD = 1          # value of Pd.TopShape for Altium's "Round" pad shape (eRounded), as the HUD dump writes it
+
+
+def pad_dist(seg, pad: dict) -> float:
+    """Distance from a track centre line (or via centre) to a pad's copper edge. A round pad is a circle, or a
+    stadium (a line with round ends) when its two sizes differ; every other shape is taken by its box."""
+    box = pad["box"]
+    if not pad.get("round"):
+        return seg_rect_dist(seg, box)
+    w, h = box[2] - box[0], box[3] - box[1]
+    cx, cy, r = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2, min(w, h) / 2
+    core = (cx - (w / 2 - r), cy, cx + (w / 2 - r), cy) if w >= h else (cx, cy - (h / 2 - r), cx, cy + (h / 2 - r))
+    return seg_seg_dist(seg, core) - r
+
+
 def clearance_check(prop: dict, obstacles: list[dict], dump: dict | None, constraints: dict) -> tuple[str, str]:
     """Hard check for a proposal: its tracks and vias must keep fab.clearance_preferred from every pad and every
     piece of existing copper of ANOTHER net (pads without a net included) on the same layer.
-    Pads are taken by their bounding box, so a rotated or round pad is judged slightly too strictly.
+    Round pads are measured as circles / ovals; other shapes by their bounding box (slightly strict when rotated).
     Not checked: component bodies, board edge, copper pours, other proposals."""
     gap = float((constraints.get("fab") or {}).get("clearance_preferred", 0.15)) / MIL
     worst = {}
@@ -244,7 +261,7 @@ def clearance_check(prop: dict, obstacles: list[dict], dump: dict | None, constr
         for pad in obstacles:
             if pad["net"] != net and _same_layer(layer, pad["layer"]):
                 label = f"{pad['des']}-{pad['pad']}" if pad["des"] else "footprint via"
-                note(net, f"{label} ({pad['net'] or 'no net'})", seg_rect_dist(seg, pad["box"]) - half)
+                note(net, f"{label} ({pad['net'] or 'no net'})", pad_dist(seg, pad) - half)
         for onet, olayer, oseg, ohalf, kind in others:
             if onet != net and _same_layer(layer, olayer):
                 note(net, f"{onet or 'no-net'} {kind}", seg_seg_dist(seg, oseg) - half - ohalf)

@@ -172,7 +172,7 @@ def test_hud_state_text(board):
 def test_hud_parts_text(board):
     rows = {ln.split("|")[0]: ln.split("|") for ln in cp.hud_parts_text(board, PARTS).split("\r\n")[1:] if ln}
     assert set(rows) == {"U1", "R1", "J1", "X9"}
-    assert all(len(r) == 7 for r in rows.values())
+    assert all(len(r) == 9 for r in rows.values())            # + schematic picture, sheet label (empty without constraints)
     assert rows["U1"][4].endswith("#page=12") and rows["U1"][6] == "Cap close ; Wide traces"
     assert rows["R1"][1] == "10k" and rows["R1"][3] == ""
 

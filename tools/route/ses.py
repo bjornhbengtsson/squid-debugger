@@ -10,7 +10,8 @@ Altium coordinates. Proposals use mils relative to the board origin (proposal.OR
 
     python tools/route/ses.py list  [file.ses]            one line per routed net: length, vias, layers
     python tools/route/ses.py take  NET [NET ...]         write one proposal per net (replaces pending proposals)
-    python tools/route/ses.py run   [passes]              run Freerouting on route_session/DebugBoard.dsn
+    python tools/route/ses.py run   [passes]              run Freerouting on route_session/DebugBoard.dsn (auto classes)
+    python tools/route/ses.py suggest [passes]            also route the hand-routed classes, as suggestions only
 
 The Freerouting CLI is not part of the repository. `run` looks for it in the folder named by the environment
 variable FREEROUTING_CLI, else in ../route_tools/freerouting-cli-*/freerouting-cli.exe beside the repository.
@@ -34,6 +35,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SESSION = ROOT / "route_session"
 DSN = SESSION / "DebugBoard.dsn"
 SES = SESSION / "fr" / "out.ses"
+SUGGEST = SESSION / "fr" / "suggest.ses"        # every net except GND routed: suggestions for the hand-routed classes
 LAYERS = {"TopLayer": "Top Layer", "BottomLayer": "Bottom Layer"}      # Altium's DSN names -> dump names
 VIA_HOLE_MILS = 9.84            # hole of the board's own via style (0.25 mm); the .ses gives only the pad diameter
 UNIT_SCALE = {"mil": 1.0, "inch": 1000.0, "mm": 1 / 0.0254, "um": 1 / 25.4}
@@ -208,6 +210,18 @@ def patch_dsn(text: str, constraints: dict) -> tuple[str, dict]:
     close = text.rindex(")", 0, cut)                      # the ')' that ends (network ...)
     text = text[:close].rstrip(" ") + "".join(blocks) + "    " + text[close:]
     summary["_clearance_mil"] = {"old": old.strip(), "new": round(clearance, 4)}
+    keep = []                                              # zones the router must stay out of, on both signal layers
+    ox, oy = proposal.ORIGIN_MILS
+    for name in (constraints.get("freerouting") or {}).get("keepout_zones") or []:
+        rect = ((constraints.get("zones") or {}).get(name) or {}).get("rect_mils")
+        if rect:
+            for layer in LAYERS:
+                keep.append(f"        (keepout {name}_{layer} (rect {layer} {rect[0] + ox:.4f} {rect[1] + oy:.4f} "
+                            f"{rect[2] + ox:.4f} {rect[3] + oy:.4f}))")
+    if keep:
+        at = text.index("        (via")                   # inside (structure ...), before the via list
+        text = text[:at] + chr(10).join(keep) + chr(10) + text[at:]
+    summary["_keepouts"] = len(keep)
     return text, summary
 
 
@@ -222,18 +236,25 @@ def find_cli() -> Path | None:
     return None
 
 
-def run_freerouting(dsn: Path = DSN, ses: Path = SES, passes: int = 20, constraints_path: Path = cp.CONSTRAINTS) -> dict:
+def run_freerouting(dsn: Path = DSN, ses: Path = SES, passes: int = 20, constraints_path: Path = cp.CONSTRAINTS,
+                    suggest: bool = False) -> dict:
     """Patch the exported .dsn with the class rules, run Freerouting on the patched copy, return what was done.
-    Classes in freerouting.ignore_net_classes (hand-routed nets, GND) are not routed at all."""
+    Classes in freerouting.ignore_net_classes (hand-routed nets, GND) are not routed at all.
+    suggest=True: only GND is left alone and the keep-out zones are dropped, so the hand-routed classes get a
+    suggested route too (written to suggest.ses). Those proposals are marked as suggestions in the HUD."""
     cli = find_cli()
     if cli is None:
         raise FileNotFoundError("Freerouting CLI not found (set FREEROUTING_CLI or unpack it into ../route_tools/)")
     if not dsn.exists():
         raise FileNotFoundError(f"{dsn} not found: in Altium use File > Export > Specctra Design")
     constraints = yaml.safe_load(constraints_path.read_text(encoding="utf-8")) or {}
+    if suggest:
+        ses = SUGGEST if ses == SES else ses
+        constraints = dict(constraints, freerouting=dict(constraints.get("freerouting") or {}, keepout_zones=[],
+                                                         ignore_net_classes=["GND"]))
     patched, summary = patch_dsn(dsn.read_text(encoding="utf-8", errors="replace"), constraints)
     ses.parent.mkdir(parents=True, exist_ok=True)
-    work = ses.parent / "in.dsn"
+    work = ses.parent / ("in_suggest.dsn" if suggest else "in.dsn")
     work.write_text(patched, encoding="utf-8")
     ignore = ",".join((constraints.get("freerouting") or {}).get("ignore_net_classes") or ["GND"])
     cmd = [str(cli), "-de", str(work), "-do", str(ses), f"--router.autorouter.max_passes={passes}",
@@ -246,8 +267,8 @@ def run_freerouting(dsn: Path = DSN, ses: Path = SES, passes: int = 20, constrai
 # ---------------------------------------------------------------- command line
 def main(argv: list[str]) -> None:
     cmd = argv[1] if len(argv) > 1 else "list"
-    if cmd == "run":
-        r = run_freerouting(passes=int(argv[2]) if len(argv) > 2 else 20)
+    if cmd in ("run", "suggest"):
+        r = run_freerouting(passes=int(argv[2]) if len(argv) > 2 else 20, suggest=(cmd == "suggest"))
         for cls, s in r["classes"].items():
             if not cls.startswith("_"):
                 print(f"  class {cls:13s} {s['nets']:3d} nets  {s['width_mm']:.2f} mm" + ("   (left alone)" if cls in r["ignored"].split(",") else ""))
@@ -262,7 +283,10 @@ def main(argv: list[str]) -> None:
         print(f"{len(nets)} routed nets")
         return
     if cmd == "take":
-        nets = read_session(SES.read_text(encoding="utf-8", errors="replace"))
+        nets = read_session(SES.read_text(encoding="utf-8", errors="replace")) if SES.exists() else {}
+        if SUGGEST.exists():                               # hand-routed classes: only the suggestion run has them
+            extra = read_session(SUGGEST.read_text(encoding="utf-8", errors="replace"))
+            nets.update({n: r for n, r in extra.items() if n not in nets or not nets[n]["tracks"]})
         ids = write_proposals(nets, argv[2:])
         print("wrote " + ", ".join(f"{i} ({n})" for i, n in zip(ids, argv[2:])))
         return

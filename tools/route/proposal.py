@@ -84,7 +84,8 @@ def apply_class_widths(p: dict, constraints: dict, net_class: dict[str, str]) ->
         net = o.get("n", "")
         cls = net_class.get(net, "")
         full, floor = class_width_mm(constraints, cls)
-        rec = info.setdefault(net, {"class": cls, "width_mm": full, "changed": 0, "from_mm": None})
+        rec = info.setdefault(net, {"class": cls, "width_mm": full, "changed": 0, "from_mm": None,
+                                    "hand": str(((constraints.get("net_classes") or {}).get(cls) or {}).get("route_mode", "")).startswith("hand")})
         if full and o["w"] * bridge.MIL < floor - 0.005:
             rec["changed"] += 1
             rec["from_mm"] = round(o["w"] * bridge.MIL, 2)
@@ -142,6 +143,8 @@ def card_text(r: dict) -> str:
             text += f"  [{w['class']} {w['width_mm']:.2f} mm" if w.get("width_mm") else f"  [{w['class']}"
             if w.get("changed"):
                 text += f", widened from {w['from_mm']:.2f}"
+            if w.get("hand"):
+                text += ", HAND-ROUTE class: suggestion only"
             text += "]"
     if r["status"] == "blocked":
         text += "  BLOCKED: " + "; ".join(r["problems"])[:120]
