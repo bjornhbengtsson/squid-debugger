@@ -16,7 +16,7 @@ Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-D
       PillOff = 15790320;   { light grey }
 
 Var GRoot, GLastSel, GLastBeat, GBuf : String;
-    GTicks, GStale, GSelMode, GColorOk : Integer;
+    GTicks, GStale, GSelMode, GColorOk, GMsgHold : Integer;   { GMsgHold: ticks a HUD-local message stays before the state message returns }
     GDs1, GDs2, GDs3, GDs4 : String;          { datasheet URL per row }
     GLay1, GLay2, GLay3, GLay4 : String;      { layout URL per row }
     GNote1, GNote2, GNote3, GNote4 : String;  { notes per row }
@@ -105,6 +105,12 @@ Begin
 End;
 
 { ---------------------------------------------------------------- commands: HUD -> orchestrator }
+Procedure LocalMsg(S : String);   { shown for 4 ticks, then the orchestrator's message line comes back }
+Begin
+  lblMsg.Caption := S;
+  GMsgHold := 4;
+End;
+
 Procedure AppendCommand(Body : String);   { Body = '"cmd":"pause"' etc.; adds id and timestamp }
 Var L : TStringList; F : String;
 Begin
@@ -114,9 +120,9 @@ Begin
     If FileExists(F) Then L.LoadFromFile(F);
     L.Add('{"id":"H-' + IntToStr(L.Count + 1) + '","ts":"' + DateTimeToStr(Now) + '",' + Body + '}');
     L.SaveToFile(F);
-    lblMsg.Caption := 'sent: ' + Body;
+    LocalMsg('sent: ' + Body);
   Except
-    lblMsg.Caption := 'could not write commands.jsonl (start tools/route/copilot.py once to create route_session)';
+    LocalMsg('could not write commands.jsonl (start tools/route/copilot.py once to create route_session)');
   End;
   L.Free;
 End;
@@ -159,7 +165,7 @@ Begin
       Else If K = 'progress_text' Then lblProgress.Caption := V
       Else If K = 'progress_bar' Then lblBar.Caption := V
       Else If K = 'owners_text' Then lblOwners.Caption := 'Owners:  ' + V
-      Else If K = 'message' Then lblMsg.Caption := V
+      Else If K = 'message' Then Begin If GMsgHold > 0 Then GMsgHold := GMsgHold - 1 Else lblMsg.Caption := V; End
       Else If K = 'check' Then Begin
         St := Field(V, 1);
         If St = 'OK' Then St := '[ok]   ' Else If St = 'WARN' Then St := '[ ! ]   ' Else If St = 'FAIL' Then St := '[ X ]   ' Else St := '[ -- ]   ';
@@ -197,7 +203,7 @@ Begin
     End;
   End;
   Part := Field(Ln, 2); UseTxt := Field(Ln, 3); Ds := Field(Ln, 4); Notes := Field(Ln, 7);
-  StoreRow(N, Ds, Field(Ln, 5), Des + ' - ' + Part + ':' + #13#10 + '- ' + ReplaceAll(Notes, ' ; ', #13#10 + '- '));
+  StoreRow(N, Ds, Field(Ln, 5), Des + ' - ' + Part + ' - ' + UseTxt + #13#10 + '- ' + ReplaceAll(Notes, ' ; ', #13#10 + '- '));   { full use text: the row label is cut off by the buttons when it is long }
   If Des = '' Then Lbl.Caption := ''
   Else If Ln = '' Then Lbl.Caption := Des + '  -  not in parts.hud (rerun copilot.py)'
   Else If Ds = '' Then Lbl.Caption := Des + '  -  ' + Part + '  -  No datasheet'
@@ -289,7 +295,7 @@ Begin
   If U = '' Then Exit;
   edUrl.Text := U;   { always shown, so Copy URL is the fallback }
   RunApplication('explorer.exe "' + U + '"');
-  lblMsg.Caption := 'opened in the browser (or use Copy URL)';
+  LocalMsg('opened in the browser (or use Copy URL)');
 End;
 
 { ---------------------------------------------------------------- form events }
@@ -322,7 +328,7 @@ Begin
   If edUrl.Text = '' Then Exit;
   edUrl.SelectAll;
   edUrl.CopyToClipboard;
-  lblMsg.Caption := 'URL copied to the clipboard';
+  LocalMsg('URL copied to the clipboard');
 End;
 
 { The pills show the mode from state.json. A click only sends a request; the orchestrator just logs it for now. }
@@ -340,7 +346,7 @@ End;
 
 Procedure RunCopilotHud;
 Begin
-  GTicks := 0; GStale := 0; GSelMode := 0; GColorOk := 1; GLastSel := '-'; GLastBeat := '-';
+  GTicks := 0; GStale := 0; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GLastSel := '-'; GLastBeat := '-';
   GRoot := HudRepoRoot(PCBServer.GetCurrentPCBBoard);
   lblStatus.Caption := 'repo: ' + GRoot;
   UpdateParts('');
