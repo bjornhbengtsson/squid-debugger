@@ -179,3 +179,29 @@ Rules that follow from it:
   selected components (Datasheet / Layout / Notes, "No datasheet" when there is none), Copy URL, Ask box.
 - The four `scoring.hard_fail` checks appear in the list; three are "not evaluated" until copper is dumped.
 
+## 12. Bridge dump and hand-edit detection (build step 2; code written Nov 29, NOT yet run in Altium)
+**Altium side** (`copilot_hud.pas`, read-only): `BridgeDump` writes `route_session/board_dump.json` with components,
+pads, copper (tracks, arcs, vias; fills, regions and polygon pours by bounding box) and Altium's ratsnest lines.
+Three ways to run it: the **Dump board** button, **Auto: on** (every 10 s on the HUD timer; off by default until the
+dump time is measured on the real board), or `RunBridgeDump` without the HUD. Format: header of `tools/route/bridge.py`.
+Copper inside a footprint is marked `"c":1` and never counts for ownership.
+
+**Python side** (`tools/route/bridge.py`, used by `copilot.py`):
+- **Progress:** unrouted = number of ratsnest lines Altium reports; routed = 369 − unrouted.
+- **Hand edits (rule 3 of section 1):** the free copper of every net is compared with `copper_snapshot.json` from the
+  previous dump. A net whose copper changed becomes `LOCKED` in `owners.json` and the event goes to `log.jsonl`.
+  No proposal can be accepted yet, so every change is a hand edit. On the first dump of a session, nets that
+  already have copper are locked too. A net stays locked when its copper is deleted again; releasing is step 5.
+  Positions are compared at 0.1 mil, and the pieces of a polygon pour are ignored (the polygon itself counts).
+- **Checks that now run:** power track width (`POWER_*` and `SWITCHER` classes: fail below `width_min_at_pins`, or
+  below `width` when the class has no pin minimum; necked-down tracks are counted), copper in zones (a class with
+  `avoid_zones`; only CLOCK and GND in `crystal_zone`), tracks on the plane layers. `drc_violations` still needs
+  Altium's own DRC.
+- **Not evaluated yet:** "other signals cross the switcher zone only on Bottom, at right angles"; whether a
+  necked-down power track really is at a pin.
+
+**To confirm in Altium before trusting it** (new calls, see rule 1 in section 10): `eConnectionObject` as an iterator
+filter, the arc properties (`XCenter`, `YCenter`, `Radius`, `StartAngle`, `EndAngle`, `LineWidth`), track ends
+`x2` / `y1` / `y2`, a `MkSet` of four layers as the layer filter, and the dump time in ms. The connections part runs
+last and `route_session/bridge_log.txt` gets a line before and after it on the first dump, so a freeze there shows.
+

@@ -6,6 +6,8 @@ Writes  route_session/state.json   full session state (atomic: .tmp, then rename
         route_session/parts.hud    designator|part|use|datasheet|layout_url|layout_label|notes
         route_session/log.jsonl    every command received from the HUD (only logged for now)
 Reads   route_session/commands.jsonl  (appended by the HUD: pause, mode, ask)
+        route_session/board_dump.json (written by the HUD's bridge dump: copper + Altium's ratsnest)
+Writes  route_session/owners.json, copper_snapshot.json  (nets locked because their copper was edited by hand)
 
 The two .hud files exist because DelphiScript has no JSON or YAML parser. They are derived views;
 state.json stays the source of truth.
@@ -21,11 +23,15 @@ import argparse
 import datetime as dt
 import json
 import os
+import sys
 import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
 import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bridge  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 DUMP = ROOT / "tools" / "altium" / "pcb_dump.txt"
@@ -147,8 +153,9 @@ def duplicate_designators(parts_yaml: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------- state
-def build_checks(board: dict, constraints: dict, parts_yaml: dict, progress: dict) -> list[dict]:
-    """status: ok | warn | fail | na (na = not evaluated yet, the router is not built)."""
+def build_checks(board: dict, constraints: dict, parts_yaml: dict, progress: dict,
+                 dump: dict | None = None, net_class: dict[str, str] | None = None) -> list[dict]:
+    """status: ok | warn | fail | na (na = not evaluated). `dump` = bridge dump (board_dump.json) or None."""
     checks = []
 
     def add(cid, status, text):
@@ -156,9 +163,26 @@ def build_checks(board: dict, constraints: dict, parts_yaml: dict, progress: dic
 
     un = progress["unrouted"]
     add("HF-UNROUTED", "fail" if un else "ok", f"unrouted_connections > 0: {un} unrouted")
-    for cid, rule in (("HF-DRC", "drc_violations"), ("HF-WIDTH", "power_class_width_violations"),
-                      ("HF-ZONE", "copper_in_zone_violations")):
-        add(cid, "na", f"{rule}: not evaluated (dump has no copper)")
+    add("HF-DRC", "na", "drc_violations: not evaluated (run the Altium DRC)")
+    if dump is None:
+        for cid, rule in (("HF-WIDTH", "power_class_width_violations"), ("HF-ZONE", "copper_in_zone_violations")):
+            add(cid, "na", f"{rule}: not evaluated (no bridge dump yet)")
+    else:
+        add("HF-WIDTH", *bridge.width_check(dump, constraints))
+        add("HF-ZONE", *bridge.zone_check(dump, constraints, net_class or {}))
+        planes = bridge.plane_check(dump)
+        if planes:
+            add("GR-PLANES", *planes)
+        loose = len(bridge.free_copper(dump).get("", []))
+        if loose:
+            add("BR-NONET", "warn", f"{loose} copper primitives without a net")
+        info = bridge.summary(dump)
+        if info["errors"]:
+            add("BR-ERRORS", "warn", f"bridge dump skipped: {info['errors'].strip()}")
+        if info["unrouted"] is None:
+            add("BR-CONN", "warn", "bridge dump has no ratsnest count: routed cannot be computed")
+        if info["board"] and info["board"].lower() != "debugboard.pcbdoc":
+            add("BR-BOARD", "warn", f"bridge dump is from {info['board']}, not DebugBoard.PcbDoc")
 
     missing = sorted(listed_nets(constraints) - set(board["pads"]))
     add("CS-NETS", "warn" if missing else "ok",
@@ -179,14 +203,22 @@ def build_checks(board: dict, constraints: dict, parts_yaml: dict, progress: dic
 
 
 def build_state(board: dict, constraints: dict, parts_yaml: dict, *, mode: str = DEFAULT_MODE, heartbeat: int = 0,
-                messages: list[str] | None = None, now: dt.datetime | None = None) -> dict:
+                messages: list[str] | None = None, now: dt.datetime | None = None,
+                dump: dict | None = None, owner_records: dict[str, dict] | None = None) -> dict:
+    """`dump` = bridge dump or None. `owner_records` = owners.json content ({net: {'state': ...}})."""
     per_net = connections_per_net(board["pads"])
     total = sum(per_net.values())
-    routed = 0                                   # DumpV1 writes no tracks yet: nothing can be counted as routed
-    progress = {"routed": routed, "total": total, "unrouted": total - routed,
-                "source": "pcb_dump.txt pads; copper not dumped yet, so routed is 0 by definition"}
+    info = bridge.summary(dump) if dump else None
+    if info and info["unrouted"] is not None:
+        # Altium's own ratsnest: one line per connection still open. Total stays the pad-based count.
+        unrouted = min(info["unrouted"], total)
+        progress = {"routed": total - unrouted, "total": total, "unrouted": unrouted,
+                    "source": f"bridge dump {info['seq']}: Altium ratsnest lines"}
+    else:
+        progress = {"routed": 0, "total": total, "unrouted": total,
+                    "source": "pads only (no bridge dump with a ratsnest count yet), so routed is 0 by definition"}
     classes = net_classes(constraints, sorted(board["pads"]))
-    owners = {net: "UNASSIGNED" for net in sorted(board["pads"])}
+    owners = {net: (owner_records or {}).get(net, {}).get("state", "UNASSIGNED") for net in sorted(board["pads"])}
     counts = {s: 0 for s in OWNER_STATES}
     counts.update(Counter(owners.values()))
     return {
@@ -201,7 +233,8 @@ def build_state(board: dict, constraints: dict, parts_yaml: dict, *, mode: str =
         "owners": owners,
         "net_class": classes,
         "proposals": [],
-        "checks": build_checks(board, constraints, parts_yaml, progress),
+        "bridge": info,
+        "checks": build_checks(board, constraints, parts_yaml, progress, dump, classes),
         "messages": list(messages or []),
         "constraints_version": constraints.get("version", 0),
         "components": len(board["components"]),
@@ -323,6 +356,30 @@ def log_commands(commands: list[dict], session: Path, now: dt.datetime | None = 
     return msgs
 
 
+# ---------------------------------------------------------------- hand edits (bridge dump -> owners)
+def track_hand_edits(dump: dict, owner_records: dict[str, dict], session: Path,
+                     now: dt.datetime | None = None) -> list[str]:
+    """Compare the dump's free copper with the last snapshot; lock every net that changed (HITL rule 3).
+    Updates owner_records in place, rewrites owners.json and copper_snapshot.json, appends to log.jsonl.
+    Returns HUD messages. Does nothing when the copper is unchanged."""
+    copper = bridge.free_copper(dump)
+    before = bridge.load_snapshot(session)
+    if before is not None and not bridge.diff_copper(before, copper):
+        return []
+    stamp = (now or dt.datetime.now()).isoformat(timespec="seconds")
+    events = bridge.lock_hand_edits(owner_records, before, copper, stamp, dump.get("seq"))
+    write_atomic(session / "copper_snapshot.json", bridge.snapshot_text(copper, dump.get("seq")))
+    if not events:
+        return []
+    write_atomic(session / "owners.json", json.dumps(owner_records, indent=1, sort_keys=True) + "\n")
+    with open(session / "log.jsonl", "a", encoding="utf-8") as fh:
+        for ev in events:
+            fh.write(json.dumps(ev) + "\n")
+    nets = [ev["net"] for ev in events]
+    shown = ", ".join(nets[:6]) + (f" (+{len(nets) - 6} more)" if len(nets) > 6 else "")
+    return [f"{stamp[11:]} LOCKED ({events[0]['reason']}): {shown}"]
+
+
 # ---------------------------------------------------------------- main
 def load_inputs(dump: Path = DUMP, constraints: Path = CONSTRAINTS, parts: Path = PARTS):
     return (parse_dump(dump),
@@ -334,7 +391,13 @@ def run_once(session: Path = SESSION, heartbeat: int = 0, seen: int = 0, message
     board, constraints, parts_yaml = load_inputs()
     commands, seen = read_commands(session, seen)
     messages = (messages or []) + log_commands(commands, session)
-    state = build_state(board, constraints, parts_yaml, heartbeat=heartbeat, messages=messages[-10:])
+    dump = bridge.load_dump(session)
+    owner_records = bridge.load_owners(session)
+    if dump:
+        board = bridge.board_from_dump(dump) or board     # live pads when the bridge dumped them
+        messages += track_hand_edits(dump, owner_records, session)
+    state = build_state(board, constraints, parts_yaml, heartbeat=heartbeat, messages=messages[-10:],
+                        dump=dump, owner_records=owner_records)
     write_state(state, session)
     write_hud_views(state, board, parts_yaml, session)
     return state, seen, messages
@@ -346,6 +409,8 @@ def main() -> None:
     args = ap.parse_args()
     state, seen, messages = run_once()
     p = state["progress"]
+    b = state["bridge"]
+    print("bridge dump: " + (f"seq {b['seq']}, {b['tracks']} tracks, {b['vias']} vias, {b['ms']} ms" if b else "none yet"))
     print(f"state.json written: {p['routed']}/{p['total']} connections, {len(state['owners'])} nets, "
           f"{state['components']} components, checks: "
           + ", ".join(f"{k} {v}" for k, v in sorted(Counter(c['status'] for c in state['checks']).items())))
