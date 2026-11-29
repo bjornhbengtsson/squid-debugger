@@ -1021,7 +1021,7 @@ Begin
   Lst.Free; Nets.Free;
   If Fail <> '' Then Begin Result := 'batch NOT accepted: ' + Fail + '. Nothing was left on the board.'; Exit; End;
   Ms := Round((Now - T0) * 86400000);
-  AppendCommand('"cmd":"accept_batch","proposals":["' + ReplaceAll(JsonEsc(Ids), ',', '","') + '"],"lock":false');
+  AppendCommand('"cmd":"accept_batch","proposals":["' + ReplaceAll(JsonEsc(Ids), ',', '","') + '"],"lock":false,"ms":' + IntToStr(Ms) + ',"tracks":' + IntToStr(NT) + ',"vias":' + IntToStr(NV));
   DoDump(False);
   Result := 'BATCH ACCEPTED: ' + IntToStr(NP) + ' proposals, ' + IntToStr(NT) + ' tracks, ' + IntToStr(NV) + ' vias in ' + IntToStr(Ms) + ' ms (one Ctrl+Z undoes all)';
 End;
