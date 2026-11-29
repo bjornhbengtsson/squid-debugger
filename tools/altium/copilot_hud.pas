@@ -561,10 +561,6 @@ Begin
     End;
   End;
 End;
-  GGhostName := MO.Name;
-  If Not MO.MechanicalLayerEnabled Then Begin GGhostName := GGhostName + ', not enabled'; Exit; End;
-  Result := L;
-End;
 
 Function GhostKey(O : IPCB_Track) : String;   { exact internal coordinates: how Clear ghost recognises its own tracks }
 Begin
@@ -589,11 +585,15 @@ Begin
   Lst := TInterfaceList.Create;
   It := Board.BoardIterator_Create;
   It.AddFilter_ObjectSet(MkSet(eTrackObject));
-  It.AddFilter_LayerSet(MkSet(GGhostLayer));
+  { Found in Altium on Nov 29: mechanical layers above 16 have large layer numbers (mechanical 21 = 67108885) that do not
+    fit a classic layer set. With AddFilter_LayerSet(MkSet(GGhostLayer)) or AddFilter_LayerSet(AllLayers) the iterator
+    returned no track on such a layer, so Clear ghost removed 0 and a second Show ghost did not replace the first.
+    With NO layer filter the iterator returns every track (1745 on this board) and O.Layer gives the real number,
+    so the layer is compared here instead. }
   It.AddFilter_Method(eProcessAll);
   O := It.FirstPCBObject;
   While O <> Nil Do Begin
-    If (Not O.InComponent) And (Pos(GhostKey(O), Reg) > 0) Then Lst.Add(O);
+    If (O.Layer = GGhostLayer) And (Not O.InComponent) And (Pos(GhostKey(O), Reg) > 0) Then Lst.Add(O);
     O := It.NextPCBObject;
   End;
   Board.BoardIterator_Destroy(It);
