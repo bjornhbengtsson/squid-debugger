@@ -224,14 +224,28 @@ Observations:
 - The connections part of the dump runs last, and `route_session/bridge_log.txt` gets a line before and after it on
   the first dump, so a freeze there would show (rule 1 in section 10).
 
-### 12a. Faster timer dumps and a visible last dump (Nov 29; NOT yet run in Altium)
+### 12a. Faster timer dumps and a visible last dump (Nov 29; run in Altium 26.11.1 the same day)
 - A full dump took about 1.4 s. Components and pads only change when placement changes, so the timer now writes a
   **copper-only** dump (`"kind":"copper"`, empty `components` and `pads`). The Dump board button, the first dump of
   a HUD run and every 30th dump are **full**. `copilot.py` saves the pads of each full dump in
   `route_session/pads_cache.json` and uses them for the copper-only dumps.
 - Each dump records `ms_pads` (time spent on components and pads) next to `ms`, so the next run shows whether the
-  pads really were the slow part. Until that is measured, the saving is an expectation, not a result.
+  pads really were the slow part. Measured (below): they were, about 1.0 s of the 1.4 s.
 - The status line ends with the last dump: `- dump 4 9:35:10 AM (1400 ms)`. This replaces the earlier note that
   automatic dumps were silent.
 - Limit: a part moved while Auto is on is seen at the next full dump (press Dump board, or wait at most 30 dumps).
+
+Run in Altium 26.11.1 (Nov 29, board in the 2D view, no copper on it, board not saved):
+
+| Item | Result |
+|---|---|
+| Dump board (full) | `kind` "full", `ms` 1412, `ms_pads` 1005; 162 components, 496 pads, 369 connections, `errors` empty |
+| Auto on for 40 s | Five dumps (2 to 6), 10 s apart, all `kind` "copper" with empty `components` and `pads`: `ms` 389, 406, 386, 389, 389; `ms_pads` 2 to 3 |
+| HUD during copper-only dumps | Stays at "0 / 369 connections routed"; `pads_cache.json` exists (63 kB) |
+| Status line | Pass: "… - dump 3 9:46:15 AM (406 ms)", then dump 4, 5, 6 as Auto ran |
+| Dump 30 is full again | **Not tested** (would take five minutes of Auto) |
+
+So a timer dump blocks Altium for about 0.4 s instead of 1.4 s. What remains is the copper and ratsnest read plus
+writing the file; with tracks on the board this part will grow. Whether 0.4 s every 10 s is smooth enough while
+routing is still for Bjorn to judge by hand.
 
