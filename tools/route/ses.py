@@ -25,7 +25,10 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bridge  # noqa: E402
+import copilot as cp  # noqa: E402
 import proposal  # noqa: E402
+import yaml  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SESSION = ROOT / "route_session"
@@ -159,6 +162,55 @@ def write_proposals(nets: dict[str, dict], names: list[str], session: Path = SES
     return written
 
 
+# ---------------------------------------------------------------- the rules Freerouting gets
+def dsn_nets(text: str) -> list[str]:
+    """Net names of the (network ...) section of an Altium-exported .dsn, in file order."""
+    start = text.index("(network")
+    end = text.index("(wiring", start) if "(wiring" in text[start:] else len(text)
+    names = []
+    for line in text[start:end].splitlines():
+        s = line.strip()
+        if s.startswith("(net "):
+            names.append(s[5:].strip().strip('"'))
+    return names
+
+
+def patch_dsn(text: str, constraints: dict) -> tuple[str, dict]:
+    """The exported .dsn has one width and one clearance for every net. This writes the researched rules into it:
+    the board-wide clearance becomes fab.clearance_preferred, and every net class of routing_constraints.yaml
+    becomes a Specctra (class NAME nets... (rule (width W))) so Freerouting draws each net at its class width
+    and can be told to leave whole classes alone (freerouting.ignore_net_classes).
+    Returns (new text, {class: {'nets': n, 'width_mm': w}}). Units follow the file: mils."""
+    if "(class " in text:
+        raise ValueError("the .dsn already has net classes: export it again from Altium before patching")
+    nets = dsn_nets(text)
+    classes = cp.net_classes(constraints, nets)
+    clearance = float((constraints.get("fab") or {}).get("clearance_preferred") or 0.15) / bridge.MIL
+    head, sep, tail = text.partition("(clearance ")
+    if not sep:
+        raise ValueError("no (clearance ...) rule in the .dsn")
+    old, _, rest = tail.partition(")")
+    text = f"{head}(clearance {clearance:.4f}){rest}"
+    blocks, summary = [], {}
+    for cls in (constraints.get("net_classes") or {}):
+        members = [n for n in nets if classes[n] == cls]
+        if not members:
+            continue
+        full, _ = proposal.class_width_mm(constraints, cls)
+        lines = ["        (class " + cls]
+        lines += ["                " + " ".join(members[i:i + 8]) for i in range(0, len(members), 8)]
+        if full:
+            lines.append(f"            (rule (width {full / bridge.MIL:.4f}))")
+        lines.append("        )")
+        blocks.append("\n".join(lines) + "\n")
+        summary[cls] = {"nets": len(members), "width_mm": full}
+    cut = text.index("    (wiring") if "    (wiring" in text else text.rindex(")")
+    close = text.rindex(")", 0, cut)                      # the ')' that ends (network ...)
+    text = text[:close].rstrip(" ") + "".join(blocks) + "    " + text[close:]
+    summary["_clearance_mil"] = {"old": old.strip(), "new": round(clearance, 4)}
+    return text, summary
+
+
 # ---------------------------------------------------------------- running Freerouting
 def find_cli() -> Path | None:
     env = os.environ.get("FREEROUTING_CLI")
@@ -170,25 +222,36 @@ def find_cli() -> Path | None:
     return None
 
 
-def run_freerouting(dsn: Path = DSN, ses: Path = SES, passes: int = 3, ignore_classes: str = "GND") -> int:
+def run_freerouting(dsn: Path = DSN, ses: Path = SES, passes: int = 20, constraints_path: Path = cp.CONSTRAINTS) -> dict:
+    """Patch the exported .dsn with the class rules, run Freerouting on the patched copy, return what was done.
+    Classes in freerouting.ignore_net_classes (hand-routed nets, GND) are not routed at all."""
     cli = find_cli()
     if cli is None:
         raise FileNotFoundError("Freerouting CLI not found (set FREEROUTING_CLI or unpack it into ../route_tools/)")
     if not dsn.exists():
         raise FileNotFoundError(f"{dsn} not found: in Altium use File > Export > Specctra Design")
+    constraints = yaml.safe_load(constraints_path.read_text(encoding="utf-8")) or {}
+    patched, summary = patch_dsn(dsn.read_text(encoding="utf-8", errors="replace"), constraints)
     ses.parent.mkdir(parents=True, exist_ok=True)
-    cmd = [str(cli), "-de", str(dsn), "-do", str(ses), f"--router.autorouter.max_passes={passes}",
-           f"--router.autorouter.ignore_net_classes={ignore_classes}"]
+    work = ses.parent / "in.dsn"
+    work.write_text(patched, encoding="utf-8")
+    ignore = ",".join((constraints.get("freerouting") or {}).get("ignore_net_classes") or ["GND"])
+    cmd = [str(cli), "-de", str(work), "-do", str(ses), f"--router.autorouter.max_passes={passes}",
+           f"--router.autorouter.ignore_net_classes={ignore}"]
     with open(ses.with_suffix(".log"), "w", encoding="utf-8") as log:
-        return subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=ses.parent).returncode
+        code = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=ses.parent).returncode
+    return {"exit_code": code, "ignored": ignore, "classes": summary, "log": str(ses.with_suffix(".log"))}
 
 
 # ---------------------------------------------------------------- command line
 def main(argv: list[str]) -> None:
     cmd = argv[1] if len(argv) > 1 else "list"
     if cmd == "run":
-        code = run_freerouting(passes=int(argv[2]) if len(argv) > 2 else 3)
-        print(f"Freerouting finished with exit code {code}; log: {SES.with_suffix('.log')}")
+        r = run_freerouting(passes=int(argv[2]) if len(argv) > 2 else 20)
+        for cls, s in r["classes"].items():
+            if not cls.startswith("_"):
+                print(f"  class {cls:13s} {s['nets']:3d} nets  {s['width_mm']:.2f} mm" + ("   (left alone)" if cls in r["ignored"].split(",") else ""))
+        print(f"clearance {r['classes']['_clearance_mil']}; Freerouting exit code {r['exit_code']}; log: {r['log']}")
         return
     if cmd == "list":
         path = Path(argv[2]) if len(argv) > 2 else SES

@@ -228,6 +228,9 @@ def build_state(board: dict, constraints: dict, parts_yaml: dict, *, mode: str =
                     "source": "pads only (no bridge dump with a ratsnest count yet), so routed is 0 by definition"}
     classes = net_classes(constraints, sorted(board["pads"]))
     owners = {net: (owner_records or {}).get(net, {}).get("state", "UNASSIGNED") for net in sorted(board["pads"])}
+    for p in proposals or []:                      # researched class widths first: shown, checked and accepted as such
+        if not p.get("error"):
+            proposal.apply_class_widths(p, constraints, classes)
     reviews = [proposal.review(p, set(board["pads"]), owners, constraints, classes, board.get("obstacles"), dump)
                for p in proposals or []]
     for r in reviews:
@@ -391,6 +394,11 @@ def act_on(cmd: dict, session: Path) -> tuple[str, str]:
         prop = next((p for p in proposal.load_proposals(session) if p["id"] == pid and not p.get("error")), None)
         if prop is None:
             return "accept_unreadable", f"accept: proposal {pid} could not be read"
+        try:                                           # the HUD created the copper at the class widths (apply.hud)
+            constraints = load_inputs()[1]
+            proposal.apply_class_widths(prop, constraints, net_classes(constraints, prop["nets"]))
+        except (OSError, ValueError, KeyError):
+            pass
         accepted = load_accepted(session)
         for net, keys in proposal.copper_keys(prop).items():
             rec = accepted.setdefault(net, {"keys": [], "lock": False, "ids": []})
