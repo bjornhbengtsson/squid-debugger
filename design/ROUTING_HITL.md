@@ -145,6 +145,7 @@ HUD run in Altium 26.11.1 (Nov 29, `RunCopilotHud`, orchestrator running):
 | Pause, mode pill, Ask with `"` → `commands.jsonl`, "logged:" in the terminal, `log.jsonl` | Pass (the quote arrives escaped and parses) |
 | Orchestrator stopped → "state not updating for N s" after 5 s | Pass |
 | Close, run `RunCopilotHud` again | Pass. The form opens about 39 px further right and down each time (Windows default placement) |
+| Collapse / Expand button (sets the form's `ClientHeight` from script: 546 ↔ 78) | Pass; a rerun starts expanded |
 
 Three defects found in that run and fixed:
 - HUD-local messages ("URL copied", "sent: …") were replaced by the orchestrator's message within one tick. They now
