@@ -1,0 +1,369 @@
+"""Router copilot orchestrator - READ-ONLY stub (design/ROUTING_HITL.md, build steps 1 and 7).
+
+Reads   tools/altium/pcb_dump.txt, design/routing_constraints.yaml, reference/parts.yaml
+Writes  route_session/state.json   full session state (atomic: .tmp, then rename)
+        route_session/state.hud    the same state as flat key=value lines for the Altium HUD
+        route_session/parts.hud    designator|part|use|datasheet|layout_url|layout_label|notes
+        route_session/log.jsonl    every command received from the HUD (only logged for now)
+Reads   route_session/commands.jsonl  (appended by the HUD: pause, mode, ask)
+
+The two .hud files exist because DelphiScript has no JSON or YAML parser. They are derived views;
+state.json stays the source of truth.
+
+    python tools/route/copilot.py            write once and exit
+    python tools/route/copilot.py --watch    rewrite every second (heartbeat), pick up commands
+
+It routes nothing and never touches the board file.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import time
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+DUMP = ROOT / "tools" / "altium" / "pcb_dump.txt"
+CONSTRAINTS = ROOT / "design" / "routing_constraints.yaml"
+PARTS = ROOT / "reference" / "parts.yaml"
+SESSION = ROOT / "route_session"
+
+OWNER_STATES = ("LOCKED", "PROPOSED", "RELEASED", "UNASSIGNED")
+MODES = ("manual", "assist", "auto")
+DEFAULT_MODE = "assist"            # ROUTING_HITL.md section 2
+HUD_HEADER = "# router copilot HUD view v1 - derived from state.json, do not edit"
+BAR_CELLS = 40
+
+
+# ---------------------------------------------------------------- board dump
+def parse_dump(path: Path) -> dict:
+    """pcb_dump.txt (written by DumpV1) -> {'components': {des: {...}}, 'pads': {net: [pad, ...]}}."""
+    components: dict[str, dict] = {}
+    pads: dict[str, list] = defaultdict(list)
+    for line in path.read_text(encoding="latin-1").splitlines():
+        f = line.split("|")
+        if f[0] == "C" and len(f) >= 4:
+            components.setdefault(f[1], {}).update(footprint=f[2], layer=f[3])
+        elif f[0] == "B" and len(f) >= 5:
+            components.setdefault(f[1], {}).update(lib_ref=f[3], comment=f[4])
+        elif f[0] == "P" and len(f) >= 12 and f[11]:
+            box = tuple(float(v) for v in f[7:11])            # left, bottom, right, top (mils)
+            pads[f[11]].append({"des": f[1], "pad": f[2], "layer": f[3], "box": box})
+    return {"components": components, "pads": dict(pads)}
+
+
+def _touch(a: dict, b: dict) -> bool:
+    """Two same-net pads that overlap on a shared layer are already joined (via-in-pad stubs, split thermal pads)."""
+    if a["layer"] != b["layer"] and "Multi Layer" not in (a["layer"], b["layer"]):
+        return False
+    A, B = a["box"], b["box"]
+    return A[0] <= B[2] and B[0] <= A[2] and A[1] <= B[3] and B[1] <= A[3]
+
+
+def connections_per_net(pads: dict) -> dict[str, int]:
+    """Connections a net needs = (groups of pads not already touching) - 1. Sum = Altium's ratsnest count."""
+    out = {}
+    for net, ps in pads.items():
+        parent = list(range(len(ps)))
+
+        def find(i: int) -> int:
+            while parent[i] != i:
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            return i
+
+        for i in range(len(ps)):
+            for j in range(i):
+                if _touch(ps[i], ps[j]):
+                    parent[find(i)] = find(j)
+        out[net] = len({find(i) for i in range(len(ps))}) - 1
+    return out
+
+
+# ---------------------------------------------------------------- constraints
+def net_classes(constraints: dict, board_nets: list[str]) -> dict[str, str]:
+    """net -> class name. Nets not listed anywhere fall into the class whose nets == 'default'."""
+    out, default = {}, "SIGNAL"
+    for name, cls in (constraints.get("net_classes") or {}).items():
+        nets = cls.get("nets")
+        if nets == "default":
+            default = name
+            continue
+        for n in list(nets or []) + list(cls.get("diff_pair") or []):
+            out[n] = name
+    return {n: out.get(n, default) for n in board_nets}
+
+
+def listed_nets(constraints: dict) -> set[str]:
+    out = set()
+    for cls in (constraints.get("net_classes") or {}).values():
+        if isinstance(cls.get("nets"), list):
+            out.update(cls["nets"])
+        out.update(cls.get("diff_pair") or [])
+    return out
+
+
+# ---------------------------------------------------------------- parts
+def parts_by_designator(parts_yaml: dict) -> dict[str, dict]:
+    """parts.yaml -> {designator: entry}. layout_url carries #page=N only when layout_page is set."""
+    out = {}
+    for part, p in (parts_yaml.get("parts") or {}).items():
+        url = p.get("datasheet") or ""
+        page = p.get("layout_page")
+        entry = {
+            "part": part,
+            "use": p.get("use") or "",
+            "datasheet": url,
+            "revision": p.get("revision") or "",
+            "layout_page": page,
+            "layout_url": (f"{url}#page={page}" if page else url) if url else "",
+            "layout_label": (f"Layout p.{page}" if page else "Layout (search)") if url else "",
+            "notes": list(p.get("notes") or []),
+            "notes_ref": p.get("notes_ref") or "",
+        }
+        for des in p.get("designators") or []:
+            out[des] = entry
+    return out
+
+
+def lookup_part(des: str, index: dict[str, dict], components: dict[str, dict] | None = None) -> dict:
+    """Entry for one designator. A part without a parts.yaml entry gets its board comment and no datasheet."""
+    if des in index:
+        return dict(index[des], designator=des, has_datasheet=bool(index[des]["datasheet"]))
+    c = (components or {}).get(des, {})
+    return {"designator": des, "part": c.get("comment") or c.get("lib_ref") or "?", "use": "", "datasheet": "",
+            "revision": "", "layout_page": None, "layout_url": "", "layout_label": "", "notes": [],
+            "notes_ref": "", "has_datasheet": False}
+
+
+def duplicate_designators(parts_yaml: dict) -> list[str]:
+    seen = Counter(d for p in (parts_yaml.get("parts") or {}).values() for d in p.get("designators") or [])
+    return sorted(d for d, n in seen.items() if n > 1)
+
+
+# ---------------------------------------------------------------- state
+def build_checks(board: dict, constraints: dict, parts_yaml: dict, progress: dict) -> list[dict]:
+    """status: ok | warn | fail | na (na = not evaluated yet, the router is not built)."""
+    checks = []
+
+    def add(cid, status, text):
+        checks.append({"id": cid, "status": status, "text": text})
+
+    un = progress["unrouted"]
+    add("HF-UNROUTED", "fail" if un else "ok", f"unrouted_connections > 0: {un} unrouted")
+    for cid, rule in (("HF-DRC", "drc_violations"), ("HF-WIDTH", "power_class_width_violations"),
+                      ("HF-ZONE", "copper_in_zone_violations")):
+        add(cid, "na", f"{rule}: not evaluated (dump has no copper)")
+
+    missing = sorted(listed_nets(constraints) - set(board["pads"]))
+    add("CS-NETS", "warn" if missing else "ok",
+        "constraint nets not on the board: " + ", ".join(missing) if missing else "all constraint nets exist on the board")
+
+    index = parts_by_designator(parts_yaml)
+    ghost = sorted(set(index) - set(board["components"]))
+    add("PT-DES", "warn" if ghost else "ok",
+        "parts.yaml designators not on the board: " + ", ".join(ghost) if ghost else "all parts.yaml designators are on the board")
+    dup = duplicate_designators(parts_yaml)
+    if dup:
+        add("PT-DUP", "warn", "designators listed under two parts: " + ", ".join(dup))
+    unverified = sorted({e["part"] for e in index.values() if e["datasheet"] and not e["layout_page"]})
+    add("PT-PAGE", "warn" if unverified else "ok",
+        f"layout page not verified for {len(unverified)} part types (link opens page 1)" if unverified
+        else "every datasheet has a verified layout page")
+    return checks
+
+
+def build_state(board: dict, constraints: dict, parts_yaml: dict, *, mode: str = DEFAULT_MODE, heartbeat: int = 0,
+                messages: list[str] | None = None, now: dt.datetime | None = None) -> dict:
+    per_net = connections_per_net(board["pads"])
+    total = sum(per_net.values())
+    routed = 0                                   # DumpV1 writes no tracks yet: nothing can be counted as routed
+    progress = {"routed": routed, "total": total, "unrouted": total - routed,
+                "source": "pcb_dump.txt pads; copper not dumped yet, so routed is 0 by definition"}
+    classes = net_classes(constraints, sorted(board["pads"]))
+    owners = {net: "UNASSIGNED" for net in sorted(board["pads"])}
+    counts = {s: 0 for s in OWNER_STATES}
+    counts.update(Counter(owners.values()))
+    return {
+        "schema": 1,
+        "updated": (now or dt.datetime.now()).isoformat(timespec="seconds"),
+        "heartbeat": heartbeat,
+        "mode": mode,
+        "paused": False,
+        "batch": None,
+        "progress": progress,
+        "owner_counts": counts,
+        "owners": owners,
+        "net_class": classes,
+        "proposals": [],
+        "checks": build_checks(board, constraints, parts_yaml, progress),
+        "messages": list(messages or []),
+        "constraints_version": constraints.get("version", 0),
+        "components": len(board["components"]),
+    }
+
+
+# ---------------------------------------------------------------- writers
+def write_atomic(path: Path, text: str, *, encoding: str = "utf-8", retries: int = 25) -> None:
+    """Write beside `path`, then rename over it, so a reader never sees a half-written file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    with open(tmp, "w", encoding=encoding, newline="") as fh:
+        fh.write(text)
+    for _ in range(retries):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:                  # Windows: the HUD has the file open this instant
+            time.sleep(0.02)
+    raise PermissionError(f"could not replace {path}: still open in another program")
+
+
+def write_state(state: dict, session: Path = SESSION) -> Path:
+    path = session / "state.json"
+    write_atomic(path, json.dumps(state, indent=1) + "\n")
+    return path
+
+
+def _flat(text) -> str:
+    return " ".join(str(text).replace("|", "/").split())
+
+
+def hud_state_text(state: dict) -> str:
+    p, c = state["progress"], state["owner_counts"]
+    pct = 100.0 * p["routed"] / p["total"] if p["total"] else 0.0
+    cells = round(BAR_CELLS * pct / 100)
+    lines = [
+        HUD_HEADER,
+        f"mode={state['mode']}",
+        f"paused={'yes' if state['paused'] else 'no'}",
+        f"heartbeat={state['heartbeat']}",
+        f"updated={state['updated']}",
+        f"progress_text={p['routed']} / {p['total']} connections routed ({pct:.1f} %)",
+        f"progress_bar=[{'#' * cells}{'.' * (BAR_CELLS - cells)}]",
+        f"owners_text=locked {c['LOCKED']}   released {c['RELEASED']}   pending {c['PROPOSED']}   unassigned {c['UNASSIGNED']}",
+    ]
+    lines += [f"check={ch['status'].upper()}|{_flat(ch['text'])}" for ch in state["checks"]]
+    lines += [f"message={_flat(m)}" for m in state["messages"][-3:]]
+    return "\r\n".join(lines) + "\r\n"
+
+
+def hud_parts_text(board: dict, parts_yaml: dict) -> str:
+    index = parts_by_designator(parts_yaml)
+    lines = [HUD_HEADER]
+    for des in sorted(set(board["components"]) | set(index)):
+        e = lookup_part(des, index, board["components"])
+        fields = [des, e["part"], e["use"], e["datasheet"], e["layout_url"], e["layout_label"], " ; ".join(e["notes"])]
+        lines.append("|".join(_flat(f) for f in fields))
+    return "\r\n".join(lines) + "\r\n"
+
+
+def write_hud_views(state: dict, board: dict, parts_yaml: dict, session: Path = SESSION) -> None:
+    # utf-8-sig: Delphi's TStringList.LoadFromFile needs the BOM to read non-ASCII (Würth, µ) correctly.
+    write_atomic(session / "state.hud", hud_state_text(state), encoding="utf-8-sig")
+    write_atomic(session / "parts.hud", hud_parts_text(board, parts_yaml), encoding="utf-8-sig")
+
+
+# ---------------------------------------------------------------- commands (HUD -> orchestrator)
+def read_commands(session: Path, seen: int) -> tuple[list[dict], int]:
+    """Lines of commands.jsonl after the first `seen` ones. A line that is not JSON is kept as {'cmd': 'invalid'}."""
+    path = session / "commands.jsonl"
+    if not path.exists():
+        return [], 0
+    raw = path.read_bytes()
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw.decode("cp1252", errors="replace")     # DelphiScript saves in the Windows ANSI code page
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    if len(lines) < seen:                                  # file was cleared: start again
+        seen = 0
+    out = []
+    for ln in lines[seen:]:
+        try:
+            cmd = json.loads(ln)
+            if not isinstance(cmd, dict):
+                raise ValueError
+        except ValueError:
+            cmd = {"cmd": "invalid", "raw": ln}
+        out.append(cmd)
+    return out, len(lines)
+
+
+def log_commands(commands: list[dict], session: Path, now: dt.datetime | None = None) -> list[str]:
+    """Append each command to log.jsonl (nothing is acted on yet). Returns one HUD message per command.
+    A command that is already in log.jsonl (same id, timestamp and content) is skipped: after a restart the line
+    counter starts at 0 and commands.jsonl is read from the top again, and old commands must not be replayed."""
+    if not commands:
+        return []
+    done = set()
+    log_path = session / "log.jsonl"
+    if log_path.exists():
+        for ln in log_path.read_text(encoding="utf-8").splitlines():
+            try:
+                done.add(json.dumps(json.loads(ln)["command"], sort_keys=True))
+            except (ValueError, KeyError, TypeError):
+                pass
+    commands = [c for c in commands if json.dumps(c, sort_keys=True) not in done]
+    if not commands:
+        return []
+    stamp = (now or dt.datetime.now()).isoformat(timespec="seconds")
+    session.mkdir(parents=True, exist_ok=True)
+    msgs = []
+    with open(session / "log.jsonl", "a", encoding="utf-8") as fh:
+        for cmd in commands:
+            fh.write(json.dumps({"received": stamp, "who": "engineer", "action": "logged_only", "command": cmd}) + "\n")
+            detail = cmd.get("value") or cmd.get("text") or ""
+            msgs.append(f"{stamp[11:]} logged: {cmd.get('cmd', '?')} {detail}".strip() + " (not acted on: read-only build)")
+    return msgs
+
+
+# ---------------------------------------------------------------- main
+def load_inputs(dump: Path = DUMP, constraints: Path = CONSTRAINTS, parts: Path = PARTS):
+    return (parse_dump(dump),
+            yaml.safe_load(constraints.read_text(encoding="utf-8")) or {},
+            yaml.safe_load(parts.read_text(encoding="utf-8")) or {})
+
+
+def run_once(session: Path = SESSION, heartbeat: int = 0, seen: int = 0, messages: list[str] | None = None):
+    board, constraints, parts_yaml = load_inputs()
+    commands, seen = read_commands(session, seen)
+    messages = (messages or []) + log_commands(commands, session)
+    state = build_state(board, constraints, parts_yaml, heartbeat=heartbeat, messages=messages[-10:])
+    write_state(state, session)
+    write_hud_views(state, board, parts_yaml, session)
+    return state, seen, messages
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--watch", action="store_true", help="keep running: heartbeat every second, log HUD commands")
+    args = ap.parse_args()
+    state, seen, messages = run_once()
+    p = state["progress"]
+    print(f"state.json written: {p['routed']}/{p['total']} connections, {len(state['owners'])} nets, "
+          f"{state['components']} components, checks: "
+          + ", ".join(f"{k} {v}" for k, v in sorted(Counter(c['status'] for c in state['checks']).items())))
+    if not args.watch:
+        return
+    print("watching (Ctrl+C to stop)")
+    beat = 0
+    try:
+        while True:
+            time.sleep(1)
+            beat += 1
+            before = len(messages)
+            state, seen, messages = run_once(heartbeat=beat, seen=seen, messages=messages)
+            for m in messages[before:]:
+                print(m)
+    except KeyboardInterrupt:
+        print("stopped")
+
+
+if __name__ == "__main__":
+    main()

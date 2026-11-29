@@ -565,6 +565,43 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** draw a separate SMBJ5.0A library symbol (same result, more files); swap the parts by hand in
   Altium (would be lost on the next regeneration of sheet 2).
 
+## 37. Router copilot: read-only HUD in Altium (Nov 29; run in Altium the same day)
+- **What:** first piece of the engineer-in-the-loop router (`design/ROUTING_HITL.md`, build steps 1 and 7). A small
+  always-on-top window in Altium shows routing progress (0 / 369 connections), the rule checks, who owns each net
+  (all unassigned for now) and, for the parts selected on the board, buttons that open the datasheet, its layout
+  page and the routing notes. It changes nothing on the board and routes nothing.
+- **Parts:** `tools/route/copilot.py` (Python, writes `route_session/state.json` and two flat view files),
+  `tools/altium/RouterCopilot.PrjScr` with `copilot_hud.pas` / `.dfm` (the window), `tools/route/test_copilot.py`
+  (20 tests). `SquidPcbTools.PrjScr` is untouched. `route_session/` is gitignored.
+- **Why a spike first:** the only public example of such a window targets Altium 20. The spike showed that a
+  non-blocking window with a 1 s timer works here, that `CreateOleObject` and `ShellExecute` do not exist in this
+  Altium (`RunApplication` with `explorer.exe` opens the browser instead), and that a click in the 3D view selects the
+  3D body, not the component. It also showed that one unknown function name freezes all scripting until Run » Stop,
+  so the window uses only calls that have already run here.
+- **Check on the numbers:** counting connections from the board dump gives 369, the same as Altium's own count.
+- **Run in Altium 26.11.1 (Nov 29):** every item of the test list passes: the window loads, the heartbeat counts,
+  progress and the 7 checks show, U3 / R71 / L1 give the right rows (including "Würth" and "µH"), selection works in
+  both the 2D and the 3D view, more than four parts give "+ N more", the buttons open the browser, Notes and Copy URL
+  work, Pause / mode / Ask reach the log, a stopped orchestrator is reported after 5 s, and the window restarts
+  cleanly. Full table: `ROUTING_HITL.md` section 10.
+- **Fixed during that run:** short HUD messages were overwritten within a second (now held 4 s); a long part
+  description was cut off by the buttons (Notes now shows it in full); a restarted orchestrator logged old commands
+  a second time (now skipped, with a test).
+- **Checked by Bjorn in the browser:** the Layout button for U3 lands on page 33 of the TPS2121 datasheet, and
+  "Würth" / "µH" read correctly.
+- **Not done:** buttons only log commands; nothing is routed.
+- **Alternatives:** a browser page beside Altium (cannot see the selection); an Altium extension in C# (needs the SDK
+  and a build chain; overkill for a student project); parsing JSON inside DelphiScript (fragile; flat view files are
+  simpler and the JSON stays the source of truth).
+
+## 38. Router copilot HUD: Collapse button (DONE Nov 29, tested by Bjorn in Altium 26.11.1)
+- **What:** a Collapse / Expand button in the top row of the HUD. Collapsed, the window shows only the mode pills,
+  the progress text and the bar (78 px high, not 546).
+- **Test:** Collapse and Expand both work; running the HUD again starts it expanded.
+- **Why:** the window stays on top of every program, not only Altium, so it covered the datasheet in the browser.
+- **Alternatives:** drop "stay on top" (then it hides behind Altium while routing); make it semi-transparent
+  (harder to read); a hot-key (scripts cannot register one).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

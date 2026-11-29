@@ -182,6 +182,15 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   D4-D6 are generated from template TVS5 (SMBJ5.0A, Littelfuse) in gen_sheet2.py; D7 = SMBJ13A. After gen_sheet2.py, git checkout
   the sheets that did not change in content (UniqueIDs are random per run). TI PDFs: drawings are graphics; render pages with
   PyMuPDF and read them as images (ti.com/lit/pdf/pptd058; datasheet pages 44-46).
+- ROUTER COPILOT (Nov 29, changelog #37): read-only HUD. `python tools/route/copilot.py --watch` writes route_session/
+  (state.json + state.hud/parts.hud flat views; gitignored); Altium: tools/altium/RouterCopilot.PrjScr > RunCopilotHud
+  (copilot_hud.pas/.dfm; SquidPcbTools.PrjScr untouched). Tests: python -m pytest tools/route -q. What works in this
+  Altium = ROUTING_HITL.md section 10. GOTCHA: an undeclared global identifier (CreateOleObject, ShellExecute...) is
+  not caught by Try/Except and blocks ALL scripts until Run > Stop: try new calls in copilot_spike.pas first.
+  URL open = RunApplication('explorer.exe "url"'). 3D-view clicks select the component body. HUD RUN IN ALTIUM Nov 29:
+  all test items pass (table in ROUTING_HITL.md section 10), incl. #page=N landing (Bjorn checked). NEVER `git add design`:
+  design/art is untracked on purpose; add files by name. The form opens ~39 px
+  further right/down on each run: take a screenshot before clicking it. Keep CRLF on the Altium .pas/.dfm files.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
