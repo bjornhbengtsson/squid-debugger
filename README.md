@@ -1,7 +1,7 @@
 # Squid Debugger
 
 Bench and flight debugger for **SquidSat**, SDSL's modular 3U CubeSat (ASU Sun Devil Satellite Laboratory).
-It plugs into any SquidSat board through the **Squid Standard Debug Port** (J1, a 12-pin JST-GH) and gives a PC:
+It plugs into any SquidSat board through the **Squid 'Standard' Debug Port** (J1, a 12-pin JST-GH) and gives a PC:
 
 - **SWD**: flash and debug the board's MCU (SWCLK / SWDIO / SWO / reset).
 - **CAN**: talk to, or sniff, the satellite's CAN bus (MCP2515 controller + TCAN330 transceiver).
