@@ -217,6 +217,12 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   use no layer filter and compare O.Layer. The layer is SAVED in hardware/DebugBoard.PcbDoc (commit a44962a: mechanical 21, cyan; ghost was cleared first, 0 tracks; A365 server copy not updated).
   The View Configuration right-click menu is invisible to computer use: Bjorn adds layers.
 - Decision Nov 29: a BLOCKED proposal may still be drawn as a ghost (drawing is not accepting); Accept (step 4) must refuse it.
+- ACCEPT = REAL COPPER (Nov 29, changelog #43, ROUTING_HITL.md section 14; NOT yet run in Altium). Bjorn lifted "do not route
+  yet" for step 4 on Nov 29. HUD Accept / Accept and lock / Reject: Accept creates exactly the tracks+vias in
+  route_session/apply.hud (written only for a PENDING proposal; blocked = no copper lines), all-or-nothing, one Ctrl+Z.
+  New hard check HF-CLEAR (0.15 mm to other nets' pads/copper, pads by bounding box). accepted.json = copper from an Accept
+  (not a hand edit; extra/moved copper still locks; undo of an Accept does not lock). Commands carry "proposal":"P-001"
+  ("id" is the command's own H-n). Proposals still only from proposal.py demo (straight dogleg). 70 tests.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.

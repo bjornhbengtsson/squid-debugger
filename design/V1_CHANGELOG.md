@@ -680,6 +680,20 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** stay on Mechanical 15 (clearing was already safe, but the mix-up remains); hard-code another
   layer number (breaks silently if the layers are renumbered or the board file is replaced).
 
+## 43. Router copilot: Accept puts a proposal on the board as copper (Nov 29; NOT yet run in Altium)
+- **What:** three buttons under the proposal: Accept, Accept and lock, Reject. Accept turns the shown proposal into
+  real tracks (and vias) on its net. This is the first time the copilot creates copper; Bjorn lifted "do not route
+  yet" for it. It never moves or deletes existing copper, and one Ctrl+Z removes what it added.
+- **Guard rails:** a proposal that touches a net the engineer owns, breaks the power-width or keep-out rules, or
+  comes closer than 0.15 mm to another net's pad or copper is blocked, and a blocked proposal cannot be accepted.
+  Copper that came from an Accept is not mistaken for a hand edit; copper drawn by hand still locks its net.
+- **Why the clearance check now:** the only proposal source so far draws a straight line that ignores what is in
+  the way. Without the check, accepting one could short two nets.
+- **Tested without Altium:** 70 unit tests, including the whole accept and reject path on the real pad data.
+  **Not tested:** creating the copper in Altium, and whether the ratsnest follows.
+- **Alternatives:** generate a script per proposal and run it by hand (slower, easy to run the wrong one); let
+  Altium's DRC be the only clearance check (it reports after the copper exists, not before).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

@@ -345,3 +345,31 @@ Mechanical 15 turned out to be this board's "Top Courtyard". Bjorn chose a dedic
 - **Decision (Bjorn, Nov 29): a blocked proposal may still be drawn with Show ghost.** Drawing is not accepting, and
   seeing where a blocked route runs is how its block is judged. The card shows BLOCKED and the reason. Accept
   (step 4) must refuse a blocked proposal.
+
+## 14. Accept: a proposal becomes real copper (build step 4; code written Nov 29, NOT yet run in Altium)
+**This is the step that puts copper on the board.** Bjorn's earlier "do not route yet" was lifted for it on Nov 29.
+
+- **HUD buttons:** **Accept**, **Accept and lock**, **Reject** under the proposal card.
+- **What Accept does (Altium):** reads `route_session/apply.hud`, creates exactly the tracks and vias listed there
+  with their nets, clears the ghost, appends `{"cmd":"accept","proposal":"P-001","lock":false}` and triggers a dump.
+  It moves and deletes nothing that was on the board before. It is all or nothing: on any error the objects
+  created so far are removed again. One Ctrl+Z takes the accepted copper off.
+- **Who decides whether Accept is possible (Python):** `apply.hud` carries copper lines only for a `pending`
+  proposal. For a blocked one it carries `status=blocked` and no copper, so the HUD has nothing it could apply
+  (authority rules 1 and 4). The ghost of a blocked proposal can still be drawn.
+- **New hard check, clearance (`HF-CLEAR`):** proposed tracks and vias must keep `fab.clearance_preferred` (0.15 mm)
+  from every pad and all existing copper of another net on the same layer; pads without a net count too. Pads are
+  taken by their bounding box (slightly strict for rotated or round pads). Not checked: component bodies, the
+  board edge, pours, other proposals. Altium's own DRC stays the final word.
+- **Accepted copper is not a hand edit:** the accept command stores the proposal's copper in `accepted.json`. When
+  the next dump shows exactly that copper as new, the net is logged `accepted_copper` and keeps its owner state
+  (or becomes `LOCKED` with "Accept and lock"). Extra or moved copper on the net is still a hand edit and locks it.
+  Taking exactly the accepted copper off again (undo) is logged `accepted_copper_removed` and does not lock.
+- **Reject:** clears the ghost and files the proposal under `proposals/rejected/`; accepted ones go to `accepted/`.
+- **Manual mode for now:** proposals come only from `python tools/route/proposal.py demo NET`, a straight dogleg.
+  With the clearance check a demo line that runs over a pad is blocked; 30 nets have a demo line that passes.
+  A real proposal source (Freerouting, `ROUTING_PLAN.md`) is the next piece.
+- **To confirm in Altium (new calls):** assigning `Tr.Net`, creating a via (`eViaObject` factory, `LowLayer`,
+  `HighLayer`), `Board.AnalyzeNet`; whether the ratsnest (and so the routed count) follows the new copper; whether
+  the track ends connect to the pads without an open; Altium's DRC on the accepted net.
+
