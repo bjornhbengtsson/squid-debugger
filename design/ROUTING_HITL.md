@@ -336,7 +336,9 @@ Mechanical 15 turned out to be this board's "Top Courtyard". Bjorn chose a dedic
 - **The same limit applies to anything else that iterates with `AllLayers`:** it silently skips mechanical layers
   17 and up. The bridge dump only reads copper layers, so it is not affected.
 - A blocked proposal can still be drawn with Show ghost (`preview.hud` keeps its segments). Left as it is.
-- **The layer lives in the board file.** It was added in the open, unsaved board. It is gone if Altium closes without
-  saving, so it has to be added again, or the board saved once with the ghost cleared (Bjorn's call).
+- **The layer lives in the board file, and it is saved there** (commit `a44962a`, Nov 29): `ROUTE_PROPOSAL` =
+  mechanical 21, cyan, enabled, not paired. Before that save the ghost was cleared and a full dump showed 0 tracks,
+  0 arcs, 0 free vias and 369 unrouted, so the save added the layer and nothing else. A fresh clone has the layer;
+  no manual setup is needed. The Altium 365 server copy does not have it until Bjorn does Save to Server.
 - The session could not add the layer itself: the right-click menu of the View Configuration panel does not appear in
   its screen captures.
