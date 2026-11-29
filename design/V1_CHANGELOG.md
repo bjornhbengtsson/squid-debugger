@@ -782,6 +782,17 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** a link into the live schematic in Altium (cross-probing needs calls not yet proven here);
   typing the guidance per part by hand (would drift from the net classes; it is derived from them instead).
 
+## 49. Copilot checks the finer routing rules (Nov 29)
+- **What:** a proposed route is now also refused when it breaks the special rule of its kind of net: a via on the
+  crystal lines (none allowed), a crystal or sense line that is too long, or the two CAN lines not running side by
+  side (at most 3 mm apart from each other). The two CAN lines are now always proposed together.
+- **Why:** the router's suggestions for these nets looked acceptable to the earlier checks (width, spacing, keep-out
+  areas) although they broke exactly the rules that make these nets special.
+- **Result:** Freerouting's suggestions for the crystal (2 vias, slightly too long) and for the CAN pair (routed as
+  two unrelated lines, more than 11 mm apart) are refused; its short sense-line suggestions pass.
+- **Alternatives:** leaving these rules to the reviewer's eye with the guidance text (easy to miss when accepting
+  many routes); telling Freerouting about pairs (its pair support through the Specctra file is limited).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

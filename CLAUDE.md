@@ -249,6 +249,10 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   ses.py suggest = Freerouting for hand-routed classes too (fr/suggest.ses, ~3 min); card says "HAND-ROUTE class: suggestion only".
   DSN gets keepouts (freerouting.keepout_zones). Dump has pad shape "sh" (Pd.TopShape: 1 round, 2 rect, 9 rounded rect); round
   pads measured as circles/ovals -> 47 of 48 auto nets pending. RESTART copilot.py --watch after changing tools/route. 79 tests.
+- HF-CLASS (Nov 29, changelog #49, HITL 19): proposal review also fails on max_vias (CLOCK 0), max_length_mm, and a diff pair
+  that is alone or uncoupled > max_uncoupled_mm; ses.py take brings the pair partner into one proposal. HITL 19 has the
+  status table: build steps 5 (release/Assist/Auto, batch accept) and 6 (Ask) NOT built; no Freerouting route accepted yet;
+  GND vias for SMD pads have no tool. 81 tests.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
