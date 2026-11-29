@@ -240,6 +240,10 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   CLI (no Java) in ../route_tools/freerouting-cli-2.6.0/ (outside the repo); python tools/route/ses.py run | list | take NET.
   72 s, 0 unrouted. Signal nets come out pending; power nets BLOCKED (DSN has one width 7.87 mil / clearance 5 mil for all).
   NEXT: class widths + 0.15 mm clearance + fixed/ignored nets into the DSN; nothing from Freerouting accepted yet. 75 tests.
+- CLASS WIDTHS (Nov 29, changelog #47, HITL 17): routing_constraints.yaml net_classes widths go (1) into the DSN as Specctra
+  classes + 0.15 mm clearance + ignore list (ses.patch_dsn, `ses.py run`), (2) onto every proposal before review
+  (proposal.apply_class_widths: widen if narrower than class; neck-down kept), (3) onto the HUD card "[CLASS w mm]".
+  Run: 48 auto nets routed in 36 s, 41 pending / 7 blocked (5 clearance, 2 zone). Zones + fab via not in the DSN yet. 77 tests.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
