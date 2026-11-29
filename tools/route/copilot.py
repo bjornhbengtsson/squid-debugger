@@ -33,6 +33,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bridge  # noqa: E402
+import guide  # noqa: E402
 import proposal  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -309,20 +310,33 @@ def hud_state_text(state: dict) -> str:
     return "\r\n".join(lines) + "\r\n"
 
 
-def hud_parts_text(board: dict, parts_yaml: dict) -> str:
+def hud_parts_text(board: dict, parts_yaml: dict, constraints: dict | None = None,
+                   sheets: dict | None = None) -> str:
+    """One line per designator: des|part|use|datasheet|layout_url|layout_label|notes|schematic_picture|sheet_label.
+    With `constraints`, the notes start with the routing guidance for the part's nets (guide.guidance): its
+    schematic sheet, special roles (decoupling capacitor, differential pair, crystal ...) and the researched rule."""
     index = parts_by_designator(parts_yaml)
+    classes = net_classes(constraints, sorted(board.get("pads") or {})) if constraints else {}
+    pins = guide.pins_of(board) if constraints else {}
+    sheets = sheets if sheets is not None else (guide.sheet_index() if constraints else {})
     lines = [HUD_HEADER]
     for des in sorted(set(board["components"]) | set(index)):
         e = lookup_part(des, index, board["components"])
-        fields = [des, e["part"], e["use"], e["datasheet"], e["layout_url"], e["layout_label"], " ; ".join(e["notes"])]
+        sheet = sheets.get(des)
+        notes = list(e["notes"])
+        if constraints:
+            notes = guide.guidance(des, pins.get(des, []), classes, constraints, sheet) + notes
+        fields = [des, e["part"], e["use"], e["datasheet"], e["layout_url"], e["layout_label"], " ; ".join(notes),
+                  guide.sheet_picture(sheet), f"Sheet {sheet[0]}" if sheet else ""]
         lines.append("|".join(_flat(f) for f in fields))
     return "\r\n".join(lines) + "\r\n"
 
 
-def write_hud_views(state: dict, board: dict, parts_yaml: dict, session: Path = SESSION) -> None:
+def write_hud_views(state: dict, board: dict, parts_yaml: dict, session: Path = SESSION,
+                    constraints: dict | None = None) -> None:
     # utf-8-sig: Delphi's TStringList.LoadFromFile needs the BOM to read non-ASCII (Würth, µ) correctly.
     write_atomic(session / "state.hud", hud_state_text(state), encoding="utf-8-sig")
-    write_atomic(session / "parts.hud", hud_parts_text(board, parts_yaml), encoding="utf-8-sig")
+    write_atomic(session / "parts.hud", hud_parts_text(board, parts_yaml, constraints), encoding="utf-8-sig")
 
 
 # ---------------------------------------------------------------- commands (HUD -> orchestrator)
@@ -492,7 +506,7 @@ def run_once(session: Path = SESSION, heartbeat: int = 0, seen: int = 0, message
     write_atomic(session / "preview.hud", proposal.preview_text(shown))
     write_atomic(session / "apply.hud", proposal.apply_text(shown, state["proposals"][0]["status"] if shown else ""))
     write_state(state, session)
-    write_hud_views(state, board, parts_yaml, session)
+    write_hud_views(state, board, parts_yaml, session, constraints)
     return state, seen, messages
 
 

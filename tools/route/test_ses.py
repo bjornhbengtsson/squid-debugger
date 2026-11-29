@@ -156,8 +156,42 @@ def test_class_widths_are_applied_to_a_proposal():
     assert w[1] == 19.69 and w[2] == 39.37                             # a 0.50 mm neck-down and the full width are kept
     assert w[3] == 11.81                                               # 0.20 -> 0.30 mm
     assert w[4] == 7.87 and w[5] == 15.0                               # right or wider: untouched
-    assert info["+5V_TGT"] == {"class": "POWER_BENCH", "width_mm": 1.0, "changed": 1, "from_mm": 0.2}
+    assert info["+5V_TGT"] == {"class": "POWER_BENCH", "width_mm": 1.0, "changed": 1, "from_mm": 0.2, "hand": False}
     assert info["CAN_INT"]["changed"] == 0 and info["CAN_INT"]["class"] == "SIGNAL"
     r = {"id": "P-001", "nets": ["+5V_TGT"], "layers": ["Top Layer"], "length_mm": 2.5, "vias": 0, "source": "freerouting",
          "status": "pending", "problems": [], "widths": {"+5V_TGT": info["+5V_TGT"]}}
     assert "[POWER_BENCH 1.00 mm, widened from 0.20]" in proposal.card_text(r)
+
+
+def test_keepouts_and_round_pads():
+    import bridge
+    c = dict(CONSTRAINTS, zones={"crystal_zone": {"rect_mils": [100, 200, 300, 400]}},
+             freerouting={"ignore_net_classes": ["GND"], "keepout_zones": ["crystal_zone"]})
+    text = DSN_TEXT.replace("        (rule\n", "        (via\n            Via1\n        )\n        (rule\n")
+    out, summary = ses.patch_dsn(text, c)
+    assert summary["_keepouts"] == 2 and "(keepout crystal_zone_TopLayer (rect TopLayer" in out
+    assert ses.parse_sexpr(out)                                          # still balanced
+    # a 400 mil round pad centred on (0, 0): a track passing its corner at 45 degrees is clear, a box would say touching
+    pad = {"des": "TP5", "pad": "1", "layer": "Multi Layer", "box": (-200.0, -200.0, 200.0, 200.0), "net": "GND"}
+    seg = (190.0, 190.0, 190.0, 300.0)
+    assert bridge.pad_dist(seg, pad) == 0.0                              # judged as a box: inside
+    assert abs(bridge.pad_dist(seg, dict(pad, round=True)) - (190 * 2 ** 0.5 - 200)) < 0.01
+    oval = dict(pad, box=(-100.0, -30.0, 100.0, 30.0), round=True)       # stadium: flat sides, round ends
+    assert abs(bridge.pad_dist((0.0, 50.0, 10.0, 50.0), oval) - 20.0) < 0.01
+    assert abs(bridge.pad_dist((120.0, 0.0, 130.0, 0.0), oval) - 20.0) < 0.01
+
+
+def test_guidance_names_special_roles():
+    import guide
+    c = {"net_classes": {"GND": {"priority": 1, "route_mode": "planes", "nets": ["GND"]},
+                         "POWER_BENCH": {"priority": 3, "route_mode": "hand_locked", "nets": ["+5V_TGT"], "width": 1.0},
+                         "CAN_DIFF": {"priority": 3, "route_mode": "hand_locked", "diff_pair": ["CAN_H", "CAN_L"], "width": 0.25, "gap": 0.2},
+                         "SIGNAL": {"priority": 6, "route_mode": "auto", "nets": "default", "width": 0.2}}}
+    cls = {"GND": "GND", "+5V_TGT": "POWER_BENCH", "CAN_H": "CAN_DIFF", "CAN_L": "CAN_DIFF", "CAN_TX": "SIGNAL"}
+    cap = guide.guidance("C34", [("1", "+5V_TGT"), ("2", "GND")], cls, c, (5, "DebugBoard5VMux"))
+    assert cap[0] == "Schematic: sheet 5 DebugBoard5VMux" and cap[1].startswith("DECOUPLING CAPACITOR on +5V_TGT")
+    u2 = guide.guidance("U2", [("7", "CAN_H"), ("6", "CAN_L"), ("1", "CAN_TX"), ("2", "GND")], cls, c)
+    pair = next(ln for ln in u2 if ln.startswith("DIFFERENTIAL PAIR"))
+    assert "CAN_H, CAN_L: 0.25 mm, gap 0.20 mm, hand-routed" in pair and "(RES 4.5)" in pair
+    assert any(ln.startswith("SIGNAL CAN_TX: 0.20 mm, auto-routed") for ln in u2)
+    assert not any("DECOUPLING" in ln for ln in guide.guidance("R1", [("1", "+5V_TGT"), ("2", "GND")], cls, c))
