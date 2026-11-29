@@ -674,7 +674,9 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   Clear ghost removed nothing on the new layer, so a second Show ghost doubled the ghost. Cause: Altium's standard
   way of searching a layer does not reach mechanical layers above 16. The search now goes through all tracks and
   compares the layer itself.
-- **To remember:** the new layer exists only in the open board until the board is saved; the board was not saved.
+- **Board file:** saved once afterwards with the ghost cleared, so the layer (mechanical 21, cyan) is now part of
+  `hardware/DebugBoard.PcbDoc`. Nothing else changed in it: 0 tracks, 369 unrouted before the save. The Altium 365
+  server copy is not updated yet.
 - **Alternatives:** stay on Mechanical 15 (clearing was already safe, but the mix-up remains); hard-code another
   layer number (breaks silently if the layers are renumbered or the board file is replaced).
 

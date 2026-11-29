@@ -214,7 +214,7 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   1..32 and draws only there; the HUD never creates/enables layers. This supersedes "Mechanical 15" in the bullet above.
   RUN IN ALTIUM Nov 29 (table in ROUTING_HITL.md 13a): all pass after 2 fixes. ROUTE_PROPOSAL = mechanical 21 (layer number
   67108885). GOTCHA: board iterators with AddFilter_LayerSet(MkSet(L)) or (AllLayers) return NOTHING on mechanical layers > 16;
-  use no layer filter and compare O.Layer. The layer is only in the open, UNSAVED board (lost if Altium closes without saving).
+  use no layer filter and compare O.Layer. The layer is SAVED in hardware/DebugBoard.PcbDoc (commit a44962a: mechanical 21, cyan; ghost was cleared first, 0 tracks; A365 server copy not updated).
   The View Configuration right-click menu is invisible to computer use: Bjorn adds layers.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
