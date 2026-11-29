@@ -1,0 +1,161 @@
+# Routing constraints for Squid Debugger V1 (machine-readable).
+# Source of every value: design/ROUTING_RESEARCH.md (section numbers in comments).
+# Units: mm unless noted. Board coords in mils, same frame as tools/altium/pcb_dump.txt.
+# Net names are exact, taken from pcb_dump.txt (2026-11-29).
+
+board:
+  size_mm: [61, 110]
+  copper_oz: 1
+  layers:                       # top to bottom
+    - {name: Top,    role: signal, routable: true,  preferred_dir: horizontal}
+    - {name: Mid1,   role: plane,  net: GND,  routable: false}
+    - {name: Mid2,   role: plane,  net: GND,  routable: false}
+    - {name: Bottom, role: signal, routable: true,  preferred_dir: vertical}
+  bottom_side_notes: >
+    Bottom silkscreen carries halftone artwork (mantis, ladybug, SDSL logo).
+    Prefer Top for routing; bottom copper is allowed but penalised in scoring.
+
+fab:                            # JLCPCB 4-layer, 1 oz. RES §5.4. Design to "preferred", not "min".
+  trace_min: 0.09               # absolute capability (3.5 mil); never design here
+  trace_preferred_min: 0.15
+  clearance_min: 0.09
+  clearance_preferred: 0.15
+  via_hole_min: 0.20
+  via_diameter_min: 0.45
+  via_default: {hole: 0.30, diameter: 0.60}
+  via_power:   {hole: 0.40, diameter: 0.80}
+  hole_to_hole_diff_net: 0.50
+  pad_to_track: 0.20
+  copper_to_edge: 0.40
+
+net_classes:                    # priority 1 = highest (Altium/Specctra convention). RES §4, §5
+  GND:
+    priority: 1
+    route_mode: planes          # pads drop straight to L2/L3 with a via; never autorouted
+    nets: [GND]
+    via: power
+    rule: "one via per GND pad (two for thermal pads and power caps), within 0.5 mm of the pad"
+
+  SWITCHER:                     # AP63203 U13 + L1 + C21. RES §4.1
+    priority: 2
+    route_mode: hand_locked
+    nets: [NetC21_2, NetC21_1]  # NetC21_2 = SW (U13-5, C21, L1); NetC21_1 = BST (U13-6, C21)
+    width: 0.80
+    notes: "minimise SW copper area; BST cap C21 tight to pins 5/6; input caps tight to VIN(3)/GND(4)"
+
+  CLOCK:                        # Y1 <-> U6 MCP2515. RES §4.4
+    priority: 2
+    route_mode: hand_locked
+    nets: [CAN_OSC_1, CAN_OSC_2]
+    width: 0.20
+    max_length_mm: 12
+    notes: "outer layer only, no vias; GND guard stitched to L2; nothing routed under Y1 on any signal layer"
+
+  POWER_BENCH:                  # eFuse path, limit 0.9 A; TI: size for >= 2x full load = 1.8 A. RES §4.2, §5.1
+    priority: 3
+    route_mode: hand_locked
+    nets: [+3V3_PSU, +5V_PSU, +5V_RF_PSU, +12V_PSU,
+           +3V3_LIM, +5V_LIM, +5V_RF_LIM, +12V_LIM,
+           +3V3_TGT, +5V_TGT, +5V_RF_TGT, +12V_TGT]
+    width: 1.00                 # check against an IPC-2152 calculator for 1.8 A, 1 oz outer, 10-20 C rise
+    width_min_at_pins: 0.50     # neck-down allowed only at fine-pitch pads
+    via: power
+    vias_per_layer_change: 2
+
+  POWER_USB:                    # U4 limit 0.4 A (0.48 max) -> size for ~1 A
+    priority: 3
+    route_mode: hand_locked
+    nets: [+VBUS, +VBUS_PROT, +3V3_USB]
+    width: 0.60
+    via: power
+
+  POWER_LOGIC:
+    priority: 4
+    route_mode: auto
+    nets: [+3V3_AUX, VAUX, +3V3_RPI]
+    width: 0.30
+
+  ANALOG_SENSE:                 # sets thresholds / limits; keep short and quiet. RES §4.2, §4.3
+    priority: 4
+    route_mode: hand_locked_short   # place-adjacent, route by hand; they are 1-3 mm each
+    nets: [ILM_LIM_3V3, ILM_LIM_5V, ILM_LIM_5VRF, ILM_LIM_12V,
+           ILM_3V3, ILM_5V, ILM_5VRF, ILM_12V,
+           SS_3V3, SS_5V, SS_5VRF, SS_12V,
+           OVC_5V, OVC_5VRF,
+           EN_LIM_3V3, EN_LIM_5V, EN_LIM_5VRF, EN_LIM_12V,
+           PR1_3V3, PR1_5V, OV1_3V3, OV1_5V, OV1_5VRF, OV1_12V, OV2_3V3, OV2_5V,
+           XREF_2V5,
+           NetR5_1]                 # U4 MIC2544 ILIM set resistor R5
+    width: 0.25
+    max_length_mm: 8            # ILM_LIM_*: as short as possible (TPS2596 §11.1)
+    avoid_zones: [switcher_zone]
+
+  MONITOR:                      # ADC dividers; high impedance, RC-filtered
+    priority: 5
+    route_mode: auto
+    nets: [ADC_3V3, ADC_5V, ADC_12V, ST_3V3, ST_5V, PICO_ST_3V3, PICO_ST_5V]
+    width: 0.20
+    avoid_zones: [switcher_zone]
+
+  CAN_DIFF:                     # RES §4.5
+    priority: 3
+    route_mode: hand_locked
+    diff_pair: [CAN_H, CAN_L]
+    width: 0.25
+    gap: 0.20                   # keep coupled; impedance not critical at <= 1 Mbit/s
+    max_uncoupled_mm: 3
+
+  DEBUG:                        # SWD/UART, series R already placed
+    priority: 5
+    route_mode: auto
+    nets: [SWCLK, SWDIO, SWO, MCU_RESET, UART_TX, UART_RX,
+           PICO_SWCLK, PICO_SWDIO, PICO_SWO, PICO_MCU_RESET, PICO_UART_TX, PICO_UART_RX]
+    width: 0.20
+    rule: "series resistor at the driving end; keep SWCLK away from SWDIO where possible"
+
+  SIGNAL:                       # everything else (SPI, enables, gates, LEDs, CAN control)
+    priority: 6
+    route_mode: auto
+    nets: default
+    width: 0.20
+
+zones:
+  switcher_zone:                # U13 + L1 + C21 (+2 mm margin). Coords in mils. RES §4.1
+    rect_mils: [300, 3620, 820, 4240]
+    rule: "no ANALOG_SENSE or MONITOR copper inside; other signals cross only on Bottom, at right angles"
+  crystal_zone:                 # Y1 (+1 mm). RES §4.4
+    rect_mils: [1426, 1535, 1711, 1772]
+    rule: "only CLOCK nets and GND on any signal layer"
+
+global_rules:                   # RES §5.2, §5.3
+  - "L2 and L3 stay solid GND: no traces, no splits"
+  - "every signal via that changes Top<->Bottom gets a GND stitching via within 1.3 mm (50 mil)"
+  - "GND stitching via grid around the board edge and between power and analog areas"
+  - "thermal pads (U14-U17 eFuses, U3/U5/U7/U8 TPS2121) get via arrays to L2/L3"
+  - "45-degree corners only; no acute angles (acid traps)"
+  - "teardrops on all pad/via entries after routing"
+
+freerouting:                    # RES §2.1
+  ignore_net_classes: [GND, SWITCHER, CLOCK, POWER_BENCH, POWER_USB, ANALOG_SENSE, CAN_DIFF]   # passed as -inc
+  layers_routable: [true, false, false, true]
+  preferred_direction_horizontal: [true, false, false, false]
+  max_passes: [50, 100, 200]    # sweep
+  via_costs: [50, 100, 150, 250]
+  optimizer:
+    enabled: true
+    improvement_threshold: [2.5, 0.5]
+  runs_per_setting: 2
+
+scoring:                        # RES §6. Higher = better. Hard fails score -inf.
+  hard_fail:
+    - unrouted_connections > 0
+    - drc_violations > 0
+    - power_class_width_violations > 0
+    - copper_in_zone_violations > 0
+  weights:
+    freerouting_optimizer_score: 1.0     # 0..1000 from Freerouting (length/vias/bends)
+    via_count: -8
+    bottom_layer_length_mm: -0.5
+    length_over_mst_pct: -2
+    signal_vias_without_gnd_stitch: -25
+    parallel_run_near_switcher_mm: -10

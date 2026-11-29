@@ -1,0 +1,113 @@
+# Router copilot: engineer-in-the-loop design (handoff)
+
+Extends `ROUTING_PLAN.md`. Goal: the engineer stays the authority over every copper change, can pause,
+ask questions, add requirements mid-run, and release parts of the board to autoroute.
+
+## 1. Authority model (the core rule set)
+Every net, and optionally every region, has an owner state:
+
+| State | Who may change copper | How it gets there |
+|---|---|---|
+| `LOCKED` | engineer only | engineer locks it, **or edits it by hand** (touched = owned) |
+| `PROPOSED` | nobody until a decision | router produced a candidate; shown as ghost tracks |
+| `RELEASED` | router, within the constraints | engineer releases a net, class or region |
+| `UNASSIGNED` | nobody | default for every net at session start |
+
+Rules:
+1. The router never modifies `LOCKED` copper. If a released net can only complete by ripping up locked
+   copper, the router **asks** (shows the conflict) and doesn't act.
+2. Nothing reaches real copper without an *Accept*, except in Auto mode, and then only for `RELEASED` items.
+3. A hand edit detected by the bridge dump automatically sets those nets to `LOCKED`.
+4. Hard-fail checks (`routing_constraints.yaml → scoring.hard_fail`) block every Accept, even in Auto.
+5. Every accepted change is logged with the rule/requirement IDs it was checked against (traceability).
+
+## 2. Modes
+- **Manual**: the router only runs when asked ("propose CAN_INT").
+- **Assist** (default): the router works through the released batches one at a time, proposes, and waits.
+- **Auto**: the router accepts its own proposals for released items that pass every hard check, and stops on
+  any warning, conflict or question.
+- **Pause**: available in every mode; finishes the current Freerouting call and discards its result.
+
+## 3. Components
+| Piece | Runs | Job |
+|---|---|---|
+| HUD panel | Altium, DelphiScript modeless form + timer (≈1 s) | mode, progress, pending proposals, checks, ask/rule box, buttons |
+| Preview layer | Altium, one mechanical layer (e.g. Mech 15 "ROUTE_PROPOSAL") | ghost tracks for proposals, with no electrical effect |
+| Bridge script | Altium, DelphiScript (extends `place_v1.pas` DumpV1) | dump board → JSON; apply accepted proposals as real tracks/vias with nets; clear the preview |
+| Orchestrator | Python | owner state, batching, DSN export trigger, Freerouting runs, scoring, constraint checks |
+| Freerouting | Java, headless | routes the released nets; everything else exported as fixed/protected |
+| Claude | Claude Code session (terminal beside Altium) | answers questions from session state; drafts YAML rule changes for approval |
+
+Altium scripts are single-threaded, so the HUD never waits on the router. It only reads and writes files on
+its timer.
+
+## 4. Session folder protocol (`route_session/`)
+- `state.json` (orchestrator → HUD, rewritten atomically: write `.tmp`, then rename):
+  mode, batch, progress, `owners{net: state}`, `proposals[]`, `checks[]`, `messages[]`, `constraints_version`.
+- `commands.jsonl` (HUD → orchestrator, append-only; each line gets an id and timestamp):
+  `{"cmd":"mode","value":"assist"}` · `{"cmd":"release","class":"DEBUG"}` · `{"cmd":"release","region":[x1,y1,x2,y2]}`
+  · `{"cmd":"lock","net":"CAN_H"}` · `{"cmd":"accept","id":"P-014","lock":true}` · `{"cmd":"reject","id":"P-014","why":"..."}`
+  · `{"cmd":"retry","id":"P-014","hint":"keep on top layer"}` · `{"cmd":"pause"}` · `{"cmd":"ask","text":"..."}`
+  · `{"cmd":"require","text":"keep ADC traces 3 mm from L1"}`
+- `proposals/P-014.json` (geometry, nets, score, checks) + `P-014_preview.pas` / `P-014_apply.pas` (generated scripts).
+- `board_dump.json`: written by the bridge after any accept or on request; the orchestrator diffs it to find hand edits.
+- `log.jsonl`: every decision, with who made it and the requirement IDs checked.
+
+## 5. One loop iteration (Assist mode)
+1. The engineer releases a class or region in the HUD.
+2. The orchestrator picks the next batch (power-first order), asks the bridge for a fresh DSN, marks
+   non-released nets fixed, and runs Freerouting (sweep from the YAML). It scores the results and checks zones and widths.
+3. It writes the best candidate as a proposal. The HUD shows it, and the bridge draws ghost tracks on Mech 15.
+4. The engineer clicks Accept / Accept and lock / Retry (with a hint) / Reject.
+5. On Accept, the bridge applies real tracks and vias, clears the ghost, and dumps the board. The orchestrator updates owners and logs it.
+6. Repeat until the batches are done, then run a full Altium DRC.
+
+## 6. Questions and live requirements
+- **Ask**: the question goes to Claude with `state.json`, `routing_constraints.yaml`, the proposal JSON and recent log
+  lines. The answer goes back into `messages[]`. Typical questions: "why this layer?", "what blocks CAN_INT?",
+  "what if R50 moves 2 mm left?"
+- **Add rule**: Claude turns the sentence into a YAML diff with a new requirement ID (e.g. `REQ-RT-013`) and shows it.
+  The engineer approves it, the constraints version bumps, and open proposals are re-checked. Any that fail are withdrawn.
+- Requirements live in git (`routing_constraints.yaml`), so every change is reviewable, the way a requirements
+  baseline works in aerospace programs.
+
+## 7. HUD contents (see the mockup in chat)
+Mode pills + Pause · progress (routed / total, from ratsnest count) · current batch and who released it ·
+pending proposal card (nets, layer, length, vias, score delta, Accept / Reject / Retry / Accept and lock) ·
+hard-check list (✓ / ⚠ / ✗) · owner counts (locked / free / pending) · ask / add-rule text box.
+
+## 7a. Part datasheets in the loop
+Source of truth: `reference/parts.yaml` (designator → part, datasheet URL, revision, layout page, extracted notes).
+If a component in Altium has a `Datasheet` / `ComponentLink1URL` parameter, the bridge dump reports it, and a
+mismatch with `parts.yaml` is shown as a ⚠ (don't silently pick one).
+
+**HUD: "Parts in play" strip.** Shown for the current proposal's nets, or for the component(s) selected in
+Altium (the bridge reports the selection on its timer). For each part:
+`U14 · TPS259621 · [Datasheet] [Layout p.—] [Notes]`
+- *Datasheet* opens the PDF; *Layout* opens it at `#page=N` when `layout_page` is verified, else page 1 plus a
+  "search: Layout" hint; *Notes* expands the extracted rules (from ROUTING_RESEARCH §4).
+- Opening a URL from DelphiScript: use whatever shell-open call the installed Altium scripting API supports (verify
+  first). Fallback: copy the URL to the clipboard and show it.
+
+**For the AI.** When the orchestrator sends Claude a question or a proposal review, it attaches the `parts.yaml`
+entries for every part touching those nets: URL, layout section, notes. Claude Code can read the
+cached PDF text (`reference/_cache/*.txt`, made with `pdftotext` by `tools/route/fetch_datasheets.py`) or fetch
+the URL, and must cite the section it used in its answer. Cache is gitignored: datasheets stay out of the repo.
+
+**Upkeep.** `missing:` in `parts.yaml` lists board parts without a datasheet (Y1, L1, headers, banana jacks).
+The HUD shows "no datasheet" for those until they're filled in. Fill in a `layout_page` only after checking
+it in the PDF.
+
+## 8. Build order
+1. Read-only HUD: progress + `state.json` display (prototype from the AltiumProgressHUD idea; write our own code, since that repo has no license).
+2. Bridge dump → `board_dump.json`, plus hand-edit detection.
+3. Preview layer drawing from a proposal JSON.
+4. Orchestrator with Manual mode only: one batch, one proposal, Accept applies it.
+5. Commands for release / lock / reject / retry; then Assist; Auto last.
+6. Claude Q&A and add-rule via the Claude Code session.
+7. Parts strip + datasheet links (can come early: it only needs `parts.yaml` and the selection report).
+
+## 9. Risks to check early
+- DelphiScript modeless forms + timers: confirm in the installed Altium version (the reference HUD targets Altium 20).
+- Applying scripted tracks must connect to pads exactly (endpoint snapping) or Altium flags opens. Test on one net.
+- Freerouting must respect fixed wires from the DSN; confirm with a locked net.
