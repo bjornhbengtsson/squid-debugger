@@ -8,9 +8,7 @@
 - [ ] Optional: eFuse `FLT` pins wire-ORed to Pico GP22, so firmware sees an over-current directly.
 - [ ] Optional: D7 SMBJ13A → SMBJ12A (clamps at 19.9 V instead of 21.5 V; the eFuse's maximum is 21 V).
 - [ ] **Real MPNs for the generic parts** (0805 resistors, 100 nF caps) in ActiveBOM.
-- [ ] **`reference/SDSL_Squid_Debugger_V1_BOM.xlsx` is stale on U4:** it still lists **MIC2544-2YMM-TR**
-      (active-low enable). The schematic uses **MIC2544-1YMM-TR** (active-high), because EN is tied to VBUS.
-      Ordering from the spreadsheet would get a part that never turns on. Update the row (and R5 = 576 Ω) before ordering.
+- [x] **BOM xlsx U4/R5 fixed (#2):** U4 = MIC2544-1YMM-TR (active-high EN, EN tied to VBUS), R5 = 576 Ω (0.40 A).
 - [ ] **Fix the TCAN330 workspace component** (CMP-031-00060-1): set TXD = Input, RXD = Output, so "Update from
       Libraries" doesn't undo the local fix.
 - [ ] **Verify crystal Y1** (TXC 7M-16.000MAHL-T) load capacitance against C7/C8 = 22 pF.
