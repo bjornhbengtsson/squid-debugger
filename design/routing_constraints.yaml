@@ -49,6 +49,7 @@ net_classes:                    # priority 1 = highest (Altium/Specctra conventi
     nets: [CAN_OSC_1, CAN_OSC_2]
     width: 0.20
     max_length_mm: 12
+    max_vias: 0                 # outer layer only: a via would leave the reference plane side and add stub
     notes: "outer layer only, no vias; GND guard stitched to L2; nothing routed under Y1 on any signal layer"
 
   POWER_BENCH:                  # eFuse path, limit 0.9 A; TI: size for >= 2x full load = 1.8 A. RES §4.2, §5.1

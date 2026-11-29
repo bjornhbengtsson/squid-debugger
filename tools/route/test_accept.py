@@ -72,7 +72,7 @@ def test_review_blocks_a_proposal_that_runs_over_a_pad():
     p = prop([track(other, x - 100, y, x + 100, y)], nets=[other])
     r = pr.review(p, set(BOARD["pads"]), {}, CONSTRAINTS, CLASSES, BOARD["obstacles"], None)
     assert r["status"] == "blocked" and any("clearance" in t for t in r["problems"])
-    assert {c["id"] for c in r["checks"]} == {"HF-WIDTH", "HF-ZONE", "HF-CLEAR"}
+    assert {c["id"] for c in r["checks"]} == {"HF-WIDTH", "HF-ZONE", "HF-CLEAR", "HF-CLASS"}
 
 
 # ------------------------------------------------------------ accept list

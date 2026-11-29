@@ -20,7 +20,8 @@ Coordinates are mils in the pcb_dump.txt frame; widths in mils. Shape of the fil
 from __future__ import annotations
 
 import json
-from collections import defaultdict
+import math
+from collections import Counter, defaultdict
 from pathlib import Path
 
 MIL = 0.0254                       # mm per mil
@@ -270,6 +271,65 @@ def clearance_check(prop: dict, obstacles: list[dict], dump: dict | None, constr
         text = "; ".join(f"{k} {max(d, 0) * MIL:.2f} mm" for k, d in listed[:3])
         return "fail", f"clearance < {gap * MIL:.2f} mm in {len(worst)} places ({text})"
     return "ok", f"clearance >= {gap * MIL:.2f} mm to other nets' pads and copper"
+
+
+def _uncoupled_mils(mine: list[dict], other: list[dict], reach: float, step: float = 5.0) -> float:
+    """Length of `mine` (tracks of one net of a pair) that has no track of the partner within `reach` (centre to
+    centre) on the same layer. Sampled every `step` mils along each track."""
+    loose = 0.0
+    for a in mine:
+        length = math.hypot(a["x2"] - a["x1"], a["y2"] - a["y1"])
+        n = max(1, int(length / step))
+        partners = [(b["x1"], b["y1"], b["x2"], b["y2"]) for b in other if b["l"] == a["l"]]
+        for k in range(n):
+            f = (k + 0.5) / n
+            x, y = a["x1"] + f * (a["x2"] - a["x1"]), a["y1"] + f * (a["y2"] - a["y1"])
+            if not any(seg_seg_dist((x, y, x, y), s) <= reach for s in partners):
+                loose += length / n
+    return loose
+
+
+def class_rule_check(prop: dict, constraints: dict, net_class: dict[str, str]) -> tuple[str, str]:
+    """Hard check for a proposal against the finer rules of its net classes in routing_constraints.yaml:
+      max_vias          the net may have at most this many vias (CLOCK: 0, the crystal stays on one layer)
+      max_length_mm     total track length of the net in the proposal
+      diff_pair         both nets must come in ONE proposal, and each may run alone (no partner track within
+                        width + gap, with half a gap of slack) for at most max_uncoupled_mm
+    A class without these keys is not judged here."""
+    classes = constraints.get("net_classes") or {}
+    tracks, vias = defaultdict(list), Counter()
+    for o in prop.get("tracks") or []:
+        tracks[o.get("n", "")].append(o)
+    for v in prop.get("vias") or []:
+        vias[v.get("n", "")] += 1
+    bad, judged = [], 0
+    nets = sorted(set(tracks) | set(vias))
+    for net in nets:
+        cls = classes.get(net_class.get(net, "")) or {}
+        if cls.get("max_vias") is not None:
+            judged += 1
+            if vias[net] > int(cls["max_vias"]):
+                bad.append(f"{net}: {vias[net]} vias, at most {int(cls['max_vias'])} allowed")
+        if cls.get("max_length_mm"):
+            judged += 1
+            length = sum(math.hypot(o["x2"] - o["x1"], o["y2"] - o["y1"]) for o in tracks[net]) * MIL
+            if length > float(cls["max_length_mm"]) + 0.05:
+                bad.append(f"{net}: {length:.1f} mm long, at most {float(cls['max_length_mm']):.0f} mm")
+        pair = cls.get("diff_pair")
+        if pair and net in pair:
+            judged += 1
+            partner = pair[1] if net == pair[0] else pair[0]
+            if partner not in nets:
+                bad.append(f"{net}: differential pair, propose it together with {partner}")
+                continue
+            reach = (float(cls.get("width") or 0.2) + 1.5 * float(cls.get("gap") or 0.2)) / MIL
+            loose = _uncoupled_mils(tracks[net], tracks[partner], reach) * MIL
+            limit = float(cls.get("max_uncoupled_mm") or 0)
+            if limit and loose > limit + 0.05:
+                bad.append(f"{net}: {loose:.1f} mm not beside {partner}, at most {limit:.0f} mm uncoupled")
+    if bad:
+        return "fail", "class rules: " + "; ".join(bad[:3]) + (f" (+{len(bad) - 3} more)" if len(bad) > 3 else "")
+    return "ok", f"class rules: {judged} checked (vias, length, pair coupling)" if judged else "class rules: none apply"
 
 
 # ---------------------------------------------------------------- geometry for the zone check
