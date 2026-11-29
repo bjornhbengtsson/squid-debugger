@@ -175,9 +175,10 @@ def lock_hand_edits(owners: dict[str, dict], before: dict[str, list] | None, aft
             events.append(dict(base, who="router", action="accepted_copper", locked=lock,
                                reason="accepted and locked" if lock else "accepted"))
             continue
-        if removed and not added and removed <= ours and was != "LOCKED":
-            # the accepted copper was taken off again (Ctrl+Z after Accept): a retraction, not an edit to own
-            events.append(dict(base, who="engineer", action="accepted_copper_removed", locked=False,
+        if removed and not added and removed <= ours:
+            # the accepted copper was taken off again (Ctrl+Z after Accept): a retraction, not an edit to own.
+            # The owner state is left as it was: a net locked by "Accept and lock" stays LOCKED with that reason.
+            events.append(dict(base, who="engineer", action="accepted_copper_removed", locked=was == "LOCKED",
                                reason="accepted copper removed again"))
             continue
         reason = "copper present at session start" if before is None else "hand edit"

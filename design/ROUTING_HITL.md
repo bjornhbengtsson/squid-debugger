@@ -441,4 +441,7 @@ Useful as a cross-check of this design, not as a dependency.
   reads like signal layers, not internal planes. `routing_constraints.yaml` marks them non-routable and the plane
   check fails on any track there, but the DSN export must say the same (or the layers get GND pours / become
   planes) before Freerouting sees the board.
-
+- **Undo of an "Accept and lock" (answer to the question from the second run):** the net stays `LOCKED`; that is
+  intended, because locking was the engineer's explicit choice and a locked net only changes by a release (step 5).
+  The log used to call it a `hand_edit_lock` with reason "hand edit"; it is now `accepted_copper_removed` and the
+  owner record keeps its reason "accepted and locked".
