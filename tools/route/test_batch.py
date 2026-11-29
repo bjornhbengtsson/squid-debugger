@@ -163,3 +163,13 @@ def test_accept_batch_with_a_missing_proposal_is_reported(session):
     command(session, id="H-1", ts="t", cmd="accept_batch", proposals=["P-001", "P-077"], lock=False)
     msgs = cp.run_once(session)[2]
     assert any("accepted batch of 1: P-001; NOT recorded: P-077" in m for m in msgs)
+
+
+def test_zero_length_stub_is_not_copper():
+    """Found in Altium on Nov 29: after a batch accept the board had one extra GND track 0.01 mil long (Altium joining a
+    new track end to the pad centre). It made the whole net look hand-edited."""
+    real = track("GND", 519.68, 1960.63, 543.34, 2017.73)
+    stub = track("GND", 519.68, 1960.62, 519.68, 1960.63)
+    assert bridge.free_copper({"tracks": [real, stub]}) == bridge.free_copper({"tracks": [real]})
+    proposed = track("GND", 519.68, 1960.62, 543.34, 2017.73)
+    assert bridge.free_copper({"tracks": [real, stub]}) == bridge.free_copper({"tracks": [proposed]})
