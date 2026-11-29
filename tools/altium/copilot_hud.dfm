@@ -34,17 +34,25 @@ object CopilotHudForm: TCopilotHudForm
     OnClick = pnlAutoClick
   end
   object lblPaused: TLabel
-    Left = 266
+    Left = 260
     Top = 13
-    Width = 108
+    Width = 46
     Height = 13
     AutoSize = False
     Caption = ''
   end
-  object btnPause: TButton
-    Left = 380
+  object btnCollapse: TButton
+    Left = 310
     Top = 8
-    Width = 82
+    Width = 70
+    Height = 23
+    Caption = 'Collapse'
+    OnClick = btnCollapseClick
+  end
+  object btnPause: TButton
+    Left = 384
+    Top = 8
+    Width = 78
     Height = 23
     Caption = 'Pause'
     OnClick = btnPauseClick
