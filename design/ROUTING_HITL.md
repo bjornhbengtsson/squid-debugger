@@ -486,3 +486,36 @@ Learned on the way:
 - Altium reloads the script project when a file is added to the `.PrjScr`, which closes the HUD.
 - The Type column of the Layer Stack Manager is an ordinary drop-down and works through computer use; the
   right-click menu of the View Configuration panel does not.
+
+## 16. A real proposal source: Freerouting (first round trip, Nov 29)
+The demo dogleg is no longer the only source of proposals. Chain, all run on this PC:
+
+1. **Altium:** File » Export » Specctra Design → `route_session/DebugBoard.dsn` (Setup Specctra Router: defaults plus
+   "Protect Pre-Routes"). The export also writes `DebugBoard.cctpref` beside the board; move it to `route_session/`.
+2. **Freerouting 2.6.0 command-line build** (`freerouting-cli-2.6.0-windows-x64.zip` from the project's GitHub
+   releases, SHA-256 checked against its checksum file; self-contained, **no Java needed**). It is not in the
+   repository: unpacked to `../route_tools/freerouting-cli-2.6.0/` beside the repo. `python tools/route/ses.py run`.
+3. **`tools/route/ses.py`** reads the `.ses` result: `list` shows every routed net, `take NET …` writes one proposal
+   per net into `route_session/proposals/`. From there everything is as before: the copilot reviews it, the HUD
+   shows the ghost, Accept makes copper.
+
+| Check | Result |
+|---|---|
+| DSN export after the plane change | Layers: TopLayer signal, **InternalPlane1 / InternalPlane2 type power on GND**, BottomLayer signal. Rule: width 7.874 mil, clearance 5 mil. 114 nets. The footprint vias are exported as `protect` |
+| Freerouting, 3 passes, class GND ignored | 72 s: fanout 4 s, routing 16 s, optimiser 56 s. **0 unrouted, 0 violations**, 208 vias, 3.88 m of track. 98 nets in the result |
+| Coordinates | The `.ses` is in absolute Altium units (10000 per mil); minus the board origin they land on the pads: the CAN_INT proposal starts at U1-GP20 |
+| Copilot review of Freerouting's nets | CAN_INT, UART_TX, CAN_SPI_SCK: **pending**. NetD1_K: BLOCKED, 0.13 mm to U4-1 (the DSN allows 5 mil = 0.127 mm, the copilot wants 0.15). +5V_TGT: BLOCKED, 34 of 34 tracks 0.20 mm instead of ≥ 0.50, and copper in a zone. GND: BLOCKED (clearance) |
+| Ghost in Altium | CAN_INT: "P-001: 23 ghost lines on ROUTE_PROPOSAL, mechanical 21" (2 Top pieces, dashed Bottom pieces, 2 via octagons) |
+
+What this shows: the round trip works, and the copilot's checks catch exactly what the exported rules lack.
+**Not done, in the order it matters:**
+- The DSN carries one width and one clearance for everything. Before Freerouting's power routes are usable, the net
+  classes of `routing_constraints.yaml` must reach it (class widths, 0.15 mm clearance, the fab via 0.6 / 0.3 mm):
+  patch the `.dsn` in Python (`dsn_check.py` in `ROUTING_PLAN.md`) or set Altium net classes and rules and re-export.
+- Freerouting routed **every** net, including the ones the plan says to hand-route (switcher, crystal, CAN pair) and
+  GND on the signal layers (it fanned out 381 SMD pins with 230 vias). Releasing only chosen nets or classes
+  (`release` command, build step 5) and passing the rest as fixed is not built.
+- Altium reports "Duplicate Pins": U14 to U17 each have two pads named 1 (pin 1 and the thermal pad). Freerouting
+  accepted the file; Specctra proper would not. Renaming the thermal pad (for example to 9) fixes it at the source.
+- Via hole: the `.ses` gives only the via pad (20.48 mil); proposals use the hole of the board's via style (9.84 mil).
+- No Accept of a Freerouting proposal has been run yet.
