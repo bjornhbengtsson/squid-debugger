@@ -159,14 +159,14 @@ Begin
 End;
 
 Procedure UpdateState;
-Var T, Ln, K, V, Checks, Beat, St : String; I : Integer;
+Var T, Ln, K, V, Checks, Beat, St, Msg : String; I, HasMsg : Integer;
 Begin
   T := LoadText(GRoot + 'route_session\state.hud');
   If T = '' Then Begin
     lblProgress.Caption := 'no state yet - run: python tools/route/copilot.py --watch';
     Exit;
   End;
-  Checks := ''; Beat := '';
+  Checks := ''; Beat := ''; Msg := ''; HasMsg := 0;
   GBuf := T;
   While GBuf <> '' Do Begin
     Ln := PopLine;
@@ -181,7 +181,7 @@ Begin
       Else If K = 'progress_bar' Then lblBar.Caption := V
       Else If K = 'owners_text' Then lblOwners.Caption := 'Owners:  ' + V
       Else If K = 'proposal_text' Then lblProp.Caption := V
-      Else If K = 'message' Then Begin If GMsgHold > 0 Then GMsgHold := GMsgHold - 1 Else lblMsg.Caption := V; End
+      Else If K = 'message' Then Begin Msg := V; HasMsg := 1; End
       Else If K = 'check' Then Begin
         St := Field(V, 1);
         If St = 'OK' Then St := '[ok]   ' Else If St = 'WARN' Then St := '[ ! ]   ' Else If St = 'FAIL' Then St := '[ X ]   ' Else St := '[ -- ]   ';
@@ -190,6 +190,10 @@ Begin
     End;
   End;
   lblChecks.Caption := Checks;
+  { Found in Altium on Nov 29: state.hud carries several message= lines, and the hold was counted down once per LINE, so a
+    HUD-local message (ghost cleared, NOT accepted...) vanished within a second. Now once per tick; the last line is shown. }
+  If GMsgHold > 0 Then GMsgHold := GMsgHold - 1
+  Else If HasMsg = 1 Then lblMsg.Caption := Msg;
   If Beat = GLastBeat Then GStale := GStale + 1 Else GStale := 0;
   GLastBeat := Beat;
   If GStale >= 5 Then lblStatus.Caption := 'tick ' + IntToStr(GTicks) + ' - state not updating for ' + IntToStr(GStale) + ' s (is copilot.py --watch running?)'
