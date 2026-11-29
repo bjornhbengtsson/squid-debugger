@@ -299,3 +299,17 @@ deletes are its own tracks on **Mechanical 15**, without a net, and only when a 
   A mechanical layer with nothing on it would be cleaner.
 - The long draw message is cut off at the right edge of the HUD ("- clear it befor…").
 - Not tested: a Bottom-layer (dashed) ghost, a via octagon, and a blocked proposal shown in the HUD.
+
+### 13a. Decision: the ghost gets its own layer, found by name (Nov 29; NOT yet run in Altium)
+Mechanical 15 turned out to be this board's "Top Courtyard". Bjorn chose a dedicated layer instead. This replaces
+"Mechanical 15" everywhere in section 13.
+- **Setup, once, by hand:** in View Configuration add an unused mechanical layer, name it `ROUTE_PROPOSAL`, enable
+  it and give it a bright colour. Do not pair it with another layer.
+- **HUD:** `FindGhostLayer` looks through mechanical layers 1 to 32 for the one named `ROUTE_PROPOSAL` (upper/lower
+  case ignored) and draws only there. Without such a layer, or when it is not enabled, nothing is drawn and the
+  message says which of the two it is. The HUD never creates, renames or enables a layer.
+- The draw message is shorter (`P-001: 2 ghost lines on ROUTE_PROPOSAL, mechanical N`): the old one was cut off.
+- **To confirm in Altium:** the lookup by name, a draw and a clear on the new layer, the two refusal messages, and
+  that the courtyard layer is no longer touched. Still untested from section 13: a Bottom (dashed) ghost, a via
+  octagon, a blocked proposal in the HUD.
+

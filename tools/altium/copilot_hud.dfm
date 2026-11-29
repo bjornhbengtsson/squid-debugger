@@ -296,7 +296,7 @@ object CopilotHudForm: TCopilotHudForm
     Width = 300
     Height = 13
     AutoSize = False
-    Caption = 'Proposal (ghost on Mechanical 15)'
+    Caption = 'Proposal (ghost on ROUTE_PROPOSAL)'
     Font.Charset = DEFAULT_CHARSET
     Font.Color = clWindowText
     Font.Height = -11
