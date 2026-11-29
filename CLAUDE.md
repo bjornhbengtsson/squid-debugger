@@ -253,6 +253,9 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   that is alone or uncoupled > max_uncoupled_mm; ses.py take brings the pair partner into one proposal. HITL 19 has the
   status table: build steps 5 (release/Assist/Auto, batch accept) and 6 (Ask) NOT built; no Freerouting route accepted yet;
   GND vias for SMD pads have no tool. 81 tests.
+- GND VIAS (Nov 29, changelog #50, HITL 20): python tools/route/gndvias.py [--only U6,C9] [--dry] plans one via within
+  0.5 mm of every SMD GND pad (+ in-pad grid for thermal pads) from the last dump and writes proposals in batches of 25.
+  This board: 119 pads -> 141 vias, 5 proposals, all pending; NOT accepted yet. Not checked: far-side bodies, artwork. 86 tests.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
