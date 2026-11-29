@@ -587,8 +587,9 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Fixed during that run:** short HUD messages were overwritten within a second (now held 4 s); a long part
   description was cut off by the buttons (Notes now shows it in full); a restarted orchestrator logged old commands
   a second time (now skipped, with a test).
-- **Not done / not confirmed:** whether the browser lands on the `#page=N` layout page (Bjorn checks by eye);
-  buttons only log commands; nothing is routed.
+- **Checked by Bjorn in the browser:** the Layout button for U3 lands on page 33 of the TPS2121 datasheet, and
+  "Würth" / "µH" read correctly.
+- **Not done:** buttons only log commands; nothing is routed.
 - **Alternatives:** a browser page beside Altium (cannot see the selection); an Altium extension in C# (needs the SDK
   and a build chain; overkill for a student project); parsing JSON inside DelphiScript (fragile; flat view files are
   simpler and the JSON stays the source of truth).

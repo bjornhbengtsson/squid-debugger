@@ -125,7 +125,7 @@ Run by a Claude Code session on the PC, which reported the version as 26.11.1. S
 | Selection, 2D: `Board.SelectecObject[i]` with `ObjectId = eComponentObject` | Works (HUD run, Nov 29): top-side U6 and bottom-side R71 both show up |
 | Selection, 3D view | A click selects the **component body**, not the component: map `eComponentBodyObject` → `O.Component.Name.Text` |
 | Open URL: `CreateOleObject(...)`, `ShellExecute` | **Fail: "Undeclared identifier"** in this Altium |
-| Open URL: `RunApplication('explorer.exe "<url>"')` | Works: the default browser comes to the front. Whether `#page=N` survives is **not confirmed** (the session cannot see the browser; Bjorn checks) |
+| Open URL: `RunApplication('explorer.exe "<url>"')` | Works: the default browser comes to the front. `#page=N` survives: the Layout button lands on page 33 (checked by Bjorn in the browser, Nov 29) |
 | Clipboard: `TEdit.SelectAll` + `TEdit.CopyToClipboard` | Works |
 
 HUD run in Altium 26.11.1 (Nov 29, `RunCopilotHud`, orchestrator running):
@@ -140,7 +140,7 @@ HUD run in Altium 26.11.1 (Nov 29, `RunCopilotHud`, orchestrator running):
 | L1 → "Würth" and "µH" (UTF-8 file with byte-order mark, read by `TStringList.LoadFromFile`) | Pass. "µH" was outside the visible part of the row; it now shows in Notes |
 | Selection in the 2D view | Pass |
 | 6 selected → first 4 rows and "+ 2 more selected" | Pass |
-| Datasheet / Layout buttons bring the browser forward | Pass. Landing on page 33: **not confirmed** (Bjorn checks) |
+| Datasheet / Layout buttons bring the browser forward | Pass. The Layout button for U3 lands on page 33 (checked by Bjorn in the browser) |
 | Notes; Copy URL → clipboard | Pass |
 | Pause, mode pill, Ask with `"` → `commands.jsonl`, "logged:" in the terminal, `log.jsonl` | Pass (the quote arrives escaped and parses) |
 | Orchestrator stopped → "state not updating for N s" after 5 s | Pass |
@@ -165,7 +165,7 @@ Rules that follow from it:
 3. The HUD writes `commands.jsonl` by load / add / save (`TStringList`), in the Windows code page. The orchestrator
    reads UTF-8 first and falls back to cp1252, and counts lines to find new commands.
 4. `RunApplication` + `explorer.exe` is the URL opener; the HUD always puts the URL in a box with a Copy button as
-   the fallback. If `#page=N` turns out to be dropped, try `rundll32 url.dll,FileProtocolHandler <url>` in the spike.
+   the fallback. `#page=N` is kept (confirmed Nov 29), so no other opener is needed.
 
 ## 11. Read-only HUD (build steps 1 and 7): what exists
 - `tools/route/copilot.py` (`--watch` for a 1 s heartbeat): reads `pcb_dump.txt`, `routing_constraints.yaml`,
