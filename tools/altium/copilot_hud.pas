@@ -16,9 +16,14 @@ Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-D
       PillOff = 15790320;   { light grey }
       FullHeight = 546;     { ClientHeight in the .dfm }
       SmallHeight = 78;     { pills + progress text + bar }
+      BrX0 = 11558.4886;    { board origin in mils: the same frame as DumpV1 / pcb_dump.txt and the zone rectangles }
+      BrY0 = 3895.504;
+      DumpEvery = 10;       { auto dump period in timer ticks (seconds) }
+      FullEvery = 30;       { every 30th dump re-reads components and pads even on the timer (placement may have changed) }
 
-Var GRoot, GLastSel, GLastBeat, GBuf : String;
-    GTicks, GStale, GSelMode, GColorOk, GMsgHold, GCollapsed : Integer;   { GMsgHold: ticks a HUD-local message stays before the state message returns }
+Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo : String;   { GDumpInfo: last dump, shown in the status line }
+    GTicks, GStale, GSelMode, GColorOk, GMsgHold, GCollapsed : Integer;
+    GDumpSeq, GAutoDump, GFirst, GNT, GNA, GNV, GNR, GNC : Integer;   { bridge dump: sequence, auto on/off, JSON comma state, counters }   { GMsgHold: ticks a HUD-local message stays before the state message returns }
     GDs1, GDs2, GDs3, GDs4 : String;          { datasheet URL per row }
     GLay1, GLay2, GLay3, GLay4 : String;      { layout URL per row }
     GNote1, GNote2, GNote3, GNote4 : String;  { notes per row }
@@ -179,7 +184,7 @@ Begin
   If Beat = GLastBeat Then GStale := GStale + 1 Else GStale := 0;
   GLastBeat := Beat;
   If GStale >= 5 Then lblStatus.Caption := 'tick ' + IntToStr(GTicks) + ' - state not updating for ' + IntToStr(GStale) + ' s (is copilot.py --watch running?)'
-  Else lblStatus.Caption := 'tick ' + IntToStr(GTicks) + ' - orchestrator heartbeat ' + Beat + ' - ' + TimeToStr(Now);
+  Else lblStatus.Caption := 'tick ' + IntToStr(GTicks) + ' - heartbeat ' + Beat + ' - ' + TimeToStr(Now) + GDumpInfo;
 End;
 
 { ---------------------------------------------------------------- parts in play }
@@ -278,10 +283,229 @@ Begin
   If GSelMode = 1 Then Result := HudSelIter(Board);
 End;
 
+{ ---------------------------------------------------------------- bridge dump (READ-ONLY; ROUTING_HITL.md build step 2)
+  Writes route_session\board_dump.json: components, pads, copper (tracks, arcs, vias, fills/regions/polygons by box)
+  and Altium's ratsnest lines (= unrouted connections). tools/route/bridge.py documents the format and reads it.
+  It creates, moves and deletes nothing on the board.
+  Already run in this Altium by place_v1.pas: eTrackObject eArcObject eViaObject eFillObject eRegionObject ePolyObject
+  eTopLayer eBottomLayer eMidLayer1 eMidLayer2, InComponent, Width, x1, Size, HoleSize, BoundingRectangle,
+  CoordToMils, Layer2String, Round, FloatToStr, ShowMessage.
+  NEW here (test once before trusting): eConnectionObject, the arc properties, the track end x2/y1/y2.
+  The connections part runs LAST and bridge_log.txt gets a line before and after it, so a freeze there is visible. }
+Function BM(V : Integer; Ref : Double) : String;   { coordinate -> mils, 2 decimals, relative to Ref }
+Begin
+  Result := FloatToStr(Round((CoordToMils(V) - Ref) * 100) / 100);
+End;
+
+Function BNet(O : IPCB_Primitive) : String;
+Begin
+  Result := '';
+  If O.Net <> Nil Then Result := JsonEsc(O.Net.Name);
+End;
+
+Function BInC(O : IPCB_Primitive) : String;   { 1 = belongs to a footprint }
+Begin
+  If O.InComponent Then Result := '1' Else Result := '0';
+End;
+
+Function BLead : String;   { comma before every array item except the first }
+Begin
+  If GFirst = 1 Then Begin Result := ''; GFirst := 0; End Else Result := ',';
+End;
+
+Function BBox(Rc : TCoordRect) : String;
+Begin
+  Result := '"x1":' + BM(Rc.Left, BrX0) + ',"y1":' + BM(Rc.Bottom, BrY0) + ',"x2":' + BM(Rc.Right, BrX0) + ',"y2":' + BM(Rc.Top, BrY0);
+End;
+
+Function BIter(Board : IPCB_Board; Kind : Integer; Copper : Boolean) : IPCB_BoardIterator;
+Var It : IPCB_BoardIterator;
+Begin
+  It := Board.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(Kind));
+  If Copper Then It.AddFilter_LayerSet(MkSet(eTopLayer, eBottomLayer, eMidLayer1, eMidLayer2))
+  Else It.AddFilter_LayerSet(AllLayers);
+  It.AddFilter_Method(eProcessAll);
+  Result := It;
+End;
+
+Procedure BLog(Msg : String);
+Var L : TStringList; F : String;
+Begin
+  F := GRoot + 'route_session\bridge_log.txt';
+  L := TStringList.Create;
+  Try
+    If FileExists(F) Then L.LoadFromFile(F);
+    L.Add(DateTimeToStr(Now) + '  ' + Msg);
+    L.SaveToFile(F);
+  Except
+  End;
+  L.Free;
+End;
+
+Procedure BComponents(Board : IPCB_Board; S, P : TStringList);   { S gets the components, P the pads }
+Var It : IPCB_BoardIterator; C : IPCB_Component; G : IPCB_GroupIterator; Pd : IPCB_Pad; N, D, Lead : String; FirstPad : Integer;
+Begin
+  FirstPad := 1;
+  It := BIter(Board, eComponentObject, False);
+  C := It.FirstPCBObject;
+  While C <> Nil Do Begin
+    D := JsonEsc(C.Name.Text);
+    S.Add(BLead + '{"d":"' + D + '","l":"' + Layer2String(C.Layer) + '","fp":"' + JsonEsc(C.Pattern) + '","cm":"' + JsonEsc(C.Comment.Text) + '"}');
+    G := C.GroupIterator_Create;
+    G.AddFilter_ObjectSet(MkSet(ePadObject));
+    Pd := G.FirstPCBObject;
+    While Pd <> Nil Do Begin
+      N := ''; If Pd.Net <> Nil Then N := JsonEsc(Pd.Net.Name);
+      If FirstPad = 1 Then Begin Lead := ''; FirstPad := 0; End Else Lead := ',';
+      P.Add(Lead + '{"d":"' + D + '","p":"' + JsonEsc(Pd.Name) + '","l":"' + Layer2String(Pd.Layer) + '",' + BBox(Pd.BoundingRectangle) + ',"n":"' + N + '"}');
+      Pd := G.NextPCBObject;
+    End;
+    C.GroupIterator_Destroy(G);
+    C := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+End;
+
+Procedure BTracks(Board : IPCB_Board; S : TStringList);
+Var It : IPCB_BoardIterator; O : IPCB_Track;
+Begin
+  It := BIter(Board, eTrackObject, True);
+  O := It.FirstPCBObject;
+  While O <> Nil Do Begin
+    S.Add(BLead + '{"n":"' + BNet(O) + '","l":"' + Layer2String(O.Layer) + '","x1":' + BM(O.x1, BrX0) + ',"y1":' + BM(O.y1, BrY0)
+      + ',"x2":' + BM(O.x2, BrX0) + ',"y2":' + BM(O.y2, BrY0) + ',"w":' + BM(O.Width, 0) + ',"c":' + BInC(O) + '}');
+    If Not O.InComponent Then GNT := GNT + 1;
+    O := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+End;
+
+Procedure BArcs(Board : IPCB_Board; S : TStringList);
+Var It : IPCB_BoardIterator; O : IPCB_Arc;
+Begin
+  It := BIter(Board, eArcObject, True);
+  O := It.FirstPCBObject;
+  While O <> Nil Do Begin
+    S.Add(BLead + '{"n":"' + BNet(O) + '","l":"' + Layer2String(O.Layer) + '","xc":' + BM(O.XCenter, BrX0) + ',"yc":' + BM(O.YCenter, BrY0)
+      + ',"r":' + BM(O.Radius, 0) + ',"a1":' + FloatToStr(Round(O.StartAngle * 100) / 100) + ',"a2":' + FloatToStr(Round(O.EndAngle * 100) / 100)
+      + ',"w":' + BM(O.LineWidth, 0) + ',"c":' + BInC(O) + '}');
+    If Not O.InComponent Then GNA := GNA + 1;
+    O := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+End;
+
+Procedure BVias(Board : IPCB_Board; S : TStringList);
+Var It : IPCB_BoardIterator; O : IPCB_Via;
+Begin
+  It := BIter(Board, eViaObject, False);
+  O := It.FirstPCBObject;
+  While O <> Nil Do Begin
+    S.Add(BLead + '{"n":"' + BNet(O) + '","x":' + BM(O.x, BrX0) + ',"y":' + BM(O.y, BrY0) + ',"d":' + BM(O.Size, 0) + ',"h":' + BM(O.HoleSize, 0) + ',"c":' + BInC(O) + '}');
+    If Not O.InComponent Then GNV := GNV + 1;
+    O := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+End;
+
+Procedure BAreas(Board : IPCB_Board; S : TStringList; Kind : Integer; KindName : String);   { copper fills, regions, polygon pours: box only }
+Var It : IPCB_BoardIterator; O : IPCB_Primitive;
+Begin
+  It := BIter(Board, Kind, True);
+  O := It.FirstPCBObject;
+  While O <> Nil Do Begin
+    S.Add(BLead + '{"k":"' + KindName + '","n":"' + BNet(O) + '","l":"' + Layer2String(O.Layer) + '",' + BBox(O.BoundingRectangle) + ',"c":' + BInC(O) + '}');
+    If Not O.InComponent Then GNR := GNR + 1;
+    O := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+End;
+
+Procedure BConnections(Board : IPCB_Board; S : TStringList);   { ratsnest lines: one per connection still unrouted }
+Var It : IPCB_BoardIterator; O : IPCB_Primitive;
+Begin
+  It := BIter(Board, eConnectionObject, False);
+  O := It.FirstPCBObject;
+  While O <> Nil Do Begin
+    S.Add(BLead + '{"n":"' + BNet(O) + '"}');
+    GNC := GNC + 1;
+    O := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+End;
+
+{ WithPads = False leaves components and pads out (two empty lists): they change only when placement changes, and
+  tools/route/copilot.py then uses the pads of the last full dump (route_session\pads_cache.json). }
+Function BridgeDump(Board : IPCB_Board; WithPads : Boolean) : String;   { returns a one-line summary; '' when the file could not be written }
+Var S, P : TStringList; Err, Kind : String; T0 : Double; Ms, MsPads : Integer;
+Begin
+  Result := '';
+  T0 := Now;
+  GDumpSeq := GDumpSeq + 1;
+  GNT := 0; GNA := 0; GNV := 0; GNR := 0; GNC := 0; Err := '';
+  S := TStringList.Create;
+  P := TStringList.Create;
+  S.Add('{"schema":1,"seq":' + IntToStr(GDumpSeq) + ',"time":"' + DateTimeToStr(Now) + '","board":"' + JsonEsc(Board.FileName) + '",');
+  S.Add('"components":['); GFirst := 1;
+  If WithPads Then Begin
+    Try BComponents(Board, S, P); Except Err := Err + 'components '; End;
+  End;
+  S.Add('],');
+  S.Add('"pads":[');
+  S.Add(P.Text);
+  S.Add('],');
+  P.Free;
+  MsPads := Round((Now - T0) * 86400000);
+  S.Add('"tracks":['); GFirst := 1;
+  Try BTracks(Board, S); Except Err := Err + 'tracks '; End;
+  S.Add('],');
+  S.Add('"arcs":['); GFirst := 1;
+  Try BArcs(Board, S); Except Err := Err + 'arcs '; End;
+  S.Add('],');
+  S.Add('"vias":['); GFirst := 1;
+  Try BVias(Board, S); Except Err := Err + 'vias '; End;
+  S.Add('],');
+  S.Add('"areas":['); GFirst := 1;
+  Try BAreas(Board, S, eFillObject, 'fill'); Except Err := Err + 'fills '; End;
+  Try BAreas(Board, S, eRegionObject, 'region'); Except Err := Err + 'regions '; End;
+  Try BAreas(Board, S, ePolyObject, 'poly'); Except Err := Err + 'polygons '; End;
+  S.Add('],');
+  If GDumpSeq = 1 Then BLog('dump 1: copper read (' + IntToStr(GNT) + ' tracks, ' + IntToStr(GNV) + ' vias), reading connections (eConnectionObject) next');
+  S.Add('"connections":['); GFirst := 1;
+  Try BConnections(Board, S); Except Err := Err + 'connections '; End;
+  S.Add('],');
+  If GDumpSeq = 1 Then BLog('dump 1: connections read (' + IntToStr(GNC) + '), errors: [' + Err + ']');
+  Ms := Round((Now - T0) * 86400000);
+  If WithPads Then Kind := 'full' Else Kind := 'copper';
+  S.Add('"errors":"' + Err + '","kind":"' + Kind + '","ms_pads":' + IntToStr(MsPads) + ',"ms":' + IntToStr(Ms) + '}');
+  Try
+    S.SaveToFile(GRoot + 'route_session\board_dump.json');
+    GDumpInfo := ' - dump ' + IntToStr(GDumpSeq) + ' ' + TimeToStr(Now) + ' (' + IntToStr(Ms) + ' ms)';
+    Result := Kind + ' dump ' + IntToStr(GDumpSeq) + ': ' + IntToStr(GNT) + ' tracks, ' + IntToStr(GNA) + ' arcs, ' + IntToStr(GNV) + ' vias, '
+      + IntToStr(GNR) + ' areas, ' + IntToStr(GNC) + ' unrouted, ' + IntToStr(Ms) + ' ms';
+    If Err <> '' Then Result := Result + ' - SKIPPED: ' + Err;
+  Except
+    Result := '';
+  End;
+  S.Free;
+End;
+
+Procedure DoDump(Loud : Boolean);   { Loud = the button: always report; quiet = the timer: report only problems }
+Var Board : IPCB_Board; R : String;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin If Loud Then LocalMsg('no PCB document active: nothing dumped'); Exit; End;
+  R := BridgeDump(Board, Loud Or (GDumpSeq = 0) Or ((GDumpSeq + 1) Mod FullEvery = 0));   { button, first dump and every FullEvery-th: with pads }
+  If R = '' Then LocalMsg('could not write board_dump.json (start tools/route/copilot.py once to create route_session)')
+  Else If Loud Or (Pos('SKIPPED', R) > 0) Then LocalMsg(R);
+End;
+
 Procedure HudTick;
 Var Board : IPCB_Board; S : String;
 Begin
   GTicks := GTicks + 1;
+  If (GAutoDump = 1) And (GTicks Mod DumpEvery = 0) Then DoDump(False);
   UpdateState;
   Board := PCBServer.GetCurrentPCBBoard;
   If Board = Nil Then Begin lblPartsHdr.Caption := 'Parts in play (no PCB document active)'; Exit; End;
@@ -353,6 +577,21 @@ Begin
   End;
 End;
 
+Procedure TCopilotHudForm.btnDumpClick(Sender : TObject);
+Begin
+  Try
+    DoDump(True);
+  Except
+    LocalMsg('bridge dump failed');
+  End;
+End;
+
+Procedure TCopilotHudForm.btnAutoClick(Sender : TObject);   { the timer dumps every DumpEvery seconds so hand edits are seen }
+Begin
+  If GAutoDump = 1 Then Begin GAutoDump := 0; btnAuto.Caption := 'Auto: off'; End
+  Else Begin GAutoDump := 1; btnAuto.Caption := 'Auto: on'; End;
+End;
+
 Procedure TCopilotHudForm.btnAskClick(Sender : TObject);
 Begin
   If Trim(edAsk.Text) = '' Then Exit;
@@ -362,7 +601,7 @@ End;
 
 Procedure RunCopilotHud;
 Begin
-  GTicks := 0; GStale := 0; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GLastSel := '-'; GLastBeat := '-';
+  GTicks := 0; GStale := 0; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GLastSel := '-'; GLastBeat := '-';
   GRoot := HudRepoRoot(PCBServer.GetCurrentPCBBoard);
   lblStatus.Caption := 'repo: ' + GRoot;
   UpdateParts('');
@@ -372,4 +611,16 @@ Begin
   End;
   Timer1.Enabled := True;
   CopilotHudForm.Show;   { modeless: the procedure returns and Altium stays usable }
+End;
+
+Procedure RunBridgeDump;   { one dump without the HUD: File > Run Script > RunBridgeDump }
+Var Board : IPCB_Board; R : String;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin ShowMessage('Open DebugBoard.PcbDoc first'); Exit; End;
+  GRoot := HudRepoRoot(Board);
+  GDumpSeq := 0;
+  R := BridgeDump(Board, True);
+  If R = '' Then ShowMessage('Could not write route_session\board_dump.json. Run tools/route/copilot.py once to create the folder.')
+  Else ShowMessage('Bridge ' + R);
 End;

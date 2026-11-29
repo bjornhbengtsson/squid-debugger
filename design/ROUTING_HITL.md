@@ -179,3 +179,73 @@ Rules that follow from it:
   selected components (Datasheet / Layout / Notes, "No datasheet" when there is none), Copy URL, Ask box.
 - The four `scoring.hard_fail` checks appear in the list; three are "not evaluated" until copper is dumped.
 
+## 12. Bridge dump and hand-edit detection (build step 2; run in Altium 26.11.1 on Nov 29)
+**Altium side** (`copilot_hud.pas`, read-only): `BridgeDump` writes `route_session/board_dump.json` with components,
+pads, copper (tracks, arcs, vias; fills, regions and polygon pours by bounding box) and Altium's ratsnest lines.
+Three ways to run it: the **Dump board** button, **Auto: on** (every 10 s on the HUD timer; off by default until the
+dump time is measured on the real board), or `RunBridgeDump` without the HUD. Format: header of `tools/route/bridge.py`.
+Copper inside a footprint is marked `"c":1` and never counts for ownership.
+
+**Python side** (`tools/route/bridge.py`, used by `copilot.py`):
+- **Progress:** unrouted = number of ratsnest lines Altium reports; routed = 369 − unrouted.
+- **Hand edits (rule 3 of section 1):** the free copper of every net is compared with `copper_snapshot.json` from the
+  previous dump. A net whose copper changed becomes `LOCKED` in `owners.json` and the event goes to `log.jsonl`.
+  No proposal can be accepted yet, so every change is a hand edit. On the first dump of a session, nets that
+  already have copper are locked too. A net stays locked when its copper is deleted again; releasing is step 5.
+  Positions are compared at 0.1 mil, and the pieces of a polygon pour are ignored (the polygon itself counts).
+- **Checks that now run:** power track width (`POWER_*` and `SWITCHER` classes: fail below `width_min_at_pins`, or
+  below `width` when the class has no pin minimum; necked-down tracks are counted), copper in zones (a class with
+  `avoid_zones`; only CLOCK and GND in `crystal_zone`), tracks on the plane layers. `drc_violations` still needs
+  Altium's own DRC.
+- **Not evaluated yet:** "other signals cross the switcher zone only on Bottom, at right angles"; whether a
+  necked-down power track really is at a pin.
+
+**Run in Altium 26.11.1 (Nov 29, orchestrator running, board not saved):**
+
+| Item | Result |
+|---|---|
+| Dump board: counts and ms in the message, `board_dump.json` valid JSON, `errors` empty | Pass: "0 tracks, 0 arcs, 0 vias, 0 areas, 369 unrouted, 1495 ms"; 69 kB; 162 components, 496 pads |
+| Unrouted in the dump = 369 = Altium's count; HUD shows 0 / 369 | Pass |
+| Power-width and zone checks show [ok] instead of "not evaluated" | Pass ("0 in 0 power tracks", "0 in 2 zones") |
+| Dump time | 1495, 1335, 1345, 1404, 1400 ms. With Auto on, three dumps ran in 30 s and a click in between registered. Each dump blocks Altium for about 1.4 s; whether that is smooth enough while routing is for Bjorn to judge by hand |
+| Hand edit: Bjorn drew one 10 mil track on `NetD2_A` (D2 to R6, Top Layer) | Pass: HUD "1 / 369", "locked 1, unassigned 97"; `owners.json` `NetD2_A` = LOCKED, reason "hand edit"; `log.jsonl` `hand_edit_lock` (was UNASSIGNED, added 1) |
+| After Bjorn's undo | Pass: back to 0 / 369, `NetD2_A` still LOCKED; a second log entry (removed 1), `since` unchanged |
+| `RunBridgeDump` without the HUD | Pass: summary box with the same counts, 1345 ms |
+
+Calls now proven here: `eConnectionObject` as an iterator filter, a `MkSet` of four layers as the layer filter,
+`Layer2String`, track ends `x1` / `y1` / `x2` / `y2` and `Width`. **Still unproven: the arc properties** (`XCenter`,
+`YCenter`, `Radius`, `StartAngle`, `EndAngle`, `LineWidth`): the board has had no free arc yet, so the first routed
+corner with an arc is the test. Fills, regions and polygon pours outside footprints have not been seen either.
+
+Observations:
+- The 16 vias in the dump all belong to footprints (`"c":1`); the message counts free vias only, hence "0 vias".
+- Automatic dumps do not update the HUD message line: it kept showing "dump 1 … 1495 ms" while the file was at dump 4.
+- The dump number restarts at 1 whenever the HUD is restarted. The Python side does not rely on it.
+- The connections part of the dump runs last, and `route_session/bridge_log.txt` gets a line before and after it on
+  the first dump, so a freeze there would show (rule 1 in section 10).
+
+### 12a. Faster timer dumps and a visible last dump (Nov 29; run in Altium 26.11.1 the same day)
+- A full dump took about 1.4 s. Components and pads only change when placement changes, so the timer now writes a
+  **copper-only** dump (`"kind":"copper"`, empty `components` and `pads`). The Dump board button, the first dump of
+  a HUD run and every 30th dump are **full**. `copilot.py` saves the pads of each full dump in
+  `route_session/pads_cache.json` and uses them for the copper-only dumps.
+- Each dump records `ms_pads` (time spent on components and pads) next to `ms`, so the next run shows whether the
+  pads really were the slow part. Measured (below): they were, about 1.0 s of the 1.4 s.
+- The status line ends with the last dump: `- dump 4 9:35:10 AM (1400 ms)`. This replaces the earlier note that
+  automatic dumps were silent.
+- Limit: a part moved while Auto is on is seen at the next full dump (press Dump board, or wait at most 30 dumps).
+
+Run in Altium 26.11.1 (Nov 29, board in the 2D view, no copper on it, board not saved):
+
+| Item | Result |
+|---|---|
+| Dump board (full) | `kind` "full", `ms` 1412, `ms_pads` 1005; 162 components, 496 pads, 369 connections, `errors` empty |
+| Auto on for 40 s | Five dumps (2 to 6), 10 s apart, all `kind` "copper" with empty `components` and `pads`: `ms` 389, 406, 386, 389, 389; `ms_pads` 2 to 3 |
+| HUD during copper-only dumps | Stays at "0 / 369 connections routed"; `pads_cache.json` exists (63 kB) |
+| Status line | Pass: "… - dump 3 9:46:15 AM (406 ms)", then dump 4, 5, 6 as Auto ran |
+| Dump 30 is full again | **Not tested** (would take five minutes of Auto) |
+
+So a timer dump blocks Altium for about 0.4 s instead of 1.4 s. What remains is the copper and ratsnest read plus
+writing the file; with tracks on the board this part will grow. Whether 0.4 s every 10 s is smooth enough while
+routing is still for Bjorn to judge by hand.
+

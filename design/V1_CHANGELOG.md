@@ -602,6 +602,39 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** drop "stay on top" (then it hides behind Altium while routing); make it semi-transparent
   (harder to read); a hot-key (scripts cannot register one).
 
+## 39. Router copilot: bridge dump and hand-edit detection (Nov 29; run in Altium the same day)
+- **What:** the HUD can now read the copper off the board (Dump board button, or automatically every 10 s) and
+  hand it to the Python side. From that the copilot knows how many connections are really routed, and it marks every
+  net whose copper was drawn or changed by hand as **locked**: owned by the engineer, never to be touched by the
+  router. Still read-only: nothing on the board is created, moved or deleted.
+- **Checks that became real:** power tracks narrower than their class allows, copper inside the buck-converter and
+  crystal keep-out zones, tracks on the two ground-plane layers.
+- **Why now:** the authority model ("touched = owned") is the safety rule of the whole router; it has to work before
+  anything is allowed to propose copper.
+- **Tested without Altium:** 38 unit tests, including a simulated board built from the real pad dump (369
+  connections, one hand-drawn CAN_H track → CAN_H locked, 1 / 369 routed).
+- **Run in Altium 26.11.1 (Nov 29):** all test items pass. The dump reports 369 unrouted connections, the same as
+  Altium, in about 1.4 s. Bjorn drew one short track by hand on `NetD2_A`: the window showed 1 / 369 routed and the
+  net became locked; after he undid the track the count went back to 0 / 369 and the net stayed locked, as intended.
+  The board was not saved. Full table: `ROUTING_HITL.md` section 12.
+- **Still open:** arcs have not been read yet (no arc on the board); a dump blocks Altium for about 1.4 s, so
+  automatic dumping every 10 s stays off by default until Bjorn has tried how it feels while routing.
+- **Alternatives:** compute connectivity in Python from the geometry (re-implements what Altium already knows);
+  a separate script file for the bridge (calls between script files are unproven here, so it lives in the HUD file).
+
+## 40. Router copilot: quicker automatic dumps, last dump shown (Nov 29; run in Altium the same day)
+- **What:** the automatic 10-second dump now reads only the copper and the ratsnest, not all 162 parts and their
+  pads again; the pads come from the last full dump (button, first dump, every 30th). The HUD's bottom line shows
+  the number, time and duration of the last dump.
+- **Why:** a dump froze Altium for about 1.4 s, and automatic dumps gave no sign that they had happened.
+- **Measured in Altium 26.11.1 (Nov 29):** a full dump took 1412 ms, of which 1005 ms was reading parts and pads.
+  Five automatic copper-only dumps took 386 to 406 ms each, so the freeze is about 0.4 s instead of 1.4 s. The
+  window kept showing 0 / 369 during them, and the bottom line counted dump 3, 4, 5, 6 with time and duration.
+- **Not tested:** that the 30th dump is a full one again (five minutes of waiting); how 0.4 s every 10 s feels
+  while routing; dump time once there is real copper on the board.
+- **Alternatives:** dump less often (slower to notice a hand edit); detect changes before dumping (needs calls that
+  have not been proven in this Altium).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.
