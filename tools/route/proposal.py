@@ -7,7 +7,8 @@ A proposal is candidate copper that is NOT on the board yet: route_session/propo
      "vias":   [{"n": "CAN_INT", "x": .., "y": .., "d": 23.62, "h": 11.81}]}
 
 Same keys and units as board_dump.json (mils, pcb_dump.txt frame), so accepted copper can later be matched
-against a dump. The HUD draws the current proposal as "ghost" tracks on Mechanical 15: no net, no copper.
+against a dump. The HUD draws the current proposal as "ghost" tracks on the mechanical layer
+named ROUTE_PROPOSAL: no net, no copper.
 DelphiScript cannot parse JSON or decimals safely, so the orchestrator writes route_session/preview.hud with
 ready-to-draw segments in Altium's internal units (integers, 10000 per mil, absolute coordinates):
 

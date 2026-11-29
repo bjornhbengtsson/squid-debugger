@@ -1,6 +1,6 @@
 { Router copilot HUD (design/ROUTING_HITL.md, build steps 1, 2, 3 and 7).
   It never touches copper, parts or text. The ONLY board objects it creates or deletes are its own "ghost" tracks
-  on Mechanical 15 (no net), and only when Show ghost / Clear ghost is pressed: see the ghost preview section.
+  on the mechanical layer named ROUTE_PROPOSAL (no net), and only when Show ghost / Clear ghost is pressed: see the ghost preview section.
   Everything else is read-only. It reads the selection, reads route_session\state.hud and
   parts.hud (written by tools/route/copilot.py) and appends commands to route_session\commands.jsonl.
   Start the orchestrator first:  python tools/route/copilot.py --watch
@@ -20,12 +20,13 @@ Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-D
       SmallHeight = 78;     { pills + progress text + bar }
       BrX0 = 11558.4886;    { board origin in mils: the same frame as DumpV1 / pcb_dump.txt and the zone rectangles }
       BrY0 = 3895.504;
+      GhostLayerName = 'ROUTE_PROPOSAL';   { name of the mechanical layer the ghost is drawn on (compared in upper case) }
       DumpEvery = 10;       { auto dump period in timer ticks (seconds) }
       FullEvery = 30;       { every 30th dump re-reads components and pads even on the timer (placement may have changed) }
 
 Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo : String;   { GDumpInfo: last dump, shown in the status line }
     GTicks, GStale, GSelMode, GColorOk, GMsgHold, GCollapsed : Integer;
-    GGhostLayer : Integer;   { layer number of Mechanical 15, found at run time; 0 = not found }
+    GGhostLayer : Integer;   { layer number of the ROUTE_PROPOSAL mechanical layer, found at run time; 0 = not found }
     GGhostName : String;     { that layer's name on this board (it may have been renamed), or why it cannot be used }
     GDumpSeq, GAutoDump, GFirst, GNT, GNA, GNV, GNR, GNC : Integer;   { bridge dump: sequence, auto on/off, JSON comma state, counters }   { GMsgHold: ticks a HUD-local message stays before the state message returns }
     GDs1, GDs2, GDs3, GDs4 : String;          { datasheet URL per row }
@@ -508,13 +509,13 @@ End;
 
 { ---------------------------------------------------------------- ghost preview (ROUTING_HITL.md build step 3)
   THE ONLY PART OF THIS FILE THAT WRITES TO THE BOARD. Show ghost draws the current proposal (route_session\preview.hud,
-  written by tools/route/copilot.py) as plain tracks on Mechanical 15: no net, no copper, no electrical effect.
+  written by tools/route/copilot.py) as plain tracks on the ROUTE_PROPOSAL mechanical layer: no net, no copper, no electrical effect.
   Every track it adds is listed in route_session\preview_drawn.txt, and Clear ghost removes exactly the listed tracks
-  and nothing else, so other drawings on Mechanical 15 are safe. Each draw / clear is one undo step (Ctrl+Z).
+  and nothing else, so anything else on that layer is safe. Each draw / clear is one undo step (Ctrl+Z).
   The board tab shows as modified afterwards: clear the ghost before saving the board.
   Already run in this Altium by place_v1.pas: PCBObjectFactory(eTrackObject, eNoDimension, eCreate_Default), AddPCBObject,
   RemovePCBObject via TInterfaceList, PreProcess / PostProcess, ViewManager_FullUpdate, MkSet of a layer variable.
-  No eMechanical15 constant (never run here): the layer number is searched with Layer2String.
+  No eMechanical.. constant (never run here): the layer is looked up by name, see FindGhostLayer.
   No StrToInt (never run here): ParseInt below reads digits with Pos. }
 Function ParseInt(S : String) : Integer;   { '-123' -> -123; anything that is not a whole number -> 0 }
 Var I, D, Sign : Integer;
@@ -531,19 +532,35 @@ Begin
   Result := Result * Sign;
 End;
 
-{ Found in Altium on Nov 29: Layer2String(1..120) never returns 'Mechanical 15' on this board (its mechanical layers
-  carry their own names), so the layer is taken by number instead, with the calls place_v1.pas already runs here:
-  LayerUtils.MechanicalLayer, Board.LayerStack_V7.LayerObject_V7[], .MechanicalLayerEnabled, .Name.
-  The HUD never enables a layer: when Mechanical 15 is off, nothing is drawn and the message says so. }
-Function FindGhostLayer : Integer;   { layer number of mechanical layer 15; 0 when it is not enabled on this board }
-Var Board : IPCB_Board; L : Integer; MO : IPCB_LayerObject_V7;
+{ The ghost goes on a mechanical layer of its own, found by NAME: ROUTE_PROPOSAL (Bjorn's choice, Nov 29, after the
+  first test showed that Mechanical 15 is this board's "Top Courtyard"). The user adds and names that layer in
+  View Configuration; the HUD never creates, renames or enables a layer, and it draws on no other layer.
+  Found in Altium on Nov 29: Layer2String(1..120) does not return the mechanical layers of this board, so they are
+  read with the calls place_v1.pas already runs here: LayerUtils.MechanicalLayer, Board.LayerStack_V7.LayerObject_V7[],
+  .MechanicalLayerEnabled, .Name. UpperCase is used by place_v1.pas too. }
+Function FindGhostLayer : Integer;   { layer number of the enabled mechanical layer named ROUTE_PROPOSAL; 0 = none }
+Var Board : IPCB_Board; K, L : Integer; MO : IPCB_LayerObject_V7; Nm : String;
 Begin
-  Result := 0; GGhostName := '';
+  Result := 0; GGhostName := 'no mechanical layer is named ' + GhostLayerName;
   Board := PCBServer.GetCurrentPCBBoard;
   If Board = Nil Then Exit;
-  L := LayerUtils.MechanicalLayer(15);
-  MO := Board.LayerStack_V7.LayerObject_V7[L];
-  If MO = Nil Then Begin GGhostName := 'not in the layer stack'; Exit; End;
+  For K := 1 To 32 Do Begin
+    Nm := '';
+    Try
+      L := LayerUtils.MechanicalLayer(K);
+      MO := Board.LayerStack_V7.LayerObject_V7[L];
+      If MO <> Nil Then Nm := UpperCase(Trim(MO.Name));
+    Except
+      Nm := '';
+    End;
+    If Nm = GhostLayerName Then Begin
+      If MO.MechanicalLayerEnabled Then Begin
+        Result := L; GGhostName := GhostLayerName + ', mechanical ' + IntToStr(K);
+      End Else GGhostName := GhostLayerName + ' is mechanical ' + IntToStr(K) + ' but not enabled';
+      Exit;
+    End;
+  End;
+End;
   GGhostName := MO.Name;
   If Not MO.MechanicalLayerEnabled Then Begin GGhostName := GGhostName + ', not enabled'; Exit; End;
   Result := L;
@@ -586,7 +603,7 @@ Begin
   Result := Lst.Count;
   Lst.Free;
   Empty := TStringList.Create;
-  Empty.Add('# ghost tracks drawn by the router copilot on Mechanical 15 (none at the moment)');
+  Empty.Add('# ghost tracks drawn by the router copilot on ROUTE_PROPOSAL (none at the moment)');
   SaveGhostList(Empty);
   Empty.Free;
 End;
@@ -595,12 +612,12 @@ Function GhostDraw(Board : IPCB_Board) : String;   { returns the message for the
 Var T, Ln, V, Id : String; Reg : TStringList; Tr : IPCB_Track; N, Old : Integer;
 Begin
   If GGhostLayer = 0 Then GGhostLayer := FindGhostLayer;
-  If GGhostLayer = 0 Then Begin Result := 'Mechanical 15 cannot be used (' + GGhostName + '): nothing drawn. Enable it in View Configuration.'; Exit; End;
+  If GGhostLayer = 0 Then Begin Result := 'nothing drawn: ' + GGhostName + ' (View Configuration)'; Exit; End;
   T := LoadText(GRoot + 'route_session\preview.hud');
   If Pos('seg=', T) = 0 Then Begin Result := 'no proposal to draw (is copilot.py running, and is there a proposal?)'; Exit; End;
   Old := GhostClear(Board);
   Reg := TStringList.Create;
-  Reg.Add('# ghost tracks drawn by the router copilot on Mechanical 15; Clear ghost removes exactly these');
+  Reg.Add('# ghost tracks drawn by the router copilot on ROUTE_PROPOSAL; Clear ghost removes exactly these');
   N := 0; Id := '';
   PCBServer.PreProcess;
   GBuf := T;
@@ -624,9 +641,8 @@ Begin
   Board.ViewManager_FullUpdate;
   SaveGhostList(Reg);
   Reg.Free;
-  Result := 'ghost of ' + Id + ': ' + IntToStr(N) + ' lines on Mechanical 15 ("' + GGhostName + '")';
-  If Old > 0 Then Result := Result + ' (replaced ' + IntToStr(Old) + ' old ones)';
-  Result := Result + ' - clear it before saving the board';
+  Result := Id + ': ' + IntToStr(N) + ' ghost lines on ' + GGhostName;   { kept short: the message line is 454 px wide }
+  If Old > 0 Then Result := Result + ', replaced ' + IntToStr(Old);
 End;
 
 Procedure HudTick;
@@ -728,7 +744,7 @@ Begin
   Try
     LocalMsg(GhostDraw(Board));
   Except
-    LocalMsg('drawing the ghost failed - check Mechanical 15 and press Clear ghost');
+    LocalMsg('drawing the ghost failed - check the ROUTE_PROPOSAL layer and press Clear ghost');
   End;
 End;
 
@@ -741,7 +757,7 @@ Begin
     If GGhostLayer = 0 Then GGhostLayer := FindGhostLayer;
     N := GhostClear(Board);
     Board.ViewManager_FullUpdate;
-    LocalMsg('ghost cleared: ' + IntToStr(N) + ' lines removed from Mechanical 15');
+    LocalMsg('ghost cleared: ' + IntToStr(N) + ' lines removed from ROUTE_PROPOSAL');
   Except
     LocalMsg('clearing the ghost failed');
   End;
@@ -789,5 +805,5 @@ Begin
   GGhostLayer := FindGhostLayer;
   N := GhostClear(Board);
   Board.ViewManager_FullUpdate;
-  ShowMessage('Ghost cleared: ' + IntToStr(N) + ' lines removed from Mechanical 15.');
+  ShowMessage('Ghost cleared: ' + IntToStr(N) + ' lines removed from ROUTE_PROPOSAL.');
 End;

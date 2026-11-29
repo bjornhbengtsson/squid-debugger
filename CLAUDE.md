@@ -209,6 +209,9 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   on Mechanical 15 only; preview_drawn.txt lists them and Clear removes exactly those. Never copper. Clear the ghost before
   saving the board. Test proposal: python tools/route/proposal.py demo [NET] (ignores obstacles: never accept it) / clear.
   Proposals touching a LOCKED net or failing width/zone are "blocked". 54 tests.
+- GHOST LAYER DECISION (Nov 29, changelog #42, HITL 13a; NOT yet run in Altium): Bjorn chose a dedicated mechanical layer
+  named ROUTE_PROPOSAL (he adds, names and enables it in View Configuration). FindGhostLayer finds it BY NAME among mechanical
+  1..32 and draws only there; the HUD never creates/enables layers. This supersedes "Mechanical 15" in the bullet above.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
