@@ -39,3 +39,6 @@ tools/altium/probe_pads.txt
 
 # Cached vendor datasheets (copyrighted; never commit)
 reference/_cache/
+
+# Router copilot session folder (state.json, commands.jsonl, logs)
+route_session/
