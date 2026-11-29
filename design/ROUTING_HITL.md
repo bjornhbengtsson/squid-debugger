@@ -467,8 +467,16 @@ net **GND** (double-click on the plane, "Connect to Net"). View Configuration li
 dielectric values were kept (1 oz foil on all four layers, 2.8 mil prepreg, 59 mil core).
 - Effect: Altium's unrouted count went from **369 to 353**; 119 of the remaining connections are GND. The 16 that
   closed are GND pads with a hole (headers, jacks, the Pico). Every SMD GND pad still needs a via to the plane.
-- The HUD now shows "15 / 368", not 16 / 369: the copilot's own total moved by one. **Not explained yet**; check how
-  the total is computed before trusting the percentage.
+- The HUD first showed "15 / 368" instead of 16 / 369. **Cause found and fixed the same day:** the dump took each
+  pad's `BoundingRectangle`, and for a through-hole pad on a plane net Altium adds the plane relief to it (about
+  10 mil per side). Header pins P3-5 and P3-6 then overlapped and were counted as already joined. The dump now builds
+  the pad box from the pad's own copper (`x`, `y`, `TopXSize`, `TopYSize`, `Rotation`). Rerun: total 369, routed 16,
+  unrouted 353.
+- **Side finding: pad boxes were 10 mil too big per side all along.** Compared with the new copper-size boxes, 343 of
+  467 pads in the old data were larger by up to 10 mil on each side (for example eFuse pin 1: 43.6 mil wide in the
+  old box, 23.6 mil of real copper). So the clearance check (`HF-CLEAR`) has been stricter than intended by about
+  0.25 mm, which is why so few demo lines passed. With live dumps it now measures to the real copper. The file
+  `tools/altium/pcb_dump.txt` (from `DumpV1`, used when there is no live dump and by the tests) still has the large boxes.
 - A router can no longer place tracks on the inner layers, which is what `routing_constraints.yaml` already said.
 
 Learned on the way:

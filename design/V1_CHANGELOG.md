@@ -727,6 +727,10 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   automatically, and no router can put a track on it. Chosen by Bjorn.
 - **Alternatives:** GND polygon pours on signal layers (must be repoured, and a router has to be told separately to
   stay off); leaving the rule and fixing violations by hand (every track would be a violation).
+- **Follow-up the same day:** the copilot's total briefly read 368 instead of 369. Altium reports a ground pin's
+  outline larger once it connects to a plane, so two neighbouring header pins looked joined. The copilot now measures
+  pads by their real copper. This also showed that pads had been taken 10 mil too large on every side before, which
+  made the spacing check stricter than intended.
 - **Not done:** Altium width rules per net class; the old "2A Routing" rule names nets that no longer exist and was
   left alone. The server copy is not updated.
 
