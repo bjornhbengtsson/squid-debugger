@@ -51,18 +51,10 @@ object CopilotSpikeForm: TCopilotSpikeForm
   object btnOpenA: TButton
     Left = 10
     Top = 152
-    Width = 135
+    Width = 277
     Height = 25
-    Caption = 'Open A: Shell.Application'
+    Caption = 'Open in browser (RunApplication)'
     OnClick = btnOpenAClick
-  end
-  object btnOpenB: TButton
-    Left = 152
-    Top = 152
-    Width = 135
-    Height = 25
-    Caption = 'Open B: WScript.Shell'
-    OnClick = btnOpenBClick
   end
   object btnCopy: TButton
     Left = 294

@@ -8,7 +8,7 @@ Const FallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-Debu
 
 Var GTicks   : Integer;
     GRoot    : String;
-    GSelMode : Integer;   { 0 = Board.SelectecObject list, 1 = component iterator (fallback) }
+    GSelMode : Integer;   { 0 = Board.SelectecObject list, 1 = component iterator (fallback; sees nothing for 3D-view clicks) }
     GLastSel : String;
 
 Function ParentDir(P : String) : String;   { 'a\b\c\' or 'a\b\c' -> 'a\b\' }
@@ -82,12 +82,15 @@ Begin
 End;
 
 Function SelFast(Board : IPCB_Board) : String;
-Var I : Integer; O : IPCB_Primitive;
+Var I : Integer; O : IPCB_Primitive; N : String;
 Begin
   Result := '';
   For I := 0 To Board.SelectecObjectCount - 1 Do Begin
     O := Board.SelectecObject[I];
-    If O.ObjectId = eComponentObject Then Result := Result + O.Name.Text + ' ';
+    N := '';
+    If O.ObjectId = eComponentObject Then N := O.Name.Text
+    Else If (O.ObjectId = eComponentBodyObject) And O.InComponent Then N := O.Component.Name.Text;   { 3D view: a click selects the body }
+    If (N <> '') And (Pos(' ' + N + ' ', ' ' + Result) = 0) Then Result := Result + N + ' ';
   End;
 End;
 
@@ -148,32 +151,16 @@ Begin
   End;
 End;
 
+{ Opening a URL: tested in Altium 26.11.1 on Nov 29. RunApplication works (default browser comes to the front).
+  CreateOleObject('Shell.Application' / 'WScript.Shell') and ShellExecute are "Undeclared identifier" here. That error is NOT
+  caught by Try/Except: it stops the handler, leaves the script paused in the debugger and blocks every other script
+  ("Another script executing now") until Run > Stop. So: never ship a call that has not been run once. }
 Procedure TCopilotSpikeForm.btnOpenAClick(Sender : TObject);
-Var Sh : Variant;
 Begin
-  Try
-    Sh := CreateOleObject('Shell.Application');
-    Sh.ShellExecute(edUrl.Text, '', '', 'open', 1);
-    lblResult.Caption := 'last action: A returned without error - did the browser open?';
-    SpikeLog('URL A (Shell.Application.ShellExecute): no exception');
-  Except
-    lblResult.Caption := 'last action: A raised an exception';
-    SpikeLog('URL A (Shell.Application.ShellExecute): EXCEPTION');
-  End;
-End;
-
-Procedure TCopilotSpikeForm.btnOpenBClick(Sender : TObject);
-Var W : Variant;
-Begin
-  Try
-    W := CreateOleObject('WScript.Shell');
-    W.Run('"' + edUrl.Text + '"', 1, False);
-    lblResult.Caption := 'last action: B returned without error - did the browser open?';
-    SpikeLog('URL B (WScript.Shell.Run): no exception');
-  Except
-    lblResult.Caption := 'last action: B raised an exception';
-    SpikeLog('URL B (WScript.Shell.Run): EXCEPTION');
-  End;
+  SpikeLog('URL open (RunApplication explorer.exe): start');
+  RunApplication('explorer.exe "' + edUrl.Text + '"');
+  lblResult.Caption := 'last action: RunApplication returned - did the browser open?';
+  SpikeLog('URL open (RunApplication explorer.exe): returned');
 End;
 
 Procedure TCopilotSpikeForm.btnCopyClick(Sender : TObject);
