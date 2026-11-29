@@ -563,3 +563,43 @@ They now take effect at three places, so no route can reach the board at a width
 **Not done:** keep-out zones and the fab via (0.6 / 0.3 mm) into the `.dsn`; Altium design rules per net class (the
 Altium rules still only bound the width, section 15); neck-down is accepted anywhere, not only at pins; no Accept of
 a Freerouting route yet.
+
+## 18. Smarter proposals, suggestions for hand-routed nets, and routing guidance in the HUD (Nov 29)
+
+**Keep-out zones reach the router.** `freerouting.keepout_zones` in `routing_constraints.yaml` (switcher zone,
+crystal zone) is written into the patched `.dsn` as Specctra keepouts on Top and Bottom. Rerun: no auto route crosses
+either zone any more (before: DIS_5VRF through the crystal zone, ST_3V3 through the switcher zone).
+
+**Round pads are measured as round.** The dump now carries each pad's shape (`"sh"`, the number of `Pd.TopShape`;
+1 = Round, 2 = Rectangular, 9 = Rounded Rectangle on this board: 38 / 227 / 231 pads). The clearance check treats a
+round pad as a circle, or as an oval when its two sizes differ; other shapes stay boxes. The earlier refusals against
+the GND jack TP5 and the header pins were corners of boxes around round pads, not real conflicts.
+Result for the 48 auto-routed nets: **47 pending, 1 blocked** (DIS_5V, 0.05 mm from a footprint via of +5V_TGT; real).
+
+**Suggestions for the hand-routed classes (the option Bjorn asked for).** `python tools/route/ses.py suggest`
+runs Freerouting a second time with only GND left alone and without the keepouts, into `fr/suggest.ses` (3 min 15 s).
+`ses.py take NET` finds a hand-routed net there. Such a proposal can be shown and accepted like any other, but the
+card says what it is:
+`P-001 CAN_H Bottom+Top 23.5 mm 1 vias (freerouting) [CAN_DIFF 0.25 mm, HAND-ROUTE class: suggestion only]`.
+First look at the suggestions: CAN_H, CAN_OSC_1, NetC21_2 (switch node), ILM_LIM_3V3 and +VBUS come out pending;
++5V_TGT is BLOCKED (drawn 0.40 mm, widened to 1.00 mm, then too close in 10 places and through the crystal zone).
+**Pending does not mean good here:** the copilot checks width, spacing and zones only. It does not check that the
+crystal nets have no vias (the suggestion has two), that the CAN pair runs coupled, or the length limits. Use these
+as a starting point for the hand route, not as the route.
+
+**Routing guidance per part (`tools/route/guide.py`).** Selecting one part shows at once, without a click:
+- its schematic sheet, with a button **Schematic: Sheet N** that opens the sheet's picture
+  (`screenshots/V1_sheetN_*.png`; the sheet comes from the `.SchDoc` files, 161 of 161 parts found),
+- each of its nets by kind, in capitals, with width, hand- or auto-routed, the recommendation and its source section
+  in `ROUTING_RESEARCH.md`. Example for U6: `CRYSTAL CAN_OSC_2, CAN_OSC_1: 0.20 mm, hand-routed. hand-route on the
+  outer layer, no vias, under 12 mm, GND guard, nothing routed under Y1 (RES 4.4)`,
+- special roles: **DECOUPLING CAPACITOR** (a capacitor between a supply net and GND), **DIFFERENTIAL PAIR**,
+  **CRYSTAL**, **SWITCH NODE / BOOT**, **SENSE / THRESHOLD**, **BENCH POWER**, **GROUND**,
+- then the datasheet notes as before.
+The form is 110 px taller for this. Run in Altium: U6 shows the button and the six guidance lines; the button
+opened the sheet picture in the default viewer.
+
+**Not done:** checks for "no vias", coupled length of the pair and maximum length; a decoupling capacitor is found by
+its nets (supply and GND), not matched to the pin it serves; the Schematic button opens the whole sheet, not the
+part's position on it; the sheet pictures are as old as the last Smart PDF export; pad shape 9 (rounded rectangle)
+is still measured as a box.

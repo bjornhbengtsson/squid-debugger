@@ -766,6 +766,22 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   rerun for each one).
 - **Not done:** the two keep-out areas are not yet given to the router; nothing from Freerouting is on the board.
 
+## 48. Copilot: routing guidance per part, schematic link, suggestions for hand-routed nets (Nov 29)
+- **Guidance in the window:** selecting a part now shows what each of its nets is and how it should be routed:
+  ground, bench power, switch node, crystal, differential pair, sense line, debug signal, with the width, whether it
+  is routed by hand or by the router, the recommendation from the research and where it comes from. A capacitor
+  between a supply and ground is named as a decoupling capacitor with the placement rule for it.
+- **Schematic link:** a button opens the picture of the schematic sheet the selected part is on.
+- **Suggestions for hand-routed nets:** on request Freerouting also routes the nets that are meant to be routed by
+  hand (power, crystal, CAN pair, switch node, sense). They are offered as proposals marked "suggestion only".
+  The copilot still checks width, spacing and keep-out areas, but not the finer rules (no vias on the crystal,
+  the pair kept together), so they are a starting point for the hand route.
+- **Smarter automatic routes:** the router now knows the two keep-out areas, and the spacing check measures round
+  pads as round. Of the 48 automatically routed nets, 47 now pass every check (before: 41).
+- **Why:** the person accepting a route should see the rule for that net next to it, not have to look it up.
+- **Alternatives:** a link into the live schematic in Altium (cross-probing needs calls not yet proven here);
+  typing the guidance per part by hand (would drift from the net classes; it is derived from them instead).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.
