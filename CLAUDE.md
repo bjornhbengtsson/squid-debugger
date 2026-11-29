@@ -202,6 +202,21 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   counts the dumps; 30th-dump-is-full NOT tested; table in ROUTING_HITL.md 12a): timer dumps are copper-only ("kind":"copper"; pads from route_session/
   pads_cache.json, written at each full dump = button / first / every 30th); "ms_pads" in the dump tells if pads were the
   slow part; status line shows the last dump.
+- GHOST PREVIEW (Nov 29, changelog #41, ROUTING_HITL.md section 13; RUN IN ALTIUM, all items pass after one fix: the layer is
+  found by number, LayerUtils.MechanicalLayer(15), because Layer2String never returns 'Mechanical 15' here. Mechanical 15 on
+  this board = "Top Courtyard": Bjorn to decide on another layer. Untested: Bottom dashed ghost, via, blocked proposal): FIRST BOARD WRITE of the copilot.
+  HUD Show ghost / Clear ghost draw the current proposal (route_session/proposals/P-*.json -> preview.hud) as net-less tracks
+  on Mechanical 15 only; preview_drawn.txt lists them and Clear removes exactly those. Never copper. Clear the ghost before
+  saving the board. Test proposal: python tools/route/proposal.py demo [NET] (ignores obstacles: never accept it) / clear.
+  Proposals touching a LOCKED net or failing width/zone are "blocked". 54 tests.
+- GHOST LAYER DECISION (Nov 29, changelog #42, HITL 13a; NOT yet run in Altium): Bjorn chose a dedicated mechanical layer
+  named ROUTE_PROPOSAL (he adds, names and enables it in View Configuration). FindGhostLayer finds it BY NAME among mechanical
+  1..32 and draws only there; the HUD never creates/enables layers. This supersedes "Mechanical 15" in the bullet above.
+  RUN IN ALTIUM Nov 29 (table in ROUTING_HITL.md 13a): all pass after 2 fixes. ROUTE_PROPOSAL = mechanical 21 (layer number
+  67108885). GOTCHA: board iterators with AddFilter_LayerSet(MkSet(L)) or (AllLayers) return NOTHING on mechanical layers > 16;
+  use no layer filter and compare O.Layer. The layer is SAVED in hardware/DebugBoard.PcbDoc (commit a44962a: mechanical 21, cyan; ghost was cleared first, 0 tracks; A365 server copy not updated).
+  The View Configuration right-click menu is invisible to computer use: Bjorn adds layers.
+- Decision Nov 29: a BLOCKED proposal may still be drawn as a ghost (drawing is not accepting); Accept (step 4) must refuse it.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.

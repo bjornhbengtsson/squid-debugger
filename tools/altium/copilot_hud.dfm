@@ -2,8 +2,8 @@ object CopilotHudForm: TCopilotHudForm
   Left = 220
   Top = 120
   BorderStyle = bsToolWindow
-  Caption = 'Router copilot (read-only)'
-  ClientHeight = 546
+  Caption = 'Router copilot'
+  ClientHeight = 598
   ClientWidth = 470
   FormStyle = fsStayOnTop
   object pnlManual: TPanel
@@ -290,9 +290,48 @@ object CopilotHudForm: TCopilotHudForm
     Caption = ''
     WordWrap = True
   end
-  object edUrl: TEdit
+  object lblPropHdr: TLabel
     Left = 8
     Top = 446
+    Width = 300
+    Height = 13
+    AutoSize = False
+    Caption = 'Proposal (ghost on ROUTE_PROPOSAL)'
+    Font.Charset = DEFAULT_CHARSET
+    Font.Color = clWindowText
+    Font.Height = -11
+    Font.Name = 'Tahoma'
+    Font.Style = [fsBold]
+    ParentFont = False
+  end
+  object lblProp: TLabel
+    Left = 8
+    Top = 464
+    Width = 454
+    Height = 28
+    AutoSize = False
+    Caption = 'none'
+    WordWrap = True
+  end
+  object btnGhost: TButton
+    Left = 310
+    Top = 442
+    Width = 70
+    Height = 21
+    Caption = 'Show ghost'
+    OnClick = btnGhostClick
+  end
+  object btnGhostClear: TButton
+    Left = 384
+    Top = 442
+    Width = 78
+    Height = 21
+    Caption = 'Clear ghost'
+    OnClick = btnGhostClearClick
+  end
+  object edUrl: TEdit
+    Left = 8
+    Top = 498
     Width = 376
     Height = 21
     ReadOnly = True
@@ -300,7 +339,7 @@ object CopilotHudForm: TCopilotHudForm
   end
   object btnCopy: TButton
     Left = 388
-    Top = 445
+    Top = 497
     Width = 74
     Height = 23
     Caption = 'Copy URL'
@@ -308,14 +347,14 @@ object CopilotHudForm: TCopilotHudForm
   end
   object edAsk: TEdit
     Left = 8
-    Top = 476
+    Top = 528
     Width = 376
     Height = 21
     Text = ''
   end
   object btnAsk: TButton
     Left = 388
-    Top = 475
+    Top = 527
     Width = 74
     Height = 23
     Caption = 'Ask'
@@ -323,7 +362,7 @@ object CopilotHudForm: TCopilotHudForm
   end
   object lblMsg: TLabel
     Left = 8
-    Top = 506
+    Top = 558
     Width = 454
     Height = 13
     AutoSize = False
@@ -331,7 +370,7 @@ object CopilotHudForm: TCopilotHudForm
   end
   object lblStatus: TLabel
     Left = 8
-    Top = 524
+    Top = 576
     Width = 454
     Height = 13
     AutoSize = False
