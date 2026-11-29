@@ -198,6 +198,9 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   369 unrouted, ~1.4 s per dump (blocks Altium, so Auto stays off by default), hand-drawn track on NetD2_A -> LOCKED, stays
   LOCKED after undo. Proven: eConnectionObject, 4-layer MkSet, track x1/y1/x2/y2. STILL UNPROVEN: arc properties (no arc on
   the board yet); check bridge_log.txt if scripting freezes.
+- Changelog #40 (Nov 29, NOT yet run in Altium): timer dumps are copper-only ("kind":"copper"; pads from route_session/
+  pads_cache.json, written at each full dump = button / first / every 30th); "ms_pads" in the dump tells if pads were the
+  slow part; status line shows the last dump.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.

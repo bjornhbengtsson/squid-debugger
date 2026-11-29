@@ -19,8 +19,9 @@ Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-D
       BrX0 = 11558.4886;    { board origin in mils: the same frame as DumpV1 / pcb_dump.txt and the zone rectangles }
       BrY0 = 3895.504;
       DumpEvery = 10;       { auto dump period in timer ticks (seconds) }
+      FullEvery = 30;       { every 30th dump re-reads components and pads even on the timer (placement may have changed) }
 
-Var GRoot, GLastSel, GLastBeat, GBuf : String;
+Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo : String;   { GDumpInfo: last dump, shown in the status line }
     GTicks, GStale, GSelMode, GColorOk, GMsgHold, GCollapsed : Integer;
     GDumpSeq, GAutoDump, GFirst, GNT, GNA, GNV, GNR, GNC : Integer;   { bridge dump: sequence, auto on/off, JSON comma state, counters }   { GMsgHold: ticks a HUD-local message stays before the state message returns }
     GDs1, GDs2, GDs3, GDs4 : String;          { datasheet URL per row }
@@ -183,7 +184,7 @@ Begin
   If Beat = GLastBeat Then GStale := GStale + 1 Else GStale := 0;
   GLastBeat := Beat;
   If GStale >= 5 Then lblStatus.Caption := 'tick ' + IntToStr(GTicks) + ' - state not updating for ' + IntToStr(GStale) + ' s (is copilot.py --watch running?)'
-  Else lblStatus.Caption := 'tick ' + IntToStr(GTicks) + ' - orchestrator heartbeat ' + Beat + ' - ' + TimeToStr(Now);
+  Else lblStatus.Caption := 'tick ' + IntToStr(GTicks) + ' - heartbeat ' + Beat + ' - ' + TimeToStr(Now) + GDumpInfo;
 End;
 
 { ---------------------------------------------------------------- parts in play }
@@ -434,8 +435,10 @@ Begin
   Board.BoardIterator_Destroy(It);
 End;
 
-Function BridgeDump(Board : IPCB_Board) : String;   { returns a one-line summary; '' when the file could not be written }
-Var S, P : TStringList; Err : String; T0 : Double; Ms : Integer;
+{ WithPads = False leaves components and pads out (two empty lists): they change only when placement changes, and
+  tools/route/copilot.py then uses the pads of the last full dump (route_session\pads_cache.json). }
+Function BridgeDump(Board : IPCB_Board; WithPads : Boolean) : String;   { returns a one-line summary; '' when the file could not be written }
+Var S, P : TStringList; Err, Kind : String; T0 : Double; Ms, MsPads : Integer;
 Begin
   Result := '';
   T0 := Now;
@@ -445,12 +448,15 @@ Begin
   P := TStringList.Create;
   S.Add('{"schema":1,"seq":' + IntToStr(GDumpSeq) + ',"time":"' + DateTimeToStr(Now) + '","board":"' + JsonEsc(Board.FileName) + '",');
   S.Add('"components":['); GFirst := 1;
-  Try BComponents(Board, S, P); Except Err := Err + 'components '; End;
+  If WithPads Then Begin
+    Try BComponents(Board, S, P); Except Err := Err + 'components '; End;
+  End;
   S.Add('],');
   S.Add('"pads":[');
   S.Add(P.Text);
   S.Add('],');
   P.Free;
+  MsPads := Round((Now - T0) * 86400000);
   S.Add('"tracks":['); GFirst := 1;
   Try BTracks(Board, S); Except Err := Err + 'tracks '; End;
   S.Add('],');
@@ -471,10 +477,12 @@ Begin
   S.Add('],');
   If GDumpSeq = 1 Then BLog('dump 1: connections read (' + IntToStr(GNC) + '), errors: [' + Err + ']');
   Ms := Round((Now - T0) * 86400000);
-  S.Add('"errors":"' + Err + '","ms":' + IntToStr(Ms) + '}');
+  If WithPads Then Kind := 'full' Else Kind := 'copper';
+  S.Add('"errors":"' + Err + '","kind":"' + Kind + '","ms_pads":' + IntToStr(MsPads) + ',"ms":' + IntToStr(Ms) + '}');
   Try
     S.SaveToFile(GRoot + 'route_session\board_dump.json');
-    Result := 'dump ' + IntToStr(GDumpSeq) + ': ' + IntToStr(GNT) + ' tracks, ' + IntToStr(GNA) + ' arcs, ' + IntToStr(GNV) + ' vias, '
+    GDumpInfo := ' - dump ' + IntToStr(GDumpSeq) + ' ' + TimeToStr(Now) + ' (' + IntToStr(Ms) + ' ms)';
+    Result := Kind + ' dump ' + IntToStr(GDumpSeq) + ': ' + IntToStr(GNT) + ' tracks, ' + IntToStr(GNA) + ' arcs, ' + IntToStr(GNV) + ' vias, '
       + IntToStr(GNR) + ' areas, ' + IntToStr(GNC) + ' unrouted, ' + IntToStr(Ms) + ' ms';
     If Err <> '' Then Result := Result + ' - SKIPPED: ' + Err;
   Except
@@ -488,7 +496,7 @@ Var Board : IPCB_Board; R : String;
 Begin
   Board := PCBServer.GetCurrentPCBBoard;
   If Board = Nil Then Begin If Loud Then LocalMsg('no PCB document active: nothing dumped'); Exit; End;
-  R := BridgeDump(Board);
+  R := BridgeDump(Board, Loud Or (GDumpSeq = 0) Or ((GDumpSeq + 1) Mod FullEvery = 0));   { button, first dump and every FullEvery-th: with pads }
   If R = '' Then LocalMsg('could not write board_dump.json (start tools/route/copilot.py once to create route_session)')
   Else If Loud Or (Pos('SKIPPED', R) > 0) Then LocalMsg(R);
 End;
@@ -593,7 +601,7 @@ End;
 
 Procedure RunCopilotHud;
 Begin
-  GTicks := 0; GStale := 0; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GLastSel := '-'; GLastBeat := '-';
+  GTicks := 0; GStale := 0; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GLastSel := '-'; GLastBeat := '-';
   GRoot := HudRepoRoot(PCBServer.GetCurrentPCBBoard);
   lblStatus.Caption := 'repo: ' + GRoot;
   UpdateParts('');
@@ -612,7 +620,7 @@ Begin
   If Board = Nil Then Begin ShowMessage('Open DebugBoard.PcbDoc first'); Exit; End;
   GRoot := HudRepoRoot(Board);
   GDumpSeq := 0;
-  R := BridgeDump(Board);
+  R := BridgeDump(Board, True);
   If R = '' Then ShowMessage('Could not write route_session\board_dump.json. Run tools/route/copilot.py once to create the folder.')
   Else ShowMessage('Bridge ' + R);
 End;
