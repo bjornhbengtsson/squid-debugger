@@ -3,7 +3,7 @@ object CopilotHudForm: TCopilotHudForm
   Top = 120
   BorderStyle = bsToolWindow
   Caption = 'Router copilot'
-  ClientHeight = 598
+  ClientHeight = 626
   ClientWidth = 470
   FormStyle = fsStayOnTop
   object pnlManual: TPanel
@@ -329,9 +329,33 @@ object CopilotHudForm: TCopilotHudForm
     Caption = 'Clear ghost'
     OnClick = btnGhostClearClick
   end
+  object btnAccept: TButton
+    Left = 8
+    Top = 496
+    Width = 80
+    Height = 23
+    Caption = 'Accept'
+    OnClick = btnAcceptClick
+  end
+  object btnAcceptLock: TButton
+    Left = 92
+    Top = 496
+    Width = 110
+    Height = 23
+    Caption = 'Accept and lock'
+    OnClick = btnAcceptLockClick
+  end
+  object btnReject: TButton
+    Left = 206
+    Top = 496
+    Width = 80
+    Height = 23
+    Caption = 'Reject'
+    OnClick = btnRejectClick
+  end
   object edUrl: TEdit
     Left = 8
-    Top = 498
+    Top = 526
     Width = 376
     Height = 21
     ReadOnly = True
@@ -339,7 +363,7 @@ object CopilotHudForm: TCopilotHudForm
   end
   object btnCopy: TButton
     Left = 388
-    Top = 497
+    Top = 525
     Width = 74
     Height = 23
     Caption = 'Copy URL'
@@ -347,14 +371,14 @@ object CopilotHudForm: TCopilotHudForm
   end
   object edAsk: TEdit
     Left = 8
-    Top = 528
+    Top = 556
     Width = 376
     Height = 21
     Text = ''
   end
   object btnAsk: TButton
     Left = 388
-    Top = 527
+    Top = 555
     Width = 74
     Height = 23
     Caption = 'Ask'
@@ -362,7 +386,7 @@ object CopilotHudForm: TCopilotHudForm
   end
   object lblMsg: TLabel
     Left = 8
-    Top = 558
+    Top = 586
     Width = 454
     Height = 13
     AutoSize = False
@@ -370,7 +394,7 @@ object CopilotHudForm: TCopilotHudForm
   end
   object lblStatus: TLabel
     Left = 8
-    Top = 576
+    Top = 604
     Width = 454
     Height = 13
     AutoSize = False

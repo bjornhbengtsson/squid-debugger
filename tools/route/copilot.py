@@ -4,8 +4,9 @@ Reads   tools/altium/pcb_dump.txt, design/routing_constraints.yaml, reference/pa
 Writes  route_session/state.json   full session state (atomic: .tmp, then rename)
         route_session/state.hud    the same state as flat key=value lines for the Altium HUD
         route_session/parts.hud    designator|part|use|datasheet|layout_url|layout_label|notes
-        route_session/log.jsonl    every command received from the HUD (only logged for now)
-Reads   route_session/commands.jsonl  (appended by the HUD: pause, mode, ask)
+        route_session/log.jsonl    every command received from the HUD and every ownership event
+        route_session/apply.hud    the copper the HUD's Accept button creates (pending proposal only)
+Reads   route_session/commands.jsonl  (appended by the HUD: accept, reject; pause, mode, ask are only logged)
         route_session/board_dump.json (written by the HUD's bridge dump: copper + Altium's ratsnest)
 Writes  route_session/owners.json, copper_snapshot.json  (nets locked because their copper was edited by hand)
 
@@ -49,19 +50,24 @@ BAR_CELLS = 40
 
 # ---------------------------------------------------------------- board dump
 def parse_dump(path: Path) -> dict:
-    """pcb_dump.txt (written by DumpV1) -> {'components': {des: {...}}, 'pads': {net: [pad, ...]}}."""
+    """pcb_dump.txt (written by DumpV1) -> {'components': {des: {...}}, 'pads': {net: [pad, ...]},
+    'obstacles': [every pad, also those without a net, with its net name]}."""
     components: dict[str, dict] = {}
     pads: dict[str, list] = defaultdict(list)
+    obstacles = []
     for line in path.read_text(encoding="latin-1").splitlines():
         f = line.split("|")
         if f[0] == "C" and len(f) >= 4:
             components.setdefault(f[1], {}).update(footprint=f[2], layer=f[3])
         elif f[0] == "B" and len(f) >= 5:
             components.setdefault(f[1], {}).update(lib_ref=f[3], comment=f[4])
-        elif f[0] == "P" and len(f) >= 12 and f[11]:
+        elif f[0] == "P" and len(f) >= 12:
             box = tuple(float(v) for v in f[7:11])            # left, bottom, right, top (mils)
-            pads[f[11]].append({"des": f[1], "pad": f[2], "layer": f[3], "box": box})
-    return {"components": components, "pads": dict(pads)}
+            pad = {"des": f[1], "pad": f[2], "layer": f[3], "box": box}
+            obstacles.append(dict(pad, net=f[11]))
+            if f[11]:
+                pads[f[11]].append(pad)
+    return {"components": components, "pads": dict(pads), "obstacles": obstacles}
 
 
 def _touch(a: dict, b: dict) -> bool:
@@ -222,7 +228,8 @@ def build_state(board: dict, constraints: dict, parts_yaml: dict, *, mode: str =
                     "source": "pads only (no bridge dump with a ratsnest count yet), so routed is 0 by definition"}
     classes = net_classes(constraints, sorted(board["pads"]))
     owners = {net: (owner_records or {}).get(net, {}).get("state", "UNASSIGNED") for net in sorted(board["pads"])}
-    reviews = [proposal.review(p, set(board["pads"]), owners, constraints, classes) for p in proposals or []]
+    reviews = [proposal.review(p, set(board["pads"]), owners, constraints, classes, board.get("obstacles"), dump)
+               for p in proposals or []]
     for r in reviews:
         if r["status"] == "pending":
             for net in r["nets"]:
@@ -341,12 +348,9 @@ def read_commands(session: Path, seen: int) -> tuple[list[dict], int]:
     return out, len(lines)
 
 
-def log_commands(commands: list[dict], session: Path, now: dt.datetime | None = None) -> list[str]:
-    """Append each command to log.jsonl (nothing is acted on yet). Returns one HUD message per command.
-    A command that is already in log.jsonl (same id, timestamp and content) is skipped: after a restart the line
-    counter starts at 0 and commands.jsonl is read from the top again, and old commands must not be replayed."""
-    if not commands:
-        return []
+def fresh_commands(commands: list[dict], session: Path) -> list[dict]:
+    """Commands not yet in log.jsonl (same id, timestamp and content). After a restart the line counter starts at 0
+    and commands.jsonl is read from the top again; old commands must not be replayed."""
     done = set()
     log_path = session / "log.jsonl"
     if log_path.exists():
@@ -355,17 +359,71 @@ def log_commands(commands: list[dict], session: Path, now: dt.datetime | None = 
                 done.add(json.dumps(json.loads(ln)["command"], sort_keys=True))
             except (ValueError, KeyError, TypeError):
                 pass
-    commands = [c for c in commands if json.dumps(c, sort_keys=True) not in done]
+    return [c for c in commands if json.dumps(c, sort_keys=True) not in done]
+
+
+def load_accepted(session: Path) -> dict[str, dict]:
+    """accepted.json: {net: {'keys': [...], 'lock': bool, 'ids': [...]}} = copper that came from an Accept."""
+    path = session / "accepted.json"
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except ValueError:
+        return {}
+
+
+def act_on(cmd: dict, session: Path) -> tuple[str, str]:
+    """Carry out one HUD command. Returns (action for the log, text for the HUD).
+    accept: the HUD has ALREADY put the proposal's copper on the board; here it is recorded as accepted copper
+            (so the next dump does not take it for a hand edit) and the proposal file is filed under accepted/.
+    reject: the proposal file is filed under rejected/.  Everything else is only logged."""
+    kind = cmd.get("cmd")
+    if kind not in ("accept", "reject"):
+        detail = cmd.get("value") or cmd.get("text") or ""
+        return "logged_only", f"logged: {kind or '?'} {detail}".strip() + " (not acted on yet)"
+    pid = str(cmd.get("proposal") or "")              # "id" is the command's own id (H-12), added by the HUD
+    src = session / "proposals" / f"{pid}.json"
+    if not pid or not src.exists():
+        return f"{kind}_unknown", f"{kind}: no proposal {pid or '(no id)'}"
+    if kind == "accept":
+        prop = next((p for p in proposal.load_proposals(session) if p["id"] == pid and not p.get("error")), None)
+        if prop is None:
+            return "accept_unreadable", f"accept: proposal {pid} could not be read"
+        accepted = load_accepted(session)
+        for net, keys in proposal.copper_keys(prop).items():
+            rec = accepted.setdefault(net, {"keys": [], "lock": False, "ids": []})
+            rec["keys"] += [list(k) for k in keys]
+            rec["lock"] = bool(cmd.get("lock"))
+            rec["ids"].append(pid)
+        write_atomic(session / "accepted.json", json.dumps(accepted) + "\n")
+    dest = session / "proposals" / ("accepted" if kind == "accept" else "rejected")
+    dest.mkdir(parents=True, exist_ok=True)
+    n = len(list(dest.glob(f"{pid}*.json")))
+    os.replace(src, dest / (f"{pid}.json" if n == 0 else f"{pid}_{n + 1}.json"))
+    if kind == "accept":
+        return ("accept_lock" if cmd.get("lock") else "accept"), f"accepted {pid}" + (" and locked" if cmd.get("lock") else "")
+    why = f": {cmd['why']}" if cmd.get("why") else ""
+    return "reject", f"rejected {pid}{why}"
+
+
+def log_commands(commands: list[dict], session: Path, now: dt.datetime | None = None) -> list[str]:
+    """Act on each new command (accept / reject; the rest is only logged) and append it to log.jsonl.
+    Returns one HUD message per command. A command already in log.jsonl is skipped."""
+    if not commands:
+        return []
+    commands = fresh_commands(commands, session)
     if not commands:
         return []
     stamp = (now or dt.datetime.now()).isoformat(timespec="seconds")
     session.mkdir(parents=True, exist_ok=True)
     msgs = []
-    with open(session / "log.jsonl", "a", encoding="utf-8") as fh:
-        for cmd in commands:
-            fh.write(json.dumps({"received": stamp, "who": "engineer", "action": "logged_only", "command": cmd}) + "\n")
-            detail = cmd.get("value") or cmd.get("text") or ""
-            msgs.append(f"{stamp[11:]} logged: {cmd.get('cmd', '?')} {detail}".strip() + " (not acted on: read-only build)")
+    for cmd in commands:
+        action, text = act_on(cmd, session)
+        with open(session / "log.jsonl", "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"received": stamp, "who": "engineer", "action": action, "command": cmd}) + "\n")
+        msgs.append(f"{stamp[11:]} {text}")
     return msgs
 
 
@@ -380,7 +438,7 @@ def track_hand_edits(dump: dict, owner_records: dict[str, dict], session: Path,
     if before is not None and not bridge.diff_copper(before, copper):
         return []
     stamp = (now or dt.datetime.now()).isoformat(timespec="seconds")
-    events = bridge.lock_hand_edits(owner_records, before, copper, stamp, dump.get("seq"))
+    events = bridge.lock_hand_edits(owner_records, before, copper, stamp, dump.get("seq"), load_accepted(session))
     write_atomic(session / "copper_snapshot.json", bridge.snapshot_text(copper, dump.get("seq")))
     if not events:
         return []
@@ -388,9 +446,15 @@ def track_hand_edits(dump: dict, owner_records: dict[str, dict], session: Path,
     with open(session / "log.jsonl", "a", encoding="utf-8") as fh:
         for ev in events:
             fh.write(json.dumps(ev) + "\n")
-    nets = [ev["net"] for ev in events]
-    shown = ", ".join(nets[:6]) + (f" (+{len(nets) - 6} more)" if len(nets) > 6 else "")
-    return [f"{stamp[11:]} LOCKED ({events[0]['reason']}): {shown}"]
+    out = []
+    for action, label in (("accepted_copper", "accepted copper on the board"),
+                          ("accepted_copper_removed", "accepted copper taken off again"), ("hand_edit_lock", "LOCKED")):
+        evs = [ev for ev in events if ev["action"] == action]
+        if evs:
+            nets = [ev["net"] for ev in evs]
+            shown = ", ".join(nets[:6]) + (f" (+{len(nets) - 6} more)" if len(nets) > 6 else "")
+            out.append(f"{stamp[11:]} {label} ({evs[0]['reason']}): {shown}")
+    return out
 
 
 # ---------------------------------------------------------------- main
@@ -416,8 +480,9 @@ def run_once(session: Path = SESSION, heartbeat: int = 0, seen: int = 0, message
     state = build_state(board, constraints, parts_yaml, heartbeat=heartbeat, messages=messages[-10:],
                         dump=dump, owner_records=owner_records, proposals=proposals)
     current = state["proposals"][0]["id"] if state["proposals"] else None
-    write_atomic(session / "preview.hud",
-                 proposal.preview_text(next((p for p in proposals if p["id"] == current and not p.get("error")), None)))
+    shown = next((p for p in proposals if p["id"] == current and not p.get("error")), None)
+    write_atomic(session / "preview.hud", proposal.preview_text(shown))
+    write_atomic(session / "apply.hud", proposal.apply_text(shown, state["proposals"][0]["status"] if shown else ""))
     write_state(state, session)
     write_hud_views(state, board, parts_yaml, session)
     return state, seen, messages

@@ -1,5 +1,8 @@
 { Router copilot HUD (design/ROUTING_HITL.md, build steps 1, 2, 3 and 7).
-  It never touches copper, parts or text. The ONLY board objects it creates or deletes are its own "ghost" tracks
+  It writes to the board in exactly two places, each only on a button press:
+  1. Accept / Accept and lock (build step 4) turns the current PENDING proposal into real tracks and vias with nets.
+     It never moves or deletes existing copper, parts or text, and one Ctrl+Z takes the accepted copper off again.
+  2. Show ghost / Clear ghost: the ONLY other board objects it creates or deletes are its own "ghost" tracks
   on the mechanical layer named ROUTE_PROPOSAL (no net), and only when Show ghost / Clear ghost is pressed: see the ghost preview section.
   Everything else is read-only. It reads the selection, reads route_session\state.hud and
   parts.hud (written by tools/route/copilot.py) and appends commands to route_session\commands.jsonl.
@@ -16,7 +19,7 @@
 Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-Debugger\';
       PillOn  = 11855540;   { light green, as a plain number (blue*65536 + green*256 + red) }
       PillOff = 15790320;   { light grey }
-      FullHeight = 598;     { ClientHeight in the .dfm }
+      FullHeight = 626;     { ClientHeight in the .dfm }
       SmallHeight = 78;     { pills + progress text + bar }
       BrX0 = 11558.4886;    { board origin in mils: the same frame as DumpV1 / pcb_dump.txt and the zone rectangles }
       BrY0 = 3895.504;
@@ -645,6 +648,128 @@ Begin
   If Old > 0 Then Result := Result + ', replaced ' + IntToStr(Old);
 End;
 
+{ ---------------------------------------------------------------- accept: proposal -> real copper (ROUTING_HITL.md build step 4)
+  THE ONLY PART OF THIS FILE THAT CREATES COPPER. It runs only from the Accept buttons and creates exactly the tracks and
+  vias listed in route_session\apply.hud, which tools/route/copilot.py writes ONLY for a pending proposal (not blocked:
+  no LOCKED net, width / zone / clearance checks passed). It deletes and moves nothing that was on the board before.
+  If anything fails half-way, every object created so far is removed again, so an Accept is all or nothing.
+  The whole Accept is one undo step.
+  Already run in this Altium: PCBObjectFactory(eTrackObject ...), AddPCBObject, RemovePCBObject via TInterfaceList,
+  PreProcess / PostProcess, component -> pad iteration, Pd.Net, eTopLayer / eBottomLayer.
+  NEW here (confirm in the test): assigning Tr.Net, creating a via (eViaObject factory, LowLayer / HighLayer),
+  Board.AnalyzeNet (asked for so the ratsnest follows; if this Altium does not have it the Accept still stands
+  and the message says so). }
+Function FindNet(Board : IPCB_Board; Nm : String) : IPCB_Net;   { the net object, taken from a pad on that net; Nil if none }
+Var It : IPCB_BoardIterator; C : IPCB_Component; G : IPCB_GroupIterator; Pd : IPCB_Pad;
+Begin
+  Result := Nil;
+  It := BIter(Board, eComponentObject, False);
+  C := It.FirstPCBObject;
+  While (C <> Nil) And (Result = Nil) Do Begin
+    G := C.GroupIterator_Create;
+    G.AddFilter_ObjectSet(MkSet(ePadObject));
+    Pd := G.FirstPCBObject;
+    While (Pd <> Nil) And (Result = Nil) Do Begin
+      If Pd.Net <> Nil Then Begin
+        If Pd.Net.Name = Nm Then Result := Pd.Net;
+      End;
+      Pd := G.NextPCBObject;
+    End;
+    C.GroupIterator_Destroy(G);
+    C := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+End;
+
+Function AcceptApply(Board : IPCB_Board; Lock : Boolean) : String;   { returns the message for the HUD }
+Var T, Ln, V, Id, Nm, LastNm, Fail, Note, LockTxt : String; Net : IPCB_Net; Tr : IPCB_Track; Vi : IPCB_Via;
+    Lst : TInterfaceList; NT, NV, I : Integer;
+Begin
+  T := LoadText(GRoot + 'route_session\apply.hud');
+  If (Pos('trk=', T) = 0) And (Pos('via=', T) = 0) Then Begin
+    If Pos('status=blocked', T) > 0 Then Result := 'NOT accepted: the proposal is BLOCKED (see the card)'
+    Else Result := 'nothing to accept (no pending proposal; is copilot.py running?)';
+    Exit;
+  End;
+  Lst := TInterfaceList.Create;
+  NT := 0; NV := 0; Id := ''; LastNm := ''; Fail := ''; Note := ''; Net := Nil;
+  PCBServer.PreProcess;
+  Try
+    GBuf := T;
+    While (GBuf <> '') And (Fail = '') Do Begin
+      Ln := PopLine;
+      If Copy(Ln, 1, 3) = 'id=' Then Id := Copy(Ln, 4, Length(Ln));
+      If (Copy(Ln, 1, 4) = 'trk=') Or (Copy(Ln, 1, 4) = 'via=') Then Begin
+        V := Copy(Ln, 5, Length(Ln));
+        Nm := Field(V, 1);
+        If Nm <> LastNm Then Begin Net := FindNet(Board, Nm); LastNm := Nm; End;
+        If Net = Nil Then Fail := 'net ' + Nm + ' has no pad on this board'
+        Else If Copy(Ln, 1, 4) = 'trk=' Then Begin
+          Tr := PCBServer.PCBObjectFactory(eTrackObject, eNoDimension, eCreate_Default);
+          If Field(V, 2) = 'B' Then Tr.Layer := eBottomLayer Else Tr.Layer := eTopLayer;
+          Tr.x1 := ParseInt(Field(V, 3)); Tr.y1 := ParseInt(Field(V, 4));
+          Tr.x2 := ParseInt(Field(V, 5)); Tr.y2 := ParseInt(Field(V, 6));
+          Tr.Width := ParseInt(Field(V, 7));
+          Tr.Net := Net;
+          Board.AddPCBObject(Tr);
+          Lst.Add(Tr);
+          NT := NT + 1;
+        End Else Begin
+          Vi := PCBServer.PCBObjectFactory(eViaObject, eNoDimension, eCreate_Default);
+          Vi.x := ParseInt(Field(V, 2)); Vi.y := ParseInt(Field(V, 3));
+          Vi.Size := ParseInt(Field(V, 4)); Vi.HoleSize := ParseInt(Field(V, 5));
+          Vi.LowLayer := eTopLayer; Vi.HighLayer := eBottomLayer;
+          Vi.Net := Net;
+          Board.AddPCBObject(Vi);
+          Lst.Add(Vi);
+          NV := NV + 1;
+        End;
+      End;
+    End;
+  Except
+    Fail := 'Altium raised an error after ' + IntToStr(NT) + ' tracks and ' + IntToStr(NV) + ' vias';
+  End;
+  GBuf := '';
+  If Fail <> '' Then Begin
+    Try
+      For I := 0 To Lst.Count - 1 Do Board.RemovePCBObject(Lst.Items[I]);
+    Except
+      Fail := Fail + ' - AND the clean-up failed: press Ctrl+Z';
+    End;
+  End Else If Net <> Nil Then Begin
+    Try
+      Board.AnalyzeNet(Net);
+    Except
+      Note := ' (ratsnest not refreshed: Board.AnalyzeNet is not available)';
+    End;
+  End;
+  PCBServer.PostProcess;
+  Board.ViewManager_FullUpdate;
+  Lst.Free;
+  If Fail <> '' Then Begin Result := 'NOT accepted: ' + Fail + '. Nothing was left on the board.'; Exit; End;
+  Try
+    If GGhostLayer = 0 Then GGhostLayer := FindGhostLayer;
+    I := GhostClear(Board);
+  Except
+  End;
+  If Lock Then LockTxt := 'true' Else LockTxt := 'false';
+  AppendCommand('"cmd":"accept","proposal":"' + JsonEsc(Id) + '","lock":' + LockTxt);
+  DoDump(False);   { so the orchestrator sees the new copper together with the accept command }
+  Result := 'ACCEPTED ' + Id + ': ' + IntToStr(NT) + ' tracks, ' + IntToStr(NV) + ' vias are copper now' + Note;
+End;
+
+Function CurrentProposalId : String;
+Var T, Ln : String;
+Begin
+  Result := '';
+  T := LoadText(GRoot + 'route_session\apply.hud');
+  GBuf := T;
+  While GBuf <> '' Do Begin
+    Ln := PopLine;
+    If Copy(Ln, 1, 3) = 'id=' Then Begin Result := Copy(Ln, 4, Length(Ln)); GBuf := ''; End;
+  End;
+End;
+
 Procedure HudTick;
 Var Board : IPCB_Board; S : String;
 Begin
@@ -761,6 +886,39 @@ Begin
   Except
     LocalMsg('clearing the ghost failed');
   End;
+End;
+
+Procedure DoAccept(Lock : Boolean);
+Var Board : IPCB_Board;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin LocalMsg('no PCB document active: nothing accepted'); Exit; End;
+  Try
+    LocalMsg(AcceptApply(Board, Lock));
+  Except
+    LocalMsg('Accept failed unexpectedly: press Ctrl+Z and check the board');
+  End;
+End;
+
+Procedure TCopilotHudForm.btnAcceptClick(Sender : TObject);     Begin DoAccept(False); End;
+Procedure TCopilotHudForm.btnAcceptLockClick(Sender : TObject); Begin DoAccept(True); End;
+
+Procedure TCopilotHudForm.btnRejectClick(Sender : TObject);   { nothing on the board changes except that the ghost is cleared }
+Var Board : IPCB_Board; Id : String; N : Integer;
+Begin
+  Id := CurrentProposalId;
+  If Id = '' Then Begin LocalMsg('no proposal to reject'); Exit; End;
+  Board := PCBServer.GetCurrentPCBBoard;
+  Try
+    If Board <> Nil Then Begin
+      If GGhostLayer = 0 Then GGhostLayer := FindGhostLayer;
+      N := GhostClear(Board);
+      Board.ViewManager_FullUpdate;
+    End;
+  Except
+  End;
+  AppendCommand('"cmd":"reject","proposal":"' + JsonEsc(Id) + '"');
+  LocalMsg('rejected ' + Id);
 End;
 
 Procedure TCopilotHudForm.btnAskClick(Sender : TObject);

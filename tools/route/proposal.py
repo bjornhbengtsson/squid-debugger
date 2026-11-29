@@ -65,10 +65,11 @@ def length_mm(p: dict) -> float:
     return sum(math.hypot(o["x2"] - o["x1"], o["y2"] - o["y1"]) for o in p["tracks"]) * bridge.MIL
 
 
-def review(p: dict, board_nets, owners: dict[str, str], constraints: dict, net_class: dict[str, str]) -> dict:
-    """Summary the HUD and state.json show. status: pending | blocked (may not be shown as acceptable).
+def review(p: dict, board_nets, owners: dict[str, str], constraints: dict, net_class: dict[str, str],
+           obstacles: list[dict] | None = None, dump: dict | None = None) -> dict:
+    """Summary the HUD and state.json show. status: pending | blocked (Accept is refused for a blocked one).
     Blocked when it touches a LOCKED net (authority rule 1), names an unknown net, leaves Top/Bottom,
-    is empty, or fails a hard check (rule 4)."""
+    is empty, or fails a hard check (rule 4): power width, zones, clearance to other nets."""
     problems = []
     if p.get("error"):
         problems.append(p["error"])
@@ -87,7 +88,8 @@ def review(p: dict, board_nets, owners: dict[str, str], constraints: dict, net_c
     as_dump = {"tracks": p["tracks"], "arcs": [], "vias": p["vias"], "areas": []}
     checks = []
     for cid, (status, text) in (("HF-WIDTH", bridge.width_check(as_dump, constraints)),
-                                ("HF-ZONE", bridge.zone_check(as_dump, constraints, net_class))):
+                                ("HF-ZONE", bridge.zone_check(as_dump, constraints, net_class)),
+                                ("HF-CLEAR", bridge.clearance_check(p, obstacles or [], dump, constraints))):
         checks.append({"id": cid, "status": status, "text": text})
         if status == "fail":
             problems.append(text)
@@ -139,6 +141,27 @@ def ghost_segments(p: dict) -> list[tuple]:
     return segs
 
 
+def apply_text(p: dict | None, status: str = "") -> str:
+    """apply.hud: the real copper the HUD's Accept button creates, in Altium internal units.
+        trk=NET|T or B|x1|y1|x2|y2|width          via=NET|x|y|diameter|hole
+    Written with tracks only for a PENDING proposal; for a blocked one (or none) it carries no copper lines,
+    so the HUD has nothing it could apply."""
+    lines = [HUD_HEADER.replace("ghost preview", "accept list"), f"id={p['id'] if p else ''}", f"status={status}"]
+    if p and status == "pending":
+        ox, oy = ORIGIN_MILS
+        for o in p["tracks"]:
+            lines.append(f"trk={o['n']}|{'B' if o['l'] == 'Bottom Layer' else 'T'}|{_units(o['x1'], ox)}|{_units(o['y1'], oy)}|"
+                         f"{_units(o['x2'], ox)}|{_units(o['y2'], oy)}|{_units(o['w'])}")
+        for v in p["vias"]:
+            lines.append(f"via={v['n']}|{_units(v['x'], ox)}|{_units(v['y'], oy)}|{_units(v['d'])}|{_units(v['h'])}")
+    return "\r\n".join(lines) + "\r\n"
+
+
+def copper_keys(p: dict) -> dict[str, list]:
+    """net -> copper keys of this proposal, in the form bridge.free_copper gives for a dump (to recognise it later)."""
+    return bridge.free_copper({"tracks": p["tracks"], "vias": p["vias"]})
+
+
 def _units(mils: float, origin: float = 0.0) -> int:
     return round((mils + origin) * UNITS_PER_MIL)
 
@@ -163,7 +186,7 @@ def dogleg(a, b) -> list[tuple]:
     (x1, y1), (x2, y2) = a, b
     dx, dy = x2 - x1, y2 - y1
     diag = min(abs(dx), abs(dy))
-    if diag < 1e-6 or abs(abs(dx) - abs(dy)) < 1e-6:
+    if diag < 0.5 or abs(abs(dx) - abs(dy)) < 0.5:        # (nearly) straight or exactly diagonal: one segment
         return [(x1, y1, x2, y2)]
     if abs(dx) > abs(dy):
         mx, my = x2 - math.copysign(diag, dx), y1
