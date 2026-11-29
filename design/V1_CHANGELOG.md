@@ -635,6 +635,51 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** dump less often (slower to notice a hand edit); detect changes before dumping (needs calls that
   have not been proven in this Altium).
 
+## 41. Router copilot: proposals shown as ghost tracks on Mechanical 15 (Nov 29; run in Altium the same day)
+- **What:** a candidate route (a "proposal") can now be shown on the board before anything is decided. The HUD draws
+  it as plain lines on the mechanical layer 15: solid for the top side, dashed for the bottom side, an octagon for a
+  via. They carry no net and are not copper. Show ghost draws, Clear ghost removes exactly what was drawn.
+- **First write to the board file:** until now the copilot only read. It still never touches copper, parts or text.
+- **Rules already enforced:** a proposal that touches a net the engineer owns (locked), or that breaks the power
+  width or keep-out zone rules, is marked blocked.
+- **Why Mechanical 15:** chosen by Bjorn; mechanical layers have no electrical meaning and are not in the Gerber set
+  for copper.
+- **Test proposal:** there is no router yet, so `proposal.py demo` makes a straight two-segment line between two
+  pads that ignores everything in its way. It exists to test the drawing, not to be used.
+- **Tested without Altium:** 54 unit tests.
+- **Run in Altium 26.11.1 (Nov 29):** the window shows the test proposal, draws it, redraws it without leaving
+  duplicates, and removes it again; one Ctrl+Z also removes it. A board dump taken with the ghost on the board
+  still reports 0 tracks and locks no net. A 1.0 mm power-net proposal is drawn 1.0 mm wide. Bjorn confirmed by eye
+  that the CAN_INT ghost ran from U6 pin 12 to the Pico's GP20 pin. The board was not saved.
+- **One fix on the way:** the first Show ghost found no layer called "Mechanical 15", because this board's
+  mechanical layers have their own names. The layer is now taken by its number.
+- **Open question:** on this board Mechanical 15 is the **Top Courtyard** layer, so the ghost shares it with the
+  footprint outlines. Nothing is damaged, but an empty mechanical layer would be cleaner; Bjorn to choose.
+- **Not tested:** a bottom-side (dashed) ghost, a via, and a blocked proposal.
+- **Alternatives:** draw ghosts as real copper marked "proposed" (risky: it changes connectivity and DRC); a separate
+  generated script per proposal (needs File > Run Script each time); a second mechanical layer for the bottom side
+  (one layer was asked for, so the bottom side is dashed).
+
+## 42. Router copilot: ghost moved to its own layer, ROUTE_PROPOSAL (Nov 29; run in Altium the same day)
+- **What:** the ghost preview is no longer drawn on Mechanical 15. It goes on a mechanical layer that Bjorn adds and
+  names `ROUTE_PROPOSAL`; the HUD finds it by that name and draws nowhere else.
+- **Why:** on this board Mechanical 15 is the Top Courtyard layer, so ghosts looked like courtyard lines and would
+  have appeared in any courtyard output. Changelog #41 chose Mechanical 15 before that was known.
+- **Safety:** if no enabled layer has that name, nothing is drawn. The HUD never creates or enables layers itself.
+- **Run in Altium 26.11.1 (Nov 29):** Bjorn added the layer (it became mechanical layer 21, cyan). Without the
+  layer the HUD refuses to draw; with it the ghost is drawn there and nowhere else, and the courtyard layer stays
+  untouched. A bottom-side proposal is drawn dashed, a proposal with a via adds its octagon, and a 0.2 mm track
+  proposed on the 12 V rail is shown as BLOCKED with the reason.
+- **Two faults found and fixed in that run:** the window did not start (four leftover lines after an edit), and
+  Clear ghost removed nothing on the new layer, so a second Show ghost doubled the ghost. Cause: Altium's standard
+  way of searching a layer does not reach mechanical layers above 16. The search now goes through all tracks and
+  compares the layer itself.
+- **Board file:** saved once afterwards with the ghost cleared, so the layer (mechanical 21, cyan) is now part of
+  `hardware/DebugBoard.PcbDoc`. Nothing else changed in it: 0 tracks, 369 unrouted before the save. The Altium 365
+  server copy is not updated yet.
+- **Alternatives:** stay on Mechanical 15 (clearing was already safe, but the mix-up remains); hard-code another
+  layer number (breaks silently if the layers are renumbered or the board file is replaced).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.
