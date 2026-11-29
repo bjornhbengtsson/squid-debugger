@@ -373,3 +373,44 @@ Mechanical 15 turned out to be this board's "Top Courtyard". Bjorn chose a dedic
   `HighLayer`), `Board.AnalyzeNet`; whether the ratsnest (and so the routed count) follows the new copper; whether
   the track ends connect to the pads without an open; Altium's DRC on the accepted net.
 
+### 14a. First run in Altium 26.11.1 (Nov 29, commit 5c3bb8d; board not saved) and the fixes that followed
+| Check | Result |
+|---|---|
+| HUD with Accept / Accept and lock / Reject | Pass |
+| Accept the NetD1_A demo | Pass: "ACCEPTED P-001: 2 tracks, 0 vias are copper now"; Top, 7.87 mil, R3-1 to D1-A; `Board.AnalyzeNet` exists |
+| Ratsnest follows | Pass: dump 368 connections, HUD 1 / 369 |
+| Ownership and log | Pass: not locked; `accept` then `accepted_copper`; file moved to `proposals/accepted/` |
+| Altium DRC on the accepted net | 0 clearance, 0 short, net no longer un-routed. 2 × Width Constraint: 7.87 mil against the board rule Min = Max = 10 mil (see below) |
+| Undo | **Needed two Ctrl+Z** (first brought the ghost back, second removed the copper); then 0 tracks, 369, `accepted_copper_removed`, not locked |
+| Accept and lock, Reject, blocked proposal, via | **Not tested yet** |
+
+Proven by this run: assigning `Tr.Net` to a scripted track, `Board.AnalyzeNet`, scripted track ends connect to pads.
+
+Fixes made after it (**not yet run in Altium**):
+- **One Ctrl+Z for an Accept:** the ghost is now cleared *before* the copper is created, as its own undo step, so
+  the copper is the last step and one Ctrl+Z removes exactly it.
+- **Clear ghost empties the layer:** after the undo the ghost lines were back and Clear ghost removed 0 of them, even
+  with their keys listed again; the cause was not found. `ROUTE_PROPOSAL` is the copilot's own layer, so Clear now
+  removes every free track on it and no longer depends on `preview_drawn.txt` (kept as a record only). If Clear
+  still reports 0 while lines are visible, the board iterator is not returning undo-restored tracks: probe that.
+
+**Width rule (to do by hand in Altium before real routing):** the board's routing width rule is Min = Max = 10 mil
+for all nets, a leftover default. It flags every 0.2 mm signal track and would flag every 1.0 mm power track too,
+so it has to change whatever signal width is chosen. Set Design » Rules » Routing » Width to Min 0.15 mm,
+Preferred 0.2 mm, Max 2.0 mm; per-class rules (POWER_BENCH 1.0 mm and so on) come with the rules step of
+`ROUTING_PLAN.md`. `routing_constraints.yaml` stays the source of the widths.
+
+### 14b. Reference: DeepPCB on Altium's OnTrack podcast (two posts by its head, Alain-Sam Cohen, seen Nov 29)
+Useful as a cross-check of this design, not as a dependency.
+- Their router is reinforcement-learning based, with a natural-language layer ("Cooper") on top that reads the board
+  and gets the design intent into the file before anything is routed. That is the same split as here: rules and
+  intent first (`routing_constraints.yaml`, later the Ask / Add-rule box), router second.
+- Their stated cause of "autorouters don't work": **ground and power layers typed as signal layers**, so the router
+  puts traces where a pour was meant. Questions users kept asking: where is my differential pair, why is this layer
+  not a power layer, where are my decoupling rules, why is this track this width. A router does not invent intent
+  that was never written down.
+- **Check for this board before any autorouting:** the layer tabs show L2 and L3 as "Layer 1" and "Layer 2", which
+  reads like signal layers, not internal planes. `routing_constraints.yaml` marks them non-routable and the plane
+  check fails on any track there, but the DSN export must say the same (or the layers get GND pours / become
+  planes) before Freerouting sees the board.
+

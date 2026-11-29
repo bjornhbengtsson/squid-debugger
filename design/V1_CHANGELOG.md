@@ -694,6 +694,21 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** generate a script per proposal and run it by hand (slower, easy to run the wrong one); let
   Altium's DRC be the only clearance check (it reports after the copper exists, not before).
 
+## 44. Router copilot: first accepted copper in Altium; undo and Clear ghost fixed (Nov 29; fixes NOT yet run)
+- **Result of the first run (Nov 29):** Accept put two tracks on net NetD1_A between R3 and D1. Altium counted the
+  net as routed (1 of 369), its design rule check found no clearance error and no short, and the copilot did not
+  mistake the copper for a hand edit. The copper was undone afterwards; the board was not saved.
+- **Two faults found:** undoing an Accept took two Ctrl+Z (the first only brought the ghost lines back), and those
+  returned ghost lines could not be removed with Clear ghost.
+- **Fixes:** the ghost is cleared before the copper is made, so one Ctrl+Z removes exactly the accepted copper; and
+  Clear ghost now empties the whole ROUTE_PROPOSAL layer, which is the copilot's own. Not yet run in Altium.
+- **Found on the board, to fix by hand:** Altium's width rule allows exactly 10 mil for every net. It flagged the
+  0.2 mm track and would flag every 1.0 mm power track. It needs a range (0.15 to 2.0 mm) before real routing.
+- **Still untested:** Accept and lock, Reject, a blocked proposal, a via.
+- **Reference noted:** DeepPCB's description of its AI router (rules and intent first, router second; plane layers
+  wrongly typed as signal layers as the usual cause of bad autorouting). Recorded in `ROUTING_HITL.md` 14b with a
+  check for this board's two ground layers.
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

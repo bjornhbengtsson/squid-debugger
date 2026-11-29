@@ -223,6 +223,11 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   New hard check HF-CLEAR (0.15 mm to other nets' pads/copper, pads by bounding box). accepted.json = copper from an Accept
   (not a hand edit; extra/moved copper still locks; undo of an Accept does not lock). Commands carry "proposal":"P-001"
   ("id" is the command's own H-n). Proposals still only from proposal.py demo (straight dogleg). 70 tests.
+- Step 4 FIRST RUN IN ALTIUM Nov 29 (changelog #44, HITL 14a): Accept works (Tr.Net, Board.AnalyzeNet exist; ratsnest follows,
+  1/369; DRC 0 clearance/short). Fixes after it, NOT yet run: ghost is cleared BEFORE the copper so ONE Ctrl+Z removes the
+  accepted copper; Clear ghost now removes EVERY free track on ROUTE_PROPOSAL (undo-restored ghosts were not removable; cause
+  unknown). Untested: Accept and lock, Reject, blocked, via. BY HAND before routing: Altium width rule is Min=Max=10 mil (All)
+  -> set 0.15 / 0.2 / 2.0 mm. CHECK before Freerouting: L2/L3 show as "Layer 1/2" (signal-type?) - must not be routed (HITL 14b).
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
