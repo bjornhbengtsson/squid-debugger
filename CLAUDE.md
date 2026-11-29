@@ -216,6 +216,7 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   67108885). GOTCHA: board iterators with AddFilter_LayerSet(MkSet(L)) or (AllLayers) return NOTHING on mechanical layers > 16;
   use no layer filter and compare O.Layer. The layer is SAVED in hardware/DebugBoard.PcbDoc (commit a44962a: mechanical 21, cyan; ghost was cleared first, 0 tracks; A365 server copy not updated).
   The View Configuration right-click menu is invisible to computer use: Bjorn adds layers.
+- Decision Nov 29: a BLOCKED proposal may still be drawn as a ghost (drawing is not accepting); Accept (step 4) must refuse it.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
