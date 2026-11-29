@@ -217,6 +217,45 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   use no layer filter and compare O.Layer. The layer is SAVED in hardware/DebugBoard.PcbDoc (commit a44962a: mechanical 21, cyan; ghost was cleared first, 0 tracks; A365 server copy not updated).
   The View Configuration right-click menu is invisible to computer use: Bjorn adds layers.
 - Decision Nov 29: a BLOCKED proposal may still be drawn as a ghost (drawing is not accepting); Accept (step 4) must refuse it.
+- ACCEPT = REAL COPPER (Nov 29, changelog #43, ROUTING_HITL.md section 14; NOT yet run in Altium). Bjorn lifted "do not route
+  yet" for step 4 on Nov 29. HUD Accept / Accept and lock / Reject: Accept creates exactly the tracks+vias in
+  route_session/apply.hud (written only for a PENDING proposal; blocked = no copper lines), all-or-nothing, one Ctrl+Z.
+  New hard check HF-CLEAR (0.15 mm to other nets' pads/copper, pads by bounding box). accepted.json = copper from an Accept
+  (not a hand edit; extra/moved copper still locks; undo of an Accept does not lock). Commands carry "proposal":"P-001"
+  ("id" is the command's own H-n). Proposals still only from proposal.py demo (straight dogleg). 70 tests.
+- Step 4 FIRST RUN IN ALTIUM Nov 29 (changelog #44, HITL 14a): Accept works (Tr.Net, Board.AnalyzeNet exist; ratsnest follows,
+  1/369; DRC 0 clearance/short). Fixes after it, NOT yet run: ghost is cleared BEFORE the copper so ONE Ctrl+Z removes the
+  accepted copper; Clear ghost now removes EVERY free track on ROUTE_PROPOSAL (undo-restored ghosts were not removable; cause
+  unknown). Untested: Accept and lock, Reject, blocked, via. BY HAND before routing: Altium width rule is Min=Max=10 mil (All)
+  -> set 0.15 / 0.2 / 2.0 mm. CHECK before Freerouting: L2/L3 show as "Layer 1/2" (signal-type?) - must not be routed (HITL 14b).
+  SECOND RUN Nov 29 (36eceb9): ALL PASS: one Ctrl+Z undoes an Accept, Clear ghost works after undo, Accept and lock, Reject,
+  blocked (clearance), via (eViaObject, 1:4). Undo of an accept-and-lock leaves the net LOCKED as "hand edit". L2/L3 ("Layer 1",
+  "Layer 2") are SIGNAL layers in the stack, not planes. HUD message hold now counts once per tick (state.hud has several message= lines).
+- BOARD READY FOR ROUTING (Nov 29, changelog #45, HITL 15): width rules "Width" and "1A Routing" = 0.15/0.20/2.00 mm
+  (tools/altium/board_setup.pas: RunRulesProbe read-only, RunWidthRule). Layer 1 / Layer 2 are now PLANES on GND (Layer Stack
+  Manager Type drop-down, Save to PCB, double-click plane > Connect to Net). Unrouted 369 -> 353 (HUD 16 / 369). Pad boxes in the bridge
+  dump come from TopXSize/TopYSize/Rotation, NOT Pd.BoundingRectangle (that is ~10 mil larger per side, more on plane nets;
+  pcb_dump.txt still has the large boxes). Close the HUD before running any other script. Board saved Nov 29 13:13.
+- FREEROUTING ROUND TRIP (Nov 29, changelog #46, HITL 16): Altium File > Export > Specctra Design -> route_session/DebugBoard.dsn;
+  CLI (no Java) in ../route_tools/freerouting-cli-2.6.0/ (outside the repo); python tools/route/ses.py run | list | take NET.
+  72 s, 0 unrouted. Signal nets come out pending; power nets BLOCKED (DSN has one width 7.87 mil / clearance 5 mil for all).
+  NEXT: class widths + 0.15 mm clearance + fixed/ignored nets into the DSN; nothing from Freerouting accepted yet. 75 tests.
+- CLASS WIDTHS (Nov 29, changelog #47, HITL 17): routing_constraints.yaml net_classes widths go (1) into the DSN as Specctra
+  classes + 0.15 mm clearance + ignore list (ses.patch_dsn, `ses.py run`), (2) onto every proposal before review
+  (proposal.apply_class_widths: widen if narrower than class; neck-down kept), (3) onto the HUD card "[CLASS w mm]".
+  Run: 48 auto nets routed in 36 s, 41 pending / 7 blocked (5 clearance, 2 zone). Zones + fab via not in the DSN yet. 77 tests.
+- GUIDANCE + SUGGESTIONS (Nov 29, changelog #48, HITL 18): tools/route/guide.py -> parts.hud fields 7 (guidance + notes), 8
+  (sheet picture), 9 ("Sheet N"); HUD shows it when ONE part is selected + button "Schematic: Sheet N" (RunApplication explorer).
+  ses.py suggest = Freerouting for hand-routed classes too (fr/suggest.ses, ~3 min); card says "HAND-ROUTE class: suggestion only".
+  DSN gets keepouts (freerouting.keepout_zones). Dump has pad shape "sh" (Pd.TopShape: 1 round, 2 rect, 9 rounded rect); round
+  pads measured as circles/ovals -> 47 of 48 auto nets pending. RESTART copilot.py --watch after changing tools/route. 79 tests.
+- HF-CLASS (Nov 29, changelog #49, HITL 19): proposal review also fails on max_vias (CLOCK 0), max_length_mm, and a diff pair
+  that is alone or uncoupled > max_uncoupled_mm; ses.py take brings the pair partner into one proposal. HITL 19 has the
+  status table: build steps 5 (release/Assist/Auto, batch accept) and 6 (Ask) NOT built; no Freerouting route accepted yet;
+  GND vias for SMD pads have no tool. 81 tests.
+- GND VIAS (Nov 29, changelog #50, HITL 20): python tools/route/gndvias.py [--only U6,C9] [--dry] plans one via within
+  0.5 mm of every SMD GND pad (+ in-pad grid for thermal pads) from the last dump and writes proposals in batches of 25.
+  This board: 119 pads -> 141 vias, 5 proposals, all pending; NOT accepted yet. Not checked: far-side bodies, artwork. 86 tests.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
