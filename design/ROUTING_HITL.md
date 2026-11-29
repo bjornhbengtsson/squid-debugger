@@ -445,3 +445,36 @@ Useful as a cross-check of this design, not as a dependency.
   intended, because locking was the engineer's explicit choice and a locked net only changes by a release (step 5).
   The log used to call it a `hand_edit_lock` with reason "hand edit"; it is now `accepted_copper_removed` and the
   owner record keeps its reason "accepted and locked".
+
+
+## 15. Board made ready for routing: width rules and ground planes (Nov 29, done in Altium, board saved)
+Both changes are in `hardware/DebugBoard.PcbDoc`. No copper, part or text was touched.
+
+**Width rules** (`tools/altium/board_setup.pas`: `RunRulesProbe` read-only, `RunWidthRule`; in `RouterCopilot.PrjScr`):
+
+| Rule | Scope | Before | After |
+|---|---|---|---|
+| Width | All | 10 / 10 / 10 mil (min / preferred / max) | 0.15 / 0.20 / 2.00 mm (5.91 / 7.87 / 78.74 mil) |
+| 1A Routing | `+3.3V RPI`, `+VBUS`, `+VBUS_O` (only `+VBUS` exists on V1) | 10 / 10 / 10 mil | same range as above |
+| 2A Routing | six V0 net names, none on V1 | 21 / 25 / 25 mil | unchanged: it applies to nothing |
+
+Read back from the board after the change. Altium's rules now only bound the width; the width **per net class** stays
+in `routing_constraints.yaml` and is checked by the copilot (power width check). Per-class Altium rules are still to do.
+
+**Ground planes:** in the Layer Stack Manager the Type of **Layer 1** and **Layer 2** was changed from Signal to
+**Plane** (stack symmetry changed both together; pullback 20 mil), saved to the PCB, and each plane was given the
+net **GND** (double-click on the plane, "Connect to Net"). View Configuration lists them as Plane. Thickness and
+dielectric values were kept (1 oz foil on all four layers, 2.8 mil prepreg, 59 mil core).
+- Effect: Altium's unrouted count went from **369 to 353**; 119 of the remaining connections are GND. The 16 that
+  closed are GND pads with a hole (headers, jacks, the Pico). Every SMD GND pad still needs a via to the plane.
+- The HUD now shows "15 / 368", not 16 / 369: the copilot's own total moved by one. **Not explained yet**; check how
+  the total is computed before trusting the percentage.
+- A router can no longer place tracks on the inner layers, which is what `routing_constraints.yaml` already said.
+
+Learned on the way:
+- Proven calls: `eRule_MaxMinWidth`, `O.Name`, `O.Scope1Expression`, `MinWidth` / `MaxWidth` / `FavoredWidth[layer]`,
+  `O.BeginModify` / `EndModify` on a rule.
+- **No other script can run while the HUD is open** ("Another script executing now"): close the HUD first.
+- Altium reloads the script project when a file is added to the `.PrjScr`, which closes the HUD.
+- The Type column of the Layer Stack Manager is an ordinary drop-down and works through computer use; the
+  right-click menu of the View Configuration panel does not.

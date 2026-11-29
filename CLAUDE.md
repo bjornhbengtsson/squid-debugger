@@ -231,6 +231,10 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   SECOND RUN Nov 29 (36eceb9): ALL PASS: one Ctrl+Z undoes an Accept, Clear ghost works after undo, Accept and lock, Reject,
   blocked (clearance), via (eViaObject, 1:4). Undo of an accept-and-lock leaves the net LOCKED as "hand edit". L2/L3 ("Layer 1",
   "Layer 2") are SIGNAL layers in the stack, not planes. HUD message hold now counts once per tick (state.hud has several message= lines).
+- BOARD READY FOR ROUTING (Nov 29, changelog #45, HITL 15): width rules "Width" and "1A Routing" = 0.15/0.20/2.00 mm
+  (tools/altium/board_setup.pas: RunRulesProbe read-only, RunWidthRule). Layer 1 / Layer 2 are now PLANES on GND (Layer Stack
+  Manager Type drop-down, Save to PCB, double-click plane > Connect to Net). Unrouted 369 -> 353. HUD shows 15 / 368: the
+  one-off in the total is unexplained. Close the HUD before running any other script. Board saved Nov 29 13:13.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
