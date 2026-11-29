@@ -26,6 +26,7 @@ Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-D
 Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo : String;   { GDumpInfo: last dump, shown in the status line }
     GTicks, GStale, GSelMode, GColorOk, GMsgHold, GCollapsed : Integer;
     GGhostLayer : Integer;   { layer number of Mechanical 15, found at run time; 0 = not found }
+    GGhostName : String;     { that layer's name on this board (it may have been renamed), or why it cannot be used }
     GDumpSeq, GAutoDump, GFirst, GNT, GNA, GNV, GNR, GNC : Integer;   { bridge dump: sequence, auto on/off, JSON comma state, counters }   { GMsgHold: ticks a HUD-local message stays before the state message returns }
     GDs1, GDs2, GDs3, GDs4 : String;          { datasheet URL per row }
     GLay1, GLay2, GLay3, GLay4 : String;      { layout URL per row }
@@ -530,19 +531,22 @@ Begin
   Result := Result * Sign;
 End;
 
-Function FindGhostLayer : Integer;   { the layer whose name is 'Mechanical 15'; 0 when there is none }
-Var L : Integer; N : String;
+{ Found in Altium on Nov 29: Layer2String(1..120) never returns 'Mechanical 15' on this board (its mechanical layers
+  carry their own names), so the layer is taken by number instead, with the calls place_v1.pas already runs here:
+  LayerUtils.MechanicalLayer, Board.LayerStack_V7.LayerObject_V7[], .MechanicalLayerEnabled, .Name.
+  The HUD never enables a layer: when Mechanical 15 is off, nothing is drawn and the message says so. }
+Function FindGhostLayer : Integer;   { layer number of mechanical layer 15; 0 when it is not enabled on this board }
+Var Board : IPCB_Board; L : Integer; MO : IPCB_LayerObject_V7;
 Begin
-  Result := 0;
-  For L := 1 To 120 Do Begin
-    N := '';
-    Try
-      N := Layer2String(L);
-    Except
-      N := '';
-    End;
-    If N = 'Mechanical 15' Then Begin Result := L; Exit; End;
-  End;
+  Result := 0; GGhostName := '';
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Exit;
+  L := LayerUtils.MechanicalLayer(15);
+  MO := Board.LayerStack_V7.LayerObject_V7[L];
+  If MO = Nil Then Begin GGhostName := 'not in the layer stack'; Exit; End;
+  GGhostName := MO.Name;
+  If Not MO.MechanicalLayerEnabled Then Begin GGhostName := GGhostName + ', not enabled'; Exit; End;
+  Result := L;
 End;
 
 Function GhostKey(O : IPCB_Track) : String;   { exact internal coordinates: how Clear ghost recognises its own tracks }
@@ -591,7 +595,7 @@ Function GhostDraw(Board : IPCB_Board) : String;   { returns the message for the
 Var T, Ln, V, Id : String; Reg : TStringList; Tr : IPCB_Track; N, Old : Integer;
 Begin
   If GGhostLayer = 0 Then GGhostLayer := FindGhostLayer;
-  If GGhostLayer = 0 Then Begin Result := 'layer "Mechanical 15" not found: nothing drawn'; Exit; End;
+  If GGhostLayer = 0 Then Begin Result := 'Mechanical 15 cannot be used (' + GGhostName + '): nothing drawn. Enable it in View Configuration.'; Exit; End;
   T := LoadText(GRoot + 'route_session\preview.hud');
   If Pos('seg=', T) = 0 Then Begin Result := 'no proposal to draw (is copilot.py running, and is there a proposal?)'; Exit; End;
   Old := GhostClear(Board);
@@ -620,7 +624,7 @@ Begin
   Board.ViewManager_FullUpdate;
   SaveGhostList(Reg);
   Reg.Free;
-  Result := 'ghost of ' + Id + ': ' + IntToStr(N) + ' lines on Mechanical 15';
+  Result := 'ghost of ' + Id + ': ' + IntToStr(N) + ' lines on Mechanical 15 ("' + GGhostName + '")';
   If Old > 0 Then Result := Result + ' (replaced ' + IntToStr(Old) + ' old ones)';
   Result := Result + ' - clear it before saving the board';
 End;
