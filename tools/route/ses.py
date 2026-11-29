@@ -1,0 +1,210 @@
+"""Freerouting result (.ses, Specctra session) -> copilot proposals (design/ROUTING_HITL.md section 16).
+
+Freerouting routes a Specctra .dsn exported from Altium (File > Export > Specctra Design) and writes a .ses file.
+This module reads the routed nets out of the .ses and writes them as route_session/proposals/P-nnn.json, the same
+format tools/route/proposal.py documents. Nothing here touches the board: a proposal becomes copper only through
+the HUD's Accept button, after the copilot's own checks.
+
+Coordinates: the .ses repeats the .dsn resolution, e.g. (resolution mil 10000) = 10000 units per mil, absolute
+Altium coordinates. Proposals use mils relative to the board origin (proposal.ORIGIN_MILS).
+
+    python tools/route/ses.py list  [file.ses]            one line per routed net: length, vias, layers
+    python tools/route/ses.py take  NET [NET ...]         write one proposal per net (replaces pending proposals)
+    python tools/route/ses.py run   [passes]              run Freerouting on route_session/DebugBoard.dsn
+
+The Freerouting CLI is not part of the repository. `run` looks for it in the folder named by the environment
+variable FREEROUTING_CLI, else in ../route_tools/freerouting-cli-*/freerouting-cli.exe beside the repository.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import proposal  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+SESSION = ROOT / "route_session"
+DSN = SESSION / "DebugBoard.dsn"
+SES = SESSION / "fr" / "out.ses"
+LAYERS = {"TopLayer": "Top Layer", "BottomLayer": "Bottom Layer"}      # Altium's DSN names -> dump names
+VIA_HOLE_MILS = 9.84            # hole of the board's own via style (0.25 mm); the .ses gives only the pad diameter
+UNIT_SCALE = {"mil": 1.0, "inch": 1000.0, "mm": 1 / 0.0254, "um": 1 / 25.4}
+
+
+# ---------------------------------------------------------------- s-expressions
+def parse_sexpr(text: str) -> list:
+    """Nested lists of strings. Double-quoted atoms keep their spaces; no escapes are needed for Specctra files."""
+    out: list = []
+    stack = [out]
+    i, n = 0, len(text)
+    while i < n:
+        ch = text[i]
+        if ch == "(":
+            new: list = []
+            stack[-1].append(new)
+            stack.append(new)
+            i += 1
+        elif ch == ")":
+            if len(stack) == 1:
+                raise ValueError("unbalanced ')' in the session file")
+            stack.pop()
+            i += 1
+        elif ch == '"':
+            j = text.index('"', i + 1)
+            stack[-1].append(text[i + 1:j])
+            i = j + 1
+        elif ch.isspace():
+            i += 1
+        else:
+            j = i
+            while j < n and not text[j].isspace() and text[j] not in "()":
+                j += 1
+            stack[-1].append(text[i:j])
+            i = j
+    if len(stack) != 1:
+        raise ValueError("unbalanced '(' in the session file")
+    return out
+
+
+def _find(node: list, name: str) -> list | None:
+    """First child list that starts with `name`, searched depth-first."""
+    for child in node:
+        if isinstance(child, list) and child:
+            if child[0] == name:
+                return child
+            hit = _find(child, name)
+            if hit is not None:
+                return hit
+    return None
+
+
+def _children(node: list, name: str) -> list[list]:
+    return [c for c in node if isinstance(c, list) and c and c[0] == name]
+
+
+# ---------------------------------------------------------------- reading a session
+def read_session(text: str, origin: tuple[float, float] = proposal.ORIGIN_MILS) -> dict[str, dict]:
+    """{net: {'tracks': [...], 'vias': [...]}} in proposal units (mils, board frame). Layers other than Top and
+    Bottom are kept under their Specctra name so the review rejects them instead of hiding them."""
+    tree = parse_sexpr(text)
+    routes = _find(tree, "routes")
+    if routes is None:
+        raise ValueError("no (routes ...) block: this is not a routed session file")
+    res = _find(routes, "resolution") or _find(tree, "resolution")
+    if res is None or res[1] not in UNIT_SCALE:
+        raise ValueError(f"unknown resolution in the session file: {res}")
+    per_mil = float(res[2]) / UNIT_SCALE[res[1]]
+
+    def xy(a: str, b: str) -> tuple[float, float]:
+        return round(float(a) / per_mil - origin[0], 2), round(float(b) / per_mil - origin[1], 2)
+
+    via_dia: dict[str, float] = {}
+    for ps in _children(_find(routes, "library_out") or [], "padstack"):
+        circle = _find(ps, "circle")
+        if circle is not None:
+            via_dia[ps[1]] = round(float(circle[2]) / per_mil, 2)
+
+    nets: dict[str, dict] = {}
+    for net in _children(_find(routes, "network_out") or [], "net"):
+        name = net[1]
+        tracks, vias = [], []
+        for wire in _children(net, "wire"):
+            path = _find(wire, "path")
+            if path is None:
+                continue
+            layer = LAYERS.get(path[1], path[1])
+            width = round(float(path[2]) / per_mil, 2)
+            pts = [xy(path[k], path[k + 1]) for k in range(3, len(path) - 1, 2)]
+            for a, b in zip(pts, pts[1:]):
+                if a != b:
+                    tracks.append({"n": name, "l": layer, "x1": a[0], "y1": a[1], "x2": b[0], "y2": b[1], "w": width})
+        for via in _children(net, "via"):
+            x, y = xy(via[2], via[3])
+            vias.append({"n": name, "x": x, "y": y, "d": via_dia.get(via[1], 23.62), "h": VIA_HOLE_MILS})
+        if tracks or vias:
+            nets[name] = {"tracks": tracks, "vias": vias}
+    return nets
+
+
+def net_summary(route: dict) -> dict:
+    length = sum(math.hypot(t["x2"] - t["x1"], t["y2"] - t["y1"]) for t in route["tracks"]) * 0.0254
+    return {"length_mm": round(length, 1), "tracks": len(route["tracks"]), "vias": len(route["vias"]),
+            "layers": sorted({t["l"] for t in route["tracks"]})}
+
+
+def to_proposal(pid: str, net: str, route: dict, source: str = "freerouting") -> dict:
+    return {"id": pid, "source": source, "note": f"{net} as routed by Freerouting; checked by the copilot before Accept",
+            "tracks": route["tracks"], "vias": route["vias"]}
+
+
+def write_proposals(nets: dict[str, dict], names: list[str], session: Path = SESSION) -> list[str]:
+    """One proposal file per named net, replacing the pending ones (accepted/ and rejected/ are left alone)."""
+    missing = [n for n in names if n not in nets]
+    if missing:
+        raise KeyError("not routed in the session file: " + ", ".join(missing))
+    folder = session / "proposals"
+    folder.mkdir(parents=True, exist_ok=True)
+    for old in folder.glob("*.json"):
+        old.unlink()
+    written = []
+    for k, name in enumerate(names, start=1):
+        pid = f"P-{k:03d}"
+        (folder / f"{pid}.json").write_text(json.dumps(to_proposal(pid, name, nets[name]), indent=1) + "\n", encoding="utf-8")
+        written.append(pid)
+    return written
+
+
+# ---------------------------------------------------------------- running Freerouting
+def find_cli() -> Path | None:
+    env = os.environ.get("FREEROUTING_CLI")
+    folders = [Path(env)] if env else sorted((ROOT.parent / "route_tools").glob("freerouting-cli-*"), reverse=True)
+    for folder in folders:
+        for name in ("freerouting-cli.exe", "freerouting-cli"):
+            if (folder / name).exists():
+                return folder / name
+    return None
+
+
+def run_freerouting(dsn: Path = DSN, ses: Path = SES, passes: int = 3, ignore_classes: str = "GND") -> int:
+    cli = find_cli()
+    if cli is None:
+        raise FileNotFoundError("Freerouting CLI not found (set FREEROUTING_CLI or unpack it into ../route_tools/)")
+    if not dsn.exists():
+        raise FileNotFoundError(f"{dsn} not found: in Altium use File > Export > Specctra Design")
+    ses.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [str(cli), "-de", str(dsn), "-do", str(ses), f"--router.autorouter.max_passes={passes}",
+           f"--router.autorouter.ignore_net_classes={ignore_classes}"]
+    with open(ses.with_suffix(".log"), "w", encoding="utf-8") as log:
+        return subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=ses.parent).returncode
+
+
+# ---------------------------------------------------------------- command line
+def main(argv: list[str]) -> None:
+    cmd = argv[1] if len(argv) > 1 else "list"
+    if cmd == "run":
+        code = run_freerouting(passes=int(argv[2]) if len(argv) > 2 else 3)
+        print(f"Freerouting finished with exit code {code}; log: {SES.with_suffix('.log')}")
+        return
+    if cmd == "list":
+        path = Path(argv[2]) if len(argv) > 2 else SES
+        nets = read_session(path.read_text(encoding="utf-8", errors="replace"))
+        for name in sorted(nets):
+            s = net_summary(nets[name])
+            print(f"{name:16s} {s['length_mm']:7.1f} mm  {s['tracks']:3d} tracks  {s['vias']:2d} vias  {'+'.join(x.split()[0] for x in s['layers'])}")
+        print(f"{len(nets)} routed nets")
+        return
+    if cmd == "take":
+        nets = read_session(SES.read_text(encoding="utf-8", errors="replace"))
+        ids = write_proposals(nets, argv[2:])
+        print("wrote " + ", ".join(f"{i} ({n})" for i, n in zip(ids, argv[2:])))
+        return
+    print(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv)
