@@ -202,7 +202,9 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   counts the dumps; 30th-dump-is-full NOT tested; table in ROUTING_HITL.md 12a): timer dumps are copper-only ("kind":"copper"; pads from route_session/
   pads_cache.json, written at each full dump = button / first / every 30th); "ms_pads" in the dump tells if pads were the
   slow part; status line shows the last dump.
-- GHOST PREVIEW (Nov 29, changelog #41, ROUTING_HITL.md section 13; NOT yet run in Altium): FIRST BOARD WRITE of the copilot.
+- GHOST PREVIEW (Nov 29, changelog #41, ROUTING_HITL.md section 13; RUN IN ALTIUM, all items pass after one fix: the layer is
+  found by number, LayerUtils.MechanicalLayer(15), because Layer2String never returns 'Mechanical 15' here. Mechanical 15 on
+  this board = "Top Courtyard": Bjorn to decide on another layer. Untested: Bottom dashed ghost, via, blocked proposal): FIRST BOARD WRITE of the copilot.
   HUD Show ghost / Clear ghost draw the current proposal (route_session/proposals/P-*.json -> preview.hud) as net-less tracks
   on Mechanical 15 only; preview_drawn.txt lists them and Clear removes exactly those. Never copper. Clear the ghost before
   saving the board. Test proposal: python tools/route/proposal.py demo [NET] (ignores obstacles: never accept it) / clear.

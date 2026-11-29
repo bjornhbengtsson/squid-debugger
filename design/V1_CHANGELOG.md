@@ -635,7 +635,7 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** dump less often (slower to notice a hand edit); detect changes before dumping (needs calls that
   have not been proven in this Altium).
 
-## 41. Router copilot: proposals shown as ghost tracks on Mechanical 15 (Nov 29; NOT yet run in Altium)
+## 41. Router copilot: proposals shown as ghost tracks on Mechanical 15 (Nov 29; run in Altium the same day)
 - **What:** a candidate route (a "proposal") can now be shown on the board before anything is decided. The HUD draws
   it as plain lines on the mechanical layer 15: solid for the top side, dashed for the bottom side, an octagon for a
   via. They carry no net and are not copper. Show ghost draws, Clear ghost removes exactly what was drawn.
@@ -646,7 +646,16 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   for copper.
 - **Test proposal:** there is no router yet, so `proposal.py demo` makes a straight two-segment line between two
   pads that ignores everything in its way. It exists to test the drawing, not to be used.
-- **Tested without Altium:** 54 unit tests. **Not tested:** the drawing itself in Altium.
+- **Tested without Altium:** 54 unit tests.
+- **Run in Altium 26.11.1 (Nov 29):** the window shows the test proposal, draws it, redraws it without leaving
+  duplicates, and removes it again; one Ctrl+Z also removes it. A board dump taken with the ghost on the board
+  still reports 0 tracks and locks no net. A 1.0 mm power-net proposal is drawn 1.0 mm wide. Bjorn confirmed by eye
+  that the CAN_INT ghost ran from U6 pin 12 to the Pico's GP20 pin. The board was not saved.
+- **One fix on the way:** the first Show ghost found no layer called "Mechanical 15", because this board's
+  mechanical layers have their own names. The layer is now taken by its number.
+- **Open question:** on this board Mechanical 15 is the **Top Courtyard** layer, so the ghost shares it with the
+  footprint outlines. Nothing is damaged, but an empty mechanical layer would be cleaner; Bjorn to choose.
+- **Not tested:** a bottom-side (dashed) ghost, a via, and a blocked proposal.
 - **Alternatives:** draw ghosts as real copper marked "proposed" (risky: it changes connectivity and DRC); a separate
   generated script per proposal (needs File > Run Script each time); a second mechanical layer for the bottom side
   (one layer was asked for, so the bottom side is dashed).
