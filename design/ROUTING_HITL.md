@@ -664,3 +664,48 @@ electrically fine, look before accepting), silkscreen and the bottom artwork (a 
 rounded board corners, "two vias for power capacitors" (one is planned), and TI's six-via pattern on the larger
 copper area under the eFuse (four fit in the pad itself). Positions are not optimised for the return path of a
 particular signal: they are the nearest free spot.
+
+## 21. Batch accept (part of build step 5; built and run in Altium 26.11.1 on Nov 29)
+One click (plus a confirming click) accepts every proposal that is safe to accept together, as **one undo step**.
+
+**What is in a batch (`proposal.select_batch`):** every proposal that is `pending` and whose nets are all in an
+auto-routed class (`POWER_LOGIC`, `MONITOR`, `DEBUG`, `SIGNAL`) or `GND` (the ground-via proposals). Never: a blocked
+or unreadable proposal, a `LOCKED` net (blocked already), a hand-routed class (the "suggestion only" proposals).
+
+**Checked as a whole:** until now each proposal was only checked against the board. For a batch each proposal is
+also checked against the copper of the ones already taken, in id order: `fab.clearance_preferred` (0.15 mm) between
+different nets on a shared layer, and 0.20 mm copper to copper between two vias of the same net (same-net tracks
+may touch). A proposal that conflicts is left out and named: `left out: P-006 conflicts with P-001 (0.00 mm)`.
+
+**Files:** `state.hud` gets `batch_text` and `batch_count`; `route_session/apply_batch.hud` has `ids=`, `count=`, then
+per proposal a `prop=P-xxx` line followed by its `trk=` / `via=` lines (format of `apply.hud`). Empty batch: no copper lines.
+
+**HUD:** button **Accept batch (N)** and a batch line. First click arms it for 5 s ("Confirm N? (4 s)"), a second
+click within that time applies; no dialog call is used. `BatchApply` clears the ghost first (its own undo step),
+then creates everything inside one `PreProcess` / `PostProcess`; on any error it removes what it created.
+It then appends one command `{"cmd":"accept_batch","proposals":[...],"lock":false,"ms":..,"tracks":..,"vias":..}` and dumps.
+Deviation from the plan: nets are looked up once per run of equal net names (`FindNet`), not through a name
+cache; proposals group their lines by net, so the 141 ground vias need one lookup. Each net found is analysed once.
+
+**Python on `accept_batch`:** each proposal is recorded as accepted copper (`accepted.json`), filed under
+`proposals/accepted/`, and logged (one `accept` line per proposal with the batch id, then the `accept_batch` line).
+
+**Run in Altium (ground-via batch: 5 proposals, 141 vias, 111 tracks):**
+
+| Item | Result |
+|---|---|
+| Batch line after `gndvias.py` | Pass: "batch: 5 proposals, 141 vias, 111 tracks", button "Accept batch (5)" |
+| Accept batch | Pass: 111 tracks and 141 vias created in **1230 ms**; unrouted **353 -> 234** (119 fewer: every SMD ground pad reaches the planes); follow-up dump 413 ms (copper-only) / 1282 ms (full) |
+| Altium DRC with the batch on the board | Clearance 0, short circuit 0, hole-to-hole 0, width 0, annular ring 0, routing via 0. Un-routed 234. **Minimum solder mask sliver 36** (16 were there before: U6 pads; 20 new: 16 via-to-pad, 4 via-to-via). Net antennae 14 (16 before). Silk-to-mask 1 (old) |
+| One Ctrl+Z (Bjorn), and Edit » Undo on a second run | Pass: dump 0 tracks, 0 free vias, 353 unrouted; `accepted_copper_removed`; nothing locked |
+| One click, wait 6 s | Pass: "Confirm 5? (4 s)", then back to "Accept batch (5)"; no command, nothing created |
+| Forced conflict (hand-written GND via 5 mil from one of P-001) | Pass: "1 left out: P-006 conflicts with P-001 (0.00 mm)", batch stays at 5 |
+
+- **Defect found and fixed:** after the first batch the GND net was locked as a hand edit. Altium had added one track
+  0.01 mil long where it joined a new track end to a pad centre. `bridge.free_copper` now ignores a track whose two
+  ends are the same at 0.1 mil. Second run: `accepted_copper`, locked 0.
+- **To decide before the vias are used for real: solder mask.** The 20 new sliver violations come from the vias'
+  mask openings next to pads. The usual answer is to tent the vias (no mask opening), which the fab does by
+  default for small vias; the copilot does not set the tenting property yet. Alternative: plan the vias further
+  from the pads (the 0.05 mm step is the tight one).
+- The board ended with no copper and was not saved.
