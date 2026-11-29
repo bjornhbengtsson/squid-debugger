@@ -86,6 +86,7 @@ All six sheets as one PDF: [`screenshots/V1_schematic.pdf`](screenshots/V1_schem
 5. [Tools and workflow](docs/05-tools-workflow.md): how to check and regenerate the schematics, and the backups.
 6. [Open items](docs/06-open-items.md): what is left before ordering boards.
 7. [Bench procedure](docs/07-bench-procedure.md): plug order, live-stack rules, CAN termination, and the bring-up tests.
+8. [Plain-language guide](docs/08-plain-language-guide.md): what each sheet does, with simple diagrams. Start here if you're new.
 
 ## Quick start
 

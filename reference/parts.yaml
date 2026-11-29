@@ -1,0 +1,179 @@
+# Designator -> part -> datasheet, for the router copilot HUD and for Claude.
+# Human-readable version: reference/datasheets.md (keep both in sync).
+# layout_page: PDF page of the layout section, used as a "#page=N" deep link. null = not verified yet
+# (the HUD then opens page 1 and shows "search: Layout"). Never guess a page number; verify, then fill in.
+# notes: routing rules already extracted in design/ROUTING_RESEARCH.md §4 (section given in notes_ref).
+# PDFs are not committed (copyright). tools/route/fetch_datasheets.py caches them in reference/_cache/ (gitignored).
+
+parts:
+  TPS2121:
+    designators: [U3, U5, U7, U8]
+    use: Rail power mux
+    datasheet: https://www.ti.com/lit/ds/symlink/tps2121.pdf
+    revision: SLVSEA3F
+    layout_section: "12 Layout"
+    layout_page: 33          # page per the datasheet's table of contents (rev F); confirm against the PDF viewer
+    notes_ref: "ROUTING_RESEARCH §4.3"
+    notes:
+      - "Short, wide IN1/IN2/OUT traces; vias under the power pins for current and heat"
+      - "Bypass caps as close to the device as possible"
+      - "PR1/OV dividers: treat as ANALOG_SENSE, away from the switcher"
+
+  TPS259621:
+    designators: [U14, U15, U16, U17]
+    use: Bench-rail eFuse, 0.9 A
+    datasheet: https://www.ti.com/lit/ds/symlink/tps2596.pdf
+    revision: SLVSET8A
+    layout_section: "11.1 Layout Guidelines"
+    layout_page: null
+    notes_ref: "ROUTING_RESEARCH §4.2"
+    notes:
+      - "IN bypass cap tight to IN/GND, minimum loop area"
+      - "Power path sized for >= 2x full load (1.8 A)"
+      - "R_ILM at the pin, shortest trace, away from switching nodes"
+      - "Exposed pad to the GND plane"
+
+  AP63203:
+    designators: [U13]
+    use: USB 3.3 V buck, 1.1 MHz
+    datasheet: https://www.diodes.com/assets/Datasheets/AP63200-AP63201-AP63203-AP63205.pdf
+    revision: DS41326
+    layout_section: "PCB Layout"
+    layout_page: 15          # page number per the Rev 3-2 PDF
+    notes_ref: "ROUTING_RESEARCH §4.1"
+    notes:
+      - "VIN caps as close as possible; FB parts close to FB"
+      - "SW node (NetC21_2) small; BST cap C21 between BST and SW"
+      - "Vias on the GND side of the input/output caps"
+
+  MIC2544-1:
+    designators: [U4]
+    use: USB current limit, 0.4 A
+    datasheet: https://ww1.microchip.com/downloads/en/DeviceDoc/MIC2544.pdf
+    layout_page: null
+
+  TLV70433:
+    designators: [U9]
+    use: AUX LDO
+    datasheet: https://www.ti.com/lit/ds/symlink/tlv704.pdf
+    revision: SBVS148F
+    layout_page: null
+
+  LM4040-2.5:
+    designators: [U10]
+    use: 2.5 V reference
+    datasheet: https://www.ti.com/lit/ds/symlink/lm4040-n.pdf
+    revision: SNOS633N
+    layout_page: null
+
+  TCAN330G:
+    designators: [U2]
+    use: CAN transceiver
+    datasheet: https://www.ti.com/lit/ds/symlink/tcan330.pdf
+    revision: SLLSEQ7F
+    layout_section: "7.5 Layout"
+    layout_page: null
+    notes_ref: "ROUTING_RESEARCH §4.5"
+    notes:
+      - "Read §7.5.1 before routing (not yet extracted)"
+      - "CAN_H/CAN_L as a coupled pair; bypass cap tight to VCC"
+
+  MCP2515:
+    designators: [U6]
+    use: CAN controller
+    datasheet: https://ww1.microchip.com/downloads/en/DeviceDoc/MCP2515-Stand-Alone-CAN-Controller-with-SPI-20001801J.pdf
+    revision: DS20001801J
+    layout_page: null
+    notes_ref: "ROUTING_RESEARCH §4.4"
+    notes:
+      - "Crystal Y1 within ~12 mm, outer layer, guard ring, nothing underneath"
+
+  Raspberry Pi Pico:
+    designators: [U1]
+    use: MCU module
+    datasheet: https://datasheets.raspberrypi.com/pico/pico-datasheet.pdf
+    revision: RP-008307-DS
+    layout_page: null
+
+  BAT54A/BAT54C:
+    designators: [D8, D9, D10, D12, D14, D15, D16]
+    use: VAUX diode-OR (C), disable diodes (A)
+    datasheet: https://assets.nexperia.com/documents/data-sheet/BAT54_SER.pdf
+    layout_page: null
+
+  BZX84-C4V7:
+    designators: [D11, D13]
+    use: PR1 clamp
+    datasheet: https://assets.nexperia.com/documents/data-sheet/BZX84_SER.pdf
+    layout_page: null
+
+  2N7002-7-F:
+    designators: [Q1, Q2, Q3, Q4]
+    use: Rail enable FETs
+    datasheet: https://www.diodes.com/assets/Datasheets/ds11303.pdf
+    layout_page: null
+
+  SMBJ5.0A/SMBJ13A:
+    designators: [D4, D5, D6, D7]
+    use: Input TVS
+    datasheet: https://www.littelfuse.com/assetdocs/littelfuse-tvs-diode-smbj-datasheet
+    layout_page: null
+    notes:
+      - "Place at the banana jack; short, wide path to GND via"
+
+  219-4MST:
+    designators: [SW1]
+    use: DIP switch
+    datasheet: https://www.ctscorp.com/wp-content/uploads/219.pdf
+    layout_page: null
+
+  BM12B-GHS-TBT:
+    designators: [J1]
+    use: Debug cable connector
+    datasheet: https://www.jst-mfg.com/product/pdf/eng/eGH.pdf
+    layout_page: null
+
+  TXC 7M-16.000MAAJ-T:
+    designators: [Y1]
+    use: 16 MHz crystal for MCP2515 (18 pF load, C7/C8 = 22 pF)
+    datasheet: https://www.mouser.com/datasheet/2/417/7m_accuracy-2256292.pdf
+    revision: "Rev 1.09 (distributor-hosted copy of TXC's sheet)"
+    layout_page: null
+    notes_ref: "ROUTING_RESEARCH §4.4"
+
+  Würth 744787039:
+    designators: [L1]
+    use: AP63203 buck inductor, WE-PD2SR 3.9 µH, 3.8 A
+    datasheet: https://www.we-online.com/components/products/datasheet/744787039.pdf
+    layout_page: 1           # outline + recommended land pattern are on the first page
+    notes:
+      - "Datasheet calls the size 7845; footprint in Altium is WE-PD2SR_7850. Check the land pattern"
+
+  Würth 150120SS75000:
+    designators: [D1, D2, D3]
+    use: Red 1206 status LEDs
+    datasheet: https://www.we-online.com/components/products/datasheet/150120SS75000.pdf
+    layout_page: null
+
+  Samtec TSW-102-22-G-S:
+    designators: [P2]
+    use: 2-pin UART header
+    datasheet: https://suddendocs.samtec.com/catalog_english/tsw_th.pdf
+    layout_page: null
+    notes:
+      - "Footprint name says -26 (thin round tail); BOM part is -22 (square post). Board holes are 1.02 mm, which fits -22"
+
+  Würth 61300611121:
+    designators: [P3, P4]
+    use: 1x6 breakout headers (WR-PHD, 2.54 mm)
+    datasheet: https://www.we-online.com/components/products/datasheet/61300611121.pdf
+    layout_page: null
+
+  Keystone 575-4:
+    designators: [TP1, TP2, TP3, TP4, TP5]
+    use: Banana jacks (bench supply)
+    datasheet: https://www.digikey.com/en/products/detail/keystone-electronics/575-4/318493
+    revision: "Keystone catalog M65 p.111 (keyelco.com blocks automated download; DigiKey page links the PDF)"
+    layout_page: null
+
+missing: []   # every placed part with a datasheet need now has an entry
