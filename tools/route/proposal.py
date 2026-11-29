@@ -65,10 +65,45 @@ def length_mm(p: dict) -> float:
     return sum(math.hypot(o["x2"] - o["x1"], o["y2"] - o["y1"]) for o in p["tracks"]) * bridge.MIL
 
 
-def review(p: dict, board_nets, owners: dict[str, str], constraints: dict, net_class: dict[str, str]) -> dict:
-    """Summary the HUD and state.json show. status: pending | blocked (may not be shown as acceptable).
+def class_width_mm(constraints: dict, cls: str) -> tuple[float, float]:
+    """(full width, smallest width allowed) of a net class in mm. The smaller one is width_min_at_pins when the class
+    has it (neck-down at fine-pitch pads), else the full width. (0, 0) for a class without a width (GND: planes)."""
+    c = (constraints.get("net_classes") or {}).get(cls) or {}
+    full = float(c.get("width") or 0)
+    return full, float(c.get("width_min_at_pins") or full)
+
+
+def apply_class_widths(p: dict, constraints: dict, net_class: dict[str, str]) -> dict:
+    """Give every track of the proposal the width its net class asks for in routing_constraints.yaml, so what is
+    shown, checked and accepted is the researched width, whatever the source of the proposal drew.
+    A track narrower than the class allows is widened to the full class width. A track between width_min_at_pins and
+    the full width is a neck-down and is kept; a wider track is kept. Records what it did in p['widths']:
+    {net: {'class', 'width_mm', 'changed', 'from_mm'}}. The clearance check then runs on the widened copper."""
+    info: dict[str, dict] = {}
+    for o in p.get("tracks") or []:
+        net = o.get("n", "")
+        cls = net_class.get(net, "")
+        full, floor = class_width_mm(constraints, cls)
+        rec = info.setdefault(net, {"class": cls, "width_mm": full, "changed": 0, "from_mm": None,
+                                    "hand": str(((constraints.get("net_classes") or {}).get(cls) or {}).get("route_mode", "")).startswith("hand")})
+        if full and o["w"] * bridge.MIL < floor - 0.005:
+            rec["changed"] += 1
+            rec["from_mm"] = round(o["w"] * bridge.MIL, 2)
+            o["w"] = round(full / bridge.MIL, 2)
+    for o in p.get("vias") or []:
+        net = o.get("n", "")
+        info.setdefault(net, {"class": net_class.get(net, ""), "width_mm": class_width_mm(constraints, net_class.get(net, ""))[0],
+                              "changed": 0, "from_mm": None})
+    p["widths"] = info
+    return info
+
+
+def review(p: dict, board_nets, owners: dict[str, str], constraints: dict, net_class: dict[str, str],
+           obstacles: list[dict] | None = None, dump: dict | None = None) -> dict:
+    """Summary the HUD and state.json show. status: pending | blocked (Accept is refused for a blocked one).
     Blocked when it touches a LOCKED net (authority rule 1), names an unknown net, leaves Top/Bottom,
-    is empty, or fails a hard check (rule 4)."""
+    is empty, or fails a hard check (rule 4): power width, zones, clearance to other nets, or the finer rules
+    of its net class (vias, length, differential pair kept together)."""
     problems = []
     if p.get("error"):
         problems.append(p["error"])
@@ -87,14 +122,16 @@ def review(p: dict, board_nets, owners: dict[str, str], constraints: dict, net_c
     as_dump = {"tracks": p["tracks"], "arcs": [], "vias": p["vias"], "areas": []}
     checks = []
     for cid, (status, text) in (("HF-WIDTH", bridge.width_check(as_dump, constraints)),
-                                ("HF-ZONE", bridge.zone_check(as_dump, constraints, net_class))):
+                                ("HF-ZONE", bridge.zone_check(as_dump, constraints, net_class)),
+                                ("HF-CLEAR", bridge.clearance_check(p, obstacles or [], dump, constraints)),
+                                ("HF-CLASS", bridge.class_rule_check(p, constraints, net_class))):
         checks.append({"id": cid, "status": status, "text": text})
         if status == "fail":
             problems.append(text)
     return {"id": p["id"], "source": p.get("source", ""), "note": p.get("note", ""), "nets": p["nets"],
             "status": "blocked" if problems else "pending", "problems": problems,
             "length_mm": round(length_mm(p), 2), "tracks": len(p["tracks"]), "vias": len(p["vias"]),
-            "layers": layers, "checks": checks}
+            "layers": layers, "checks": checks, "widths": p.get("widths") or {}}
 
 
 def card_text(r: dict) -> str:
@@ -103,6 +140,16 @@ def card_text(r: dict) -> str:
     text = f"{r['id']}  {', '.join(r['nets'][:3]) or '-'}  {where}  {r['length_mm']:.1f} mm  {r['vias']} vias"
     if r["source"]:
         text += f"  ({r['source']})"
+    seen_tags = set()
+    for net, w in list((r.get("widths") or {}).items())[:2]:      # net class and the width that will be accepted
+        if w.get("class") and (w["class"], w.get("changed")) not in seen_tags:    # a pair shares one tag
+            seen_tags.add((w["class"], w.get("changed")))
+            text += f"  [{w['class']} {w['width_mm']:.2f} mm" if w.get("width_mm") else f"  [{w['class']}"
+            if w.get("changed"):
+                text += f", widened from {w['from_mm']:.2f}"
+            if w.get("hand"):
+                text += ", HAND-ROUTE class: suggestion only"
+            text += "]"
     if r["status"] == "blocked":
         text += "  BLOCKED: " + "; ".join(r["problems"])[:120]
     return text
@@ -139,6 +186,27 @@ def ghost_segments(p: dict) -> list[tuple]:
     return segs
 
 
+def apply_text(p: dict | None, status: str = "") -> str:
+    """apply.hud: the real copper the HUD's Accept button creates, in Altium internal units.
+        trk=NET|T or B|x1|y1|x2|y2|width          via=NET|x|y|diameter|hole
+    Written with tracks only for a PENDING proposal; for a blocked one (or none) it carries no copper lines,
+    so the HUD has nothing it could apply."""
+    lines = [HUD_HEADER.replace("ghost preview", "accept list"), f"id={p['id'] if p else ''}", f"status={status}"]
+    if p and status == "pending":
+        ox, oy = ORIGIN_MILS
+        for o in p["tracks"]:
+            lines.append(f"trk={o['n']}|{'B' if o['l'] == 'Bottom Layer' else 'T'}|{_units(o['x1'], ox)}|{_units(o['y1'], oy)}|"
+                         f"{_units(o['x2'], ox)}|{_units(o['y2'], oy)}|{_units(o['w'])}")
+        for v in p["vias"]:
+            lines.append(f"via={v['n']}|{_units(v['x'], ox)}|{_units(v['y'], oy)}|{_units(v['d'])}|{_units(v['h'])}")
+    return "\r\n".join(lines) + "\r\n"
+
+
+def copper_keys(p: dict) -> dict[str, list]:
+    """net -> copper keys of this proposal, in the form bridge.free_copper gives for a dump (to recognise it later)."""
+    return bridge.free_copper({"tracks": p["tracks"], "vias": p["vias"]})
+
+
 def _units(mils: float, origin: float = 0.0) -> int:
     return round((mils + origin) * UNITS_PER_MIL)
 
@@ -163,7 +231,7 @@ def dogleg(a, b) -> list[tuple]:
     (x1, y1), (x2, y2) = a, b
     dx, dy = x2 - x1, y2 - y1
     diag = min(abs(dx), abs(dy))
-    if diag < 1e-6 or abs(abs(dx) - abs(dy)) < 1e-6:
+    if diag < 0.5 or abs(abs(dx) - abs(dy)) < 0.5:        # (nearly) straight or exactly diagonal: one segment
         return [(x1, y1, x2, y2)]
     if abs(dx) > abs(dy):
         mx, my = x2 - math.copysign(diag, dx), y1

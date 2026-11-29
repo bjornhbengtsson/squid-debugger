@@ -3,7 +3,7 @@ object CopilotHudForm: TCopilotHudForm
   Top = 120
   BorderStyle = bsToolWindow
   Caption = 'Router copilot'
-  ClientHeight = 598
+  ClientHeight = 736
   ClientWidth = 470
   FormStyle = fsStayOnTop
   object pnlManual: TPanel
@@ -134,7 +134,7 @@ object CopilotHudForm: TCopilotHudForm
   object lblPartsHdr: TLabel
     Left = 8
     Top = 236
-    Width = 454
+    Width = 300
     Height = 13
     AutoSize = False
     Caption = 'Parts in play (select a component in Altium)'
@@ -144,6 +144,15 @@ object CopilotHudForm: TCopilotHudForm
     Font.Name = 'Tahoma'
     Font.Style = [fsBold]
     ParentFont = False
+  end
+  object btnSch: TButton
+    Left = 312
+    Top = 231
+    Width = 150
+    Height = 22
+    Caption = 'Schematic'
+    Visible = False
+    OnClick = btnSchClick
   end
   object lblPart1: TLabel
     Left = 8
@@ -285,14 +294,14 @@ object CopilotHudForm: TCopilotHudForm
     Left = 8
     Top = 378
     Width = 454
-    Height = 64
+    Height = 174
     AutoSize = False
     Caption = ''
     WordWrap = True
   end
   object lblPropHdr: TLabel
     Left = 8
-    Top = 446
+    Top = 556
     Width = 300
     Height = 13
     AutoSize = False
@@ -306,7 +315,7 @@ object CopilotHudForm: TCopilotHudForm
   end
   object lblProp: TLabel
     Left = 8
-    Top = 464
+    Top = 574
     Width = 454
     Height = 28
     AutoSize = False
@@ -315,7 +324,7 @@ object CopilotHudForm: TCopilotHudForm
   end
   object btnGhost: TButton
     Left = 310
-    Top = 442
+    Top = 552
     Width = 70
     Height = 21
     Caption = 'Show ghost'
@@ -323,15 +332,39 @@ object CopilotHudForm: TCopilotHudForm
   end
   object btnGhostClear: TButton
     Left = 384
-    Top = 442
+    Top = 552
     Width = 78
     Height = 21
     Caption = 'Clear ghost'
     OnClick = btnGhostClearClick
   end
+  object btnAccept: TButton
+    Left = 8
+    Top = 606
+    Width = 80
+    Height = 23
+    Caption = 'Accept'
+    OnClick = btnAcceptClick
+  end
+  object btnAcceptLock: TButton
+    Left = 92
+    Top = 606
+    Width = 110
+    Height = 23
+    Caption = 'Accept and lock'
+    OnClick = btnAcceptLockClick
+  end
+  object btnReject: TButton
+    Left = 206
+    Top = 606
+    Width = 80
+    Height = 23
+    Caption = 'Reject'
+    OnClick = btnRejectClick
+  end
   object edUrl: TEdit
     Left = 8
-    Top = 498
+    Top = 636
     Width = 376
     Height = 21
     ReadOnly = True
@@ -339,7 +372,7 @@ object CopilotHudForm: TCopilotHudForm
   end
   object btnCopy: TButton
     Left = 388
-    Top = 497
+    Top = 635
     Width = 74
     Height = 23
     Caption = 'Copy URL'
@@ -347,14 +380,14 @@ object CopilotHudForm: TCopilotHudForm
   end
   object edAsk: TEdit
     Left = 8
-    Top = 528
+    Top = 666
     Width = 376
     Height = 21
     Text = ''
   end
   object btnAsk: TButton
     Left = 388
-    Top = 527
+    Top = 665
     Width = 74
     Height = 23
     Caption = 'Ask'
@@ -362,7 +395,7 @@ object CopilotHudForm: TCopilotHudForm
   end
   object lblMsg: TLabel
     Left = 8
-    Top = 558
+    Top = 696
     Width = 454
     Height = 13
     AutoSize = False
@@ -370,7 +403,7 @@ object CopilotHudForm: TCopilotHudForm
   end
   object lblStatus: TLabel
     Left = 8
-    Top = 576
+    Top = 714
     Width = 454
     Height = 13
     AutoSize = False

@@ -680,6 +680,133 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** stay on Mechanical 15 (clearing was already safe, but the mix-up remains); hard-code another
   layer number (breaks silently if the layers are renumbered or the board file is replaced).
 
+## 43. Router copilot: Accept puts a proposal on the board as copper (Nov 29; NOT yet run in Altium)
+- **What:** three buttons under the proposal: Accept, Accept and lock, Reject. Accept turns the shown proposal into
+  real tracks (and vias) on its net. This is the first time the copilot creates copper; Bjorn lifted "do not route
+  yet" for it. It never moves or deletes existing copper, and one Ctrl+Z removes what it added.
+- **Guard rails:** a proposal that touches a net the engineer owns, breaks the power-width or keep-out rules, or
+  comes closer than 0.15 mm to another net's pad or copper is blocked, and a blocked proposal cannot be accepted.
+  Copper that came from an Accept is not mistaken for a hand edit; copper drawn by hand still locks its net.
+- **Why the clearance check now:** the only proposal source so far draws a straight line that ignores what is in
+  the way. Without the check, accepting one could short two nets.
+- **Tested without Altium:** 70 unit tests, including the whole accept and reject path on the real pad data.
+  **Not tested:** creating the copper in Altium, and whether the ratsnest follows.
+- **Alternatives:** generate a script per proposal and run it by hand (slower, easy to run the wrong one); let
+  Altium's DRC be the only clearance check (it reports after the copper exists, not before).
+
+## 44. Router copilot: first accepted copper in Altium; undo and Clear ghost fixed (Nov 29; fixes run the same day)
+- **Result of the first run (Nov 29):** Accept put two tracks on net NetD1_A between R3 and D1. Altium counted the
+  net as routed (1 of 369), its design rule check found no clearance error and no short, and the copilot did not
+  mistake the copper for a hand edit. The copper was undone afterwards; the board was not saved.
+- **Two faults found:** undoing an Accept took two Ctrl+Z (the first only brought the ghost lines back), and those
+  returned ghost lines could not be removed with Clear ghost.
+- **Fixes:** the ghost is cleared before the copper is made, so one Ctrl+Z removes exactly the accepted copper; and
+  Clear ghost now empties the whole ROUTE_PROPOSAL layer, which is the copilot's own.
+- **Second run (Nov 29), all pass:** one Ctrl+Z now removes an accepted route and the ghost stays away; Clear ghost
+  removes ghost lines that an undo brought back; Accept and lock locks the net; Reject files the proposal away
+  without touching the board; a proposal running across another net's pads is refused with the reason; a proposal
+  with a via gives a through-hole via on the right net. The board ended with no copper and was not saved.
+- **Found in that run:** short HUD messages disappeared within a second (fixed); and the two inner layers are set
+  up as signal layers, not planes, in Altium's layer stack, so a router would treat them as routable unless told.
+- **Found on the board, to fix by hand:** Altium's width rule allows exactly 10 mil for every net. It flagged the
+  0.2 mm track and would flag every 1.0 mm power track. It needs a range (0.15 to 2.0 mm) before real routing.
+- **Reference noted:** DeepPCB's description of its AI router (rules and intent first, router second; plane layers
+  wrongly typed as signal layers as the usual cause of bad autorouting). Recorded in `ROUTING_HITL.md` 14b with a
+  check for this board's two ground layers.
+
+## 45. Board made ready for routing: width rule opened up, inner layers turned into GND planes (DONE Nov 29)
+- **Width rule:** Altium's general routing-width rule allowed exactly 10 mil for every net, a default left from V0.
+  It is now a range: 0.15 mm minimum, 0.20 mm preferred, 2.00 mm maximum. The old "1A Routing" rule, which pinned
+  +VBUS to 10 mil, got the same range. Why: the first accepted 0.2 mm track was flagged, and every power track would
+  have been. The width each kind of net should have stays in `design/routing_constraints.yaml`.
+- **Ground planes:** layers 2 and 3 were ordinary signal layers in the layer stack, although the design treats them
+  as ground. They are now internal planes connected to GND. Altium immediately counted 16 ground connections as made
+  (369 unrouted became 353): the through-hole ground pins now reach the planes by themselves. Surface-mount ground
+  pads still need a via each.
+- **Why planes and not copper pours:** a plane needs no repouring after edits, connects through-hole pads and vias
+  automatically, and no router can put a track on it. Chosen by Bjorn.
+- **Alternatives:** GND polygon pours on signal layers (must be repoured, and a router has to be told separately to
+  stay off); leaving the rule and fixing violations by hand (every track would be a violation).
+- **Follow-up the same day:** the copilot's total briefly read 368 instead of 369. Altium reports a ground pin's
+  outline larger once it connects to a plane, so two neighbouring header pins looked joined. The copilot now measures
+  pads by their real copper. This also showed that pads had been taken 10 mil too large on every side before, which
+  made the spacing check stricter than intended.
+- **Not done:** Altium width rules per net class; the old "2A Routing" rule names nets that no longer exist and was
+  left alone. The server copy is not updated.
+
+## 46. Router copilot: first routes from a real router, Freerouting (Nov 29)
+- **What:** the board was exported from Altium in the Specctra format, routed by the open-source router Freerouting
+  (whole board in 72 seconds, nothing left unrouted), and its result is read back net by net as proposals for the
+  copilot. Nothing was put on the board: a Freerouting route is treated like any other proposal and still has to
+  pass the copilot's checks and an Accept.
+- **Result of the first look:** ordinary signal routes pass (CAN_INT, UART_TX, an SPI line). The 5 V target rail is
+  refused because Freerouting drew it 0.2 mm wide instead of at least 0.5 mm, and one LED net is refused for coming
+  0.13 mm from a neighbouring pad. That is the checks doing their job: the export gave the router one width and one
+  spacing for every net.
+- **Why Freerouting:** it is what the routing plan chose (do not write a router for this board). Its command-line
+  build needs no Java and is kept outside the repository.
+- **Not done:** giving the router the per-class widths, the 0.15 mm spacing and the list of nets it must leave
+  alone (power, switcher, crystal, CAN pair, ground). No Freerouting route has been accepted onto the board.
+- **Alternatives:** Altium's own autorouter (the plan's baseline to beat; no way to feed it the copilot's ownership
+  rules); a small grid router written in Python (no download, but cruder routes); the Java version of Freerouting
+  (needs a Java runtime installed).
+
+## 47. Trace widths per kind of net, applied automatically (Nov 29)
+- **What:** every net belongs to a class with a researched width (bench power 1.0 mm, USB power 0.6 mm, switcher
+  0.8 mm, logic power 0.3 mm, sense and CAN 0.25 mm, signals 0.2 mm; table in `ROUTING_HITL.md` section 17). These
+  widths now reach the router, are put on every proposed route before it is checked, and are shown in the copilot
+  window next to the proposal. A route that arrives too narrow is widened to its class width; if the wider copper no
+  longer keeps its distance, the proposal is refused.
+- **Router told what to leave alone:** power, the switcher, the crystal, the CAN pair, the sense nets and ground are
+  marked hand-routed and Freerouting no longer touches them. It routed the remaining 48 nets in 36 seconds; 41 of
+  them pass every check, 7 are refused (five come too close to a pad, two cross the buck-converter or crystal area).
+- **Why:** widths chosen once from the research should not depend on someone remembering them at each Accept.
+- **Alternatives:** Altium design rules per net class (needed anyway for Altium's own check, but they do not reach
+  Freerouting or the copilot's review); refusing every wrong-width proposal instead of widening it (safe but needs a
+  rerun for each one).
+- **Not done:** the two keep-out areas are not yet given to the router; nothing from Freerouting is on the board.
+
+## 48. Copilot: routing guidance per part, schematic link, suggestions for hand-routed nets (Nov 29)
+- **Guidance in the window:** selecting a part now shows what each of its nets is and how it should be routed:
+  ground, bench power, switch node, crystal, differential pair, sense line, debug signal, with the width, whether it
+  is routed by hand or by the router, the recommendation from the research and where it comes from. A capacitor
+  between a supply and ground is named as a decoupling capacitor with the placement rule for it.
+- **Schematic link:** a button opens the picture of the schematic sheet the selected part is on.
+- **Suggestions for hand-routed nets:** on request Freerouting also routes the nets that are meant to be routed by
+  hand (power, crystal, CAN pair, switch node, sense). They are offered as proposals marked "suggestion only".
+  The copilot still checks width, spacing and keep-out areas, but not the finer rules (no vias on the crystal,
+  the pair kept together), so they are a starting point for the hand route.
+- **Smarter automatic routes:** the router now knows the two keep-out areas, and the spacing check measures round
+  pads as round. Of the 48 automatically routed nets, 47 now pass every check (before: 41).
+- **Why:** the person accepting a route should see the rule for that net next to it, not have to look it up.
+- **Alternatives:** a link into the live schematic in Altium (cross-probing needs calls not yet proven here);
+  typing the guidance per part by hand (would drift from the net classes; it is derived from them instead).
+
+## 49. Copilot checks the finer routing rules (Nov 29)
+- **What:** a proposed route is now also refused when it breaks the special rule of its kind of net: a via on the
+  crystal lines (none allowed), a crystal or sense line that is too long, or the two CAN lines not running side by
+  side (at most 3 mm apart from each other). The two CAN lines are now always proposed together.
+- **Why:** the router's suggestions for these nets looked acceptable to the earlier checks (width, spacing, keep-out
+  areas) although they broke exactly the rules that make these nets special.
+- **Result:** Freerouting's suggestions for the crystal (2 vias, slightly too long) and for the CAN pair (routed as
+  two unrelated lines, more than 11 mm apart) are refused; its short sense-line suggestions pass.
+- **Alternatives:** leaving these rules to the reviewer's eye with the guidance text (easy to miss when accepting
+  many routes); telling Freerouting about pairs (its pair support through the Specctra file is limited).
+
+## 50. Ground vias planned for every surface-mount ground pad (Nov 29)
+- **What:** a tool plans the vias that connect the surface-mount ground pads to the two ground planes: one via
+  within 0.5 mm of each pad with a short track, and vias inside the large thermal pads. It found a free place for
+  all 119 pads (141 vias) and offers them in five batches as proposals in the copilot window. Nothing is on the
+  board until a batch is accepted.
+- **Why:** with solid ground planes this is how every ground pad gets its connection, and 119 by hand is slow and
+  easy to get wrong. A close via also keeps each part's return current path short.
+- **Checked for each via:** distance to other nets' pads and vias on both sides of the board, to neighbouring pads,
+  to the other planned vias and to the board edge.
+- **Not checked:** parts on the other side sitting over a via, the bottom artwork, and the rule of two vias for
+  power capacitors (one is planned).
+- **Alternatives:** via-in-pad everywhere (needs filled vias, more expensive); letting Freerouting fan out ground
+  (its first run did, with 230 vias placed for routing convenience, not next to the pads).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

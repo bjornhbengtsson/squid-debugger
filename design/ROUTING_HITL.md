@@ -345,3 +345,322 @@ Mechanical 15 turned out to be this board's "Top Courtyard". Bjorn chose a dedic
 - **Decision (Bjorn, Nov 29): a blocked proposal may still be drawn with Show ghost.** Drawing is not accepting, and
   seeing where a blocked route runs is how its block is judged. The card shows BLOCKED and the reason. Accept
   (step 4) must refuse a blocked proposal.
+
+## 14. Accept: a proposal becomes real copper (build step 4; code written Nov 29, NOT yet run in Altium)
+**This is the step that puts copper on the board.** Bjorn's earlier "do not route yet" was lifted for it on Nov 29.
+
+- **HUD buttons:** **Accept**, **Accept and lock**, **Reject** under the proposal card.
+- **What Accept does (Altium):** reads `route_session/apply.hud`, creates exactly the tracks and vias listed there
+  with their nets, clears the ghost, appends `{"cmd":"accept","proposal":"P-001","lock":false}` and triggers a dump.
+  It moves and deletes nothing that was on the board before. It is all or nothing: on any error the objects
+  created so far are removed again. One Ctrl+Z takes the accepted copper off.
+- **Who decides whether Accept is possible (Python):** `apply.hud` carries copper lines only for a `pending`
+  proposal. For a blocked one it carries `status=blocked` and no copper, so the HUD has nothing it could apply
+  (authority rules 1 and 4). The ghost of a blocked proposal can still be drawn.
+- **New hard check, clearance (`HF-CLEAR`):** proposed tracks and vias must keep `fab.clearance_preferred` (0.15 mm)
+  from every pad and all existing copper of another net on the same layer; pads without a net count too. Pads are
+  taken by their bounding box (slightly strict for rotated or round pads). Not checked: component bodies, the
+  board edge, pours, other proposals. Altium's own DRC stays the final word.
+- **Accepted copper is not a hand edit:** the accept command stores the proposal's copper in `accepted.json`. When
+  the next dump shows exactly that copper as new, the net is logged `accepted_copper` and keeps its owner state
+  (or becomes `LOCKED` with "Accept and lock"). Extra or moved copper on the net is still a hand edit and locks it.
+  Taking exactly the accepted copper off again (undo) is logged `accepted_copper_removed` and does not lock.
+- **Reject:** clears the ghost and files the proposal under `proposals/rejected/`; accepted ones go to `accepted/`.
+- **Manual mode for now:** proposals come only from `python tools/route/proposal.py demo NET`, a straight dogleg.
+  With the clearance check a demo line that runs over a pad is blocked; 30 nets have a demo line that passes.
+  A real proposal source (Freerouting, `ROUTING_PLAN.md`) is the next piece.
+- **To confirm in Altium (new calls):** assigning `Tr.Net`, creating a via (`eViaObject` factory, `LowLayer`,
+  `HighLayer`), `Board.AnalyzeNet`; whether the ratsnest (and so the routed count) follows the new copper; whether
+  the track ends connect to the pads without an open; Altium's DRC on the accepted net.
+
+### 14a. First run in Altium 26.11.1 (Nov 29, commit 5c3bb8d; board not saved) and the fixes that followed
+| Check | Result |
+|---|---|
+| HUD with Accept / Accept and lock / Reject | Pass |
+| Accept the NetD1_A demo | Pass: "ACCEPTED P-001: 2 tracks, 0 vias are copper now"; Top, 7.87 mil, R3-1 to D1-A; `Board.AnalyzeNet` exists |
+| Ratsnest follows | Pass: dump 368 connections, HUD 1 / 369 |
+| Ownership and log | Pass: not locked; `accept` then `accepted_copper`; file moved to `proposals/accepted/` |
+| Altium DRC on the accepted net | 0 clearance, 0 short, net no longer un-routed. 2 × Width Constraint: 7.87 mil against the board rule Min = Max = 10 mil (see below) |
+| Undo | **Needed two Ctrl+Z** (first brought the ghost back, second removed the copper); then 0 tracks, 369, `accepted_copper_removed`, not locked |
+| Accept and lock, Reject, blocked proposal, via | **Not tested yet** |
+
+Proven by this run: assigning `Tr.Net` to a scripted track, `Board.AnalyzeNet`, scripted track ends connect to pads.
+
+Fixes made after it (run in Altium the same day, table below):
+- **One Ctrl+Z for an Accept:** the ghost is now cleared *before* the copper is created, as its own undo step, so
+  the copper is the last step and one Ctrl+Z removes exactly it.
+- **Clear ghost empties the layer:** after the undo the ghost lines were back and Clear ghost removed 0 of them, even
+  with their keys listed again; the cause was not found. `ROUTE_PROPOSAL` is the copilot's own layer, so Clear now
+  removes every free track on it and no longer depends on `preview_drawn.txt` (kept as a record only). If Clear
+  still reports 0 while lines are visible, the board iterator is not returning undo-restored tracks: probe that.
+
+**Width rule (to do by hand in Altium before real routing):** the board's routing width rule is Min = Max = 10 mil
+for all nets, a leftover default. It flags every 0.2 mm signal track and would flag every 1.0 mm power track too,
+so it has to change whatever signal width is chosen. Set Design » Rules » Routing » Width to Min 0.15 mm,
+Preferred 0.2 mm, Max 2.0 mm; per-class rules (POWER_BENCH 1.0 mm and so on) come with the rules step of
+`ROUTING_PLAN.md`. `routing_constraints.yaml` stays the source of the widths.
+
+**Second run in Altium 26.11.1 (Nov 29, commit 36eceb9; board not saved):**
+
+| Check | Result |
+|---|---|
+| Leftover ghost from the first run | Already gone (undone by hand) before the run: Clear ghost "0 lines removed", dump 0 tracks / 369. Covered by the next-but-one row instead |
+| Accept NetD1_A, then **one** Ctrl+Z (Bjorn) | Pass: copper gone, no ghost back. Dump 0 tracks, 369, `accepted_copper_removed`, not locked. The dump after an Accept is copper-only: 408 ms |
+| Show ghost, Clear ghost, undo (ghost returns), Clear ghost | Pass: "ghost cleared: 2 lines removed from ROUTE_PROPOSAL" on the undo-restored lines |
+| Accept and lock (NetD2_A demo, 1 track) | Pass: `owners.json` LOCKED, reason "accepted and locked"; log `accept_lock` then `accepted_copper` (locked true) |
+| Undo of that locked accept | Copper gone, 0 / 369. The net **stays LOCKED and the reason changes to "hand edit"** (log `hand_edit_lock`, removed 1), not `accepted_copper_removed`. Probably right for a locked net, but note the difference |
+| Reject (CAN_INT demo) | Pass: "rejected P-001", ghost cleared, file in `proposals/rejected/`, no copper, owners unchanged |
+| Blocked (CAN_INT track across U6-13 and U6-14) | Pass: card "BLOCKED: clearance < 0.15 mm in 2 places (CAN_INT to U6-13 (CAN_SPI_SCK) 0.00 mm; CAN_INT to U6-14 (CAN_SPI_MOSI) 0.00 mm)"; Accept: "NOT accepted: the proposal is BLOCKED (see the card)"; dump 0 tracks |
+| Via (NetD3_A, D3-A to R7-1, via in the gap) | Pass: 2 tracks + 1 via, net NetD3_A, 23.62 / 11.81 mil; Altium labels the via "1:4" (Top to Bottom); 1 / 369. One undo removes all three; `accepted_copper_removed` |
+| End state | Full dump: 0 tracks, 0 free vias, 369 unrouted; ghost and proposals cleared |
+
+Proven by this run: the `eViaObject` factory with `LowLayer` / `HighLayer` and `Vi.Net`; undo-restored tracks are
+returned by the board iterator.
+
+- **Fix made during the run:** HUD-local messages ("ghost cleared…", "NOT accepted…") vanished within a second.
+  `state.hud` now carries several `message=` lines and the hold was counted down once per line. It is counted once
+  per tick now, and the last message line is shown.
+- **L2 / L3 (see 14b):** the Layer Stack Manager lists 4 copper layers: Top Layer, **Layer 1**, **Layer 2**, Bottom
+  Layer, each 1 oz copper foil. Layer 1 and Layer 2 are **signal layers, not internal planes** (View Configuration
+  lists all four under "Signal And Plane Layers" as Signal). So the GND intent exists only in
+  `routing_constraints.yaml`; a DSN export would offer both as routable.
+- The undo of the Accept-and-lock and of the via Accept was done by the session with Edit » Undo (its own accepts);
+  the single Ctrl+Z on the NetD1_A accept was pressed by Bjorn.
+- `owners.json` still holds NetD2_A as LOCKED from this test: delete it before real routing.
+
+### 14b. Reference: DeepPCB on Altium's OnTrack podcast (two posts by its head, Alain-Sam Cohen, seen Nov 29)
+Useful as a cross-check of this design, not as a dependency.
+- Their router is reinforcement-learning based, with a natural-language layer ("Cooper") on top that reads the board
+  and gets the design intent into the file before anything is routed. That is the same split as here: rules and
+  intent first (`routing_constraints.yaml`, later the Ask / Add-rule box), router second.
+- Their stated cause of "autorouters don't work": **ground and power layers typed as signal layers**, so the router
+  puts traces where a pour was meant. Questions users kept asking: where is my differential pair, why is this layer
+  not a power layer, where are my decoupling rules, why is this track this width. A router does not invent intent
+  that was never written down.
+- **Check for this board before any autorouting:** the layer tabs show L2 and L3 as "Layer 1" and "Layer 2", which
+  reads like signal layers, not internal planes. `routing_constraints.yaml` marks them non-routable and the plane
+  check fails on any track there, but the DSN export must say the same (or the layers get GND pours / become
+  planes) before Freerouting sees the board.
+- **Undo of an "Accept and lock" (answer to the question from the second run):** the net stays `LOCKED`; that is
+  intended, because locking was the engineer's explicit choice and a locked net only changes by a release (step 5).
+  The log used to call it a `hand_edit_lock` with reason "hand edit"; it is now `accepted_copper_removed` and the
+  owner record keeps its reason "accepted and locked".
+
+
+## 15. Board made ready for routing: width rules and ground planes (Nov 29, done in Altium, board saved)
+Both changes are in `hardware/DebugBoard.PcbDoc`. No copper, part or text was touched.
+
+**Width rules** (`tools/altium/board_setup.pas`: `RunRulesProbe` read-only, `RunWidthRule`; in `RouterCopilot.PrjScr`):
+
+| Rule | Scope | Before | After |
+|---|---|---|---|
+| Width | All | 10 / 10 / 10 mil (min / preferred / max) | 0.15 / 0.20 / 2.00 mm (5.91 / 7.87 / 78.74 mil) |
+| 1A Routing | `+3.3V RPI`, `+VBUS`, `+VBUS_O` (only `+VBUS` exists on V1) | 10 / 10 / 10 mil | same range as above |
+| 2A Routing | six V0 net names, none on V1 | 21 / 25 / 25 mil | unchanged: it applies to nothing |
+
+Read back from the board after the change. Altium's rules now only bound the width; the width **per net class** stays
+in `routing_constraints.yaml` and is checked by the copilot (power width check). Per-class Altium rules are still to do.
+
+**Ground planes:** in the Layer Stack Manager the Type of **Layer 1** and **Layer 2** was changed from Signal to
+**Plane** (stack symmetry changed both together; pullback 20 mil), saved to the PCB, and each plane was given the
+net **GND** (double-click on the plane, "Connect to Net"). View Configuration lists them as Plane. Thickness and
+dielectric values were kept (1 oz foil on all four layers, 2.8 mil prepreg, 59 mil core).
+- Effect: Altium's unrouted count went from **369 to 353**; 119 of the remaining connections are GND. The 16 that
+  closed are GND pads with a hole (headers, jacks, the Pico). Every SMD GND pad still needs a via to the plane.
+- The HUD first showed "15 / 368" instead of 16 / 369. **Cause found and fixed the same day:** the dump took each
+  pad's `BoundingRectangle`, and for a through-hole pad on a plane net Altium adds the plane relief to it (about
+  10 mil per side). Header pins P3-5 and P3-6 then overlapped and were counted as already joined. The dump now builds
+  the pad box from the pad's own copper (`x`, `y`, `TopXSize`, `TopYSize`, `Rotation`). Rerun: total 369, routed 16,
+  unrouted 353.
+- **Side finding: pad boxes were 10 mil too big per side all along.** Compared with the new copper-size boxes, 343 of
+  467 pads in the old data were larger by up to 10 mil on each side (for example eFuse pin 1: 43.6 mil wide in the
+  old box, 23.6 mil of real copper). So the clearance check (`HF-CLEAR`) has been stricter than intended by about
+  0.25 mm, which is why so few demo lines passed. With live dumps it now measures to the real copper. The file
+  `tools/altium/pcb_dump.txt` (from `DumpV1`, used when there is no live dump and by the tests) still has the large boxes.
+- A router can no longer place tracks on the inner layers, which is what `routing_constraints.yaml` already said.
+
+Learned on the way:
+- Proven calls: `eRule_MaxMinWidth`, `O.Name`, `O.Scope1Expression`, `MinWidth` / `MaxWidth` / `FavoredWidth[layer]`,
+  `O.BeginModify` / `EndModify` on a rule.
+- **No other script can run while the HUD is open** ("Another script executing now"): close the HUD first.
+- Altium reloads the script project when a file is added to the `.PrjScr`, which closes the HUD.
+- The Type column of the Layer Stack Manager is an ordinary drop-down and works through computer use; the
+  right-click menu of the View Configuration panel does not.
+
+## 16. A real proposal source: Freerouting (first round trip, Nov 29)
+The demo dogleg is no longer the only source of proposals. Chain, all run on this PC:
+
+1. **Altium:** File » Export » Specctra Design → `route_session/DebugBoard.dsn` (Setup Specctra Router: defaults plus
+   "Protect Pre-Routes"). The export also writes `DebugBoard.cctpref` beside the board; move it to `route_session/`.
+2. **Freerouting 2.6.0 command-line build** (`freerouting-cli-2.6.0-windows-x64.zip` from the project's GitHub
+   releases, SHA-256 checked against its checksum file; self-contained, **no Java needed**). It is not in the
+   repository: unpacked to `../route_tools/freerouting-cli-2.6.0/` beside the repo. `python tools/route/ses.py run`.
+3. **`tools/route/ses.py`** reads the `.ses` result: `list` shows every routed net, `take NET …` writes one proposal
+   per net into `route_session/proposals/`. From there everything is as before: the copilot reviews it, the HUD
+   shows the ghost, Accept makes copper.
+
+| Check | Result |
+|---|---|
+| DSN export after the plane change | Layers: TopLayer signal, **InternalPlane1 / InternalPlane2 type power on GND**, BottomLayer signal. Rule: width 7.874 mil, clearance 5 mil. 114 nets. The footprint vias are exported as `protect` |
+| Freerouting, 3 passes, class GND ignored | 72 s: fanout 4 s, routing 16 s, optimiser 56 s. **0 unrouted, 0 violations**, 208 vias, 3.88 m of track. 98 nets in the result |
+| Coordinates | The `.ses` is in absolute Altium units (10000 per mil); minus the board origin they land on the pads: the CAN_INT proposal starts at U1-GP20 |
+| Copilot review of Freerouting's nets | CAN_INT, UART_TX, CAN_SPI_SCK: **pending**. NetD1_K: BLOCKED, 0.13 mm to U4-1 (the DSN allows 5 mil = 0.127 mm, the copilot wants 0.15). +5V_TGT: BLOCKED, 34 of 34 tracks 0.20 mm instead of ≥ 0.50, and copper in a zone. GND: BLOCKED (clearance) |
+| Ghost in Altium | CAN_INT: "P-001: 23 ghost lines on ROUTE_PROPOSAL, mechanical 21" (2 Top pieces, dashed Bottom pieces, 2 via octagons) |
+
+What this shows: the round trip works, and the copilot's checks catch exactly what the exported rules lack.
+**Not done, in the order it matters:**
+- The DSN carries one width and one clearance for everything. Before Freerouting's power routes are usable, the net
+  classes of `routing_constraints.yaml` must reach it (class widths, 0.15 mm clearance, the fab via 0.6 / 0.3 mm):
+  patch the `.dsn` in Python (`dsn_check.py` in `ROUTING_PLAN.md`) or set Altium net classes and rules and re-export.
+- Freerouting routed **every** net, including the ones the plan says to hand-route (switcher, crystal, CAN pair) and
+  GND on the signal layers (it fanned out 381 SMD pins with 230 vias). Releasing only chosen nets or classes
+  (`release` command, build step 5) and passing the rest as fixed is not built.
+- Altium reports "Duplicate Pins": U14 to U17 each have two pads named 1 (pin 1 and the thermal pad). Freerouting
+  accepted the file; Specctra proper would not. Renaming the thermal pad (for example to 9) fixes it at the source.
+- Via hole: the `.ses` gives only the via pad (20.48 mil); proposals use the hole of the board's via style (9.84 mil).
+- No Accept of a Freerouting proposal has been run yet.
+
+## 17. Researched widths everywhere: into the router, onto the card, into the copper (Nov 29)
+The widths per kind of net come from `ROUTING_RESEARCH.md` and live in `routing_constraints.yaml → net_classes`.
+They now take effect at three places, so no route can reach the board at a width nobody chose.
+
+| Class | Nets | Width | Routed by |
+|---|---|---|---|
+| GND | 1 | planes, no tracks | nobody (vias to L2 / L3) |
+| SWITCHER | 2 | 0.80 mm | hand |
+| CLOCK | 2 | 0.20 mm | hand |
+| POWER_BENCH | 12 | 1.00 mm (0.50 mm allowed at fine pins) | hand |
+| POWER_USB | 3 | 0.60 mm | hand |
+| ANALOG_SENSE | 28 | 0.25 mm | hand |
+| CAN_DIFF | 2 | 0.25 mm, gap 0.20 mm | hand |
+| POWER_LOGIC | 3 | 0.30 mm | Freerouting |
+| MONITOR | 7 | 0.20 mm | Freerouting |
+| DEBUG | 12 | 0.20 mm | Freerouting |
+| SIGNAL | 26 | 0.20 mm | Freerouting |
+
+1. **Into the router (`ses.patch_dsn`, used by `ses.py run`):** the exported `.dsn` gets one Specctra `(class …)` per
+   net class with its width, the board clearance goes from 5 mil to 0.15 mm (5.9055 mil), and the classes in
+   `freerouting.ignore_net_classes` are passed to Freerouting as "leave alone". The original export is not changed;
+   the patched copy is `route_session/fr/in.dsn`.
+2. **Onto every proposal (`proposal.apply_class_widths`, called by the orchestrator before any check):** a track
+   narrower than its class allows is widened to the class width; a neck-down between `width_min_at_pins` and the full
+   width is kept; a wider track is kept. The clearance check then runs on the widened copper, so a widening that no
+   longer fits shows as BLOCKED instead of slipping through. `apply.hud` (what Accept creates) and `accepted.json`
+   carry the same widths.
+3. **Onto the card:** the HUD shows class and width of the proposal's nets, for example
+   `P-001 CAN_INT Top 25.0 mm 0 vias (freerouting) [SIGNAL 0.20 mm]`, and `[POWER_BENCH 1.00 mm, widened from 0.20]`
+   when the source drew it too narrow.
+
+**Run Nov 29** (`python tools/route/ses.py run 20`, 36 s):
+- All 48 nets of the four routed classes are complete; the seven hand-routed classes were left alone (the result only
+  echoes their existing footprint vias). Drawn widths: POWER_LOGIC 0.30 mm, the rest 0.20 mm.
+- Copilot review of those 48: **41 pending, 7 blocked.** Clearance: CAN_RX and DIS_5V cross the GND jack TP5,
+  CAN_S crosses the thermal pad of U17, DIS_12V touches U6-17, MCU_RESET touches P4-2 (the `.dsn` pad shapes of these
+  parts are evidently smaller than the real copper; to check). Zones: DIS_5VRF runs through the crystal zone and
+  ST_3V3 through the switcher zone, which Freerouting was not told about.
+- In Altium: card "P-001 CAN_INT Top 25.0 mm 0 vias (freerouting) [SIGNAL 0.20 mm]", ghost drawn from the new result.
+
+**Not done:** keep-out zones and the fab via (0.6 / 0.3 mm) into the `.dsn`; Altium design rules per net class (the
+Altium rules still only bound the width, section 15); neck-down is accepted anywhere, not only at pins; no Accept of
+a Freerouting route yet.
+
+## 18. Smarter proposals, suggestions for hand-routed nets, and routing guidance in the HUD (Nov 29)
+
+**Keep-out zones reach the router.** `freerouting.keepout_zones` in `routing_constraints.yaml` (switcher zone,
+crystal zone) is written into the patched `.dsn` as Specctra keepouts on Top and Bottom. Rerun: no auto route crosses
+either zone any more (before: DIS_5VRF through the crystal zone, ST_3V3 through the switcher zone).
+
+**Round pads are measured as round.** The dump now carries each pad's shape (`"sh"`, the number of `Pd.TopShape`;
+1 = Round, 2 = Rectangular, 9 = Rounded Rectangle on this board: 38 / 227 / 231 pads). The clearance check treats a
+round pad as a circle, or as an oval when its two sizes differ; other shapes stay boxes. The earlier refusals against
+the GND jack TP5 and the header pins were corners of boxes around round pads, not real conflicts.
+Result for the 48 auto-routed nets: **47 pending, 1 blocked** (DIS_5V, 0.05 mm from a footprint via of +5V_TGT; real).
+
+**Suggestions for the hand-routed classes (the option Bjorn asked for).** `python tools/route/ses.py suggest`
+runs Freerouting a second time with only GND left alone and without the keepouts, into `fr/suggest.ses` (3 min 15 s).
+`ses.py take NET` finds a hand-routed net there. Such a proposal can be shown and accepted like any other, but the
+card says what it is:
+`P-001 CAN_H Bottom+Top 23.5 mm 1 vias (freerouting) [CAN_DIFF 0.25 mm, HAND-ROUTE class: suggestion only]`.
+First look at the suggestions: CAN_H, CAN_OSC_1, NetC21_2 (switch node), ILM_LIM_3V3 and +VBUS come out pending;
++5V_TGT is BLOCKED (drawn 0.40 mm, widened to 1.00 mm, then too close in 10 places and through the crystal zone).
+**Pending does not mean good here:** the copilot checks width, spacing and zones only. It does not check that the
+crystal nets have no vias (the suggestion has two), that the CAN pair runs coupled, or the length limits. Use these
+as a starting point for the hand route, not as the route.
+
+**Routing guidance per part (`tools/route/guide.py`).** Selecting one part shows at once, without a click:
+- its schematic sheet, with a button **Schematic: Sheet N** that opens the sheet's picture
+  (`screenshots/V1_sheetN_*.png`; the sheet comes from the `.SchDoc` files, 161 of 161 parts found),
+- each of its nets by kind, in capitals, with width, hand- or auto-routed, the recommendation and its source section
+  in `ROUTING_RESEARCH.md`. Example for U6: `CRYSTAL CAN_OSC_2, CAN_OSC_1: 0.20 mm, hand-routed. hand-route on the
+  outer layer, no vias, under 12 mm, GND guard, nothing routed under Y1 (RES 4.4)`,
+- special roles: **DECOUPLING CAPACITOR** (a capacitor between a supply net and GND), **DIFFERENTIAL PAIR**,
+  **CRYSTAL**, **SWITCH NODE / BOOT**, **SENSE / THRESHOLD**, **BENCH POWER**, **GROUND**,
+- then the datasheet notes as before.
+The form is 110 px taller for this. Run in Altium: U6 shows the button and the six guidance lines; the button
+opened the sheet picture in the default viewer.
+
+**Not done:** checks for "no vias", coupled length of the pair and maximum length; a decoupling capacitor is found by
+its nets (supply and GND), not matched to the pin it serves; the Schematic button opens the whole sheet, not the
+part's position on it; the sheet pictures are as old as the last Smart PDF export; pad shape 9 (rounded rectangle)
+is still measured as a box.
+
+## 19. Class rules as a hard check, and where the copilot stands (Nov 29)
+
+**New hard check `HF-CLASS`** (`bridge.class_rule_check`, part of every proposal review), from keys of the net class:
+
+| Key | Meaning | Set for |
+|---|---|---|
+| `max_vias` | at most this many vias on the net | CLOCK: 0 (new key) |
+| `max_length_mm` | total track length of the net | CLOCK 12, ANALOG_SENSE 8 |
+| `diff_pair` + `gap` + `max_uncoupled_mm` | both nets in ONE proposal; each may run without its partner within width + 1.5 × gap on the same layer for at most this length | CAN_DIFF: gap 0.20, 3 mm |
+
+`ses.py take CAN_H` now brings CAN_L into the same proposal. Result on Freerouting's suggestions:
+- CAN_H + CAN_L: **BLOCKED**, 11.5 mm and 12.9 mm not beside each other (limit 3 mm). Freerouting routes them as
+  two separate nets.
+- CAN_OSC_1 / CAN_OSC_2: **BLOCKED**, 2 vias each (0 allowed) and 12.2 / 14.2 mm (limit 12).
+- ILM_LIM_3V3 (6.0 mm), ILM_LIM_12V (5.1 mm): pending. The 48 auto nets: still 47 pending, 1 blocked.
+So the suggestions for the crystal and the CAN pair are not acceptable as they come, which is what the research
+said: those are hand routes.
+
+**Where the copilot stands against the build order (section 8):**
+
+| Step | State |
+|---|---|
+| 1 Read-only HUD | Done, run in Altium |
+| 2 Bridge dump, hand-edit lock | Done, run in Altium |
+| 3 Ghost preview | Done, run in Altium |
+| 4 Accept one proposal as copper | Done with demo proposals; **no Freerouting route accepted yet** |
+| 5 Release / lock / retry commands; Assist; Auto | **Not built.** Buttons log only. No batch accept: 47 routes means 47 Accepts |
+| 6 Ask / add-rule through Claude | **Not built** (the Ask box logs the text) |
+| 7 Parts strip, datasheets, guidance | Done; layout page verified for 1 of 19 part types |
+| Proposal source | Freerouting round trip works for the 48 auto nets; nets are routed one result at a time and **not re-routed around copper accepted since**, so later accepts can collide (the clearance check catches it, the fix is a rerun with the accepted copper exported as fixed) |
+
+**Where the board stands:** 0 of 369 connections routed by track; 16 made by the planes. Left: 119 GND connections
+(a via per SMD ground pad; no tool for it yet), the hand routes (bench power, switcher, crystal, CAN pair, sense:
+about 49 nets), 48 auto nets ready as proposals, then Altium DRC, teardrops and the open pre-order items.
+
+## 20. Ground vias for surface-mount GND pads (`tools/route/gndvias.py`, Nov 29)
+With L2 / L3 as GND planes every SMD ground pad needs its own via. The tool plans them from the last board dump and
+writes them as ordinary proposals in batches of 25 pads, so they pass the same review, ghost and Accept as a route.
+
+Rule applied (class GND; `ROUTING_RESEARCH` 5.2, 5.3): one via within 0.5 mm of the pad.
+- **Ordinary pad:** one via beside the pad, joined by a 0.30 mm track on the pad's layer. Positions are tried pointing
+  away from the part first, then round in 22.5 degree steps, at 0.05 / 0.25 / 0.50 mm from the pad edge. The power via
+  (0.8 / 0.4 mm) is tried first, then the default via (0.6 / 0.3 mm).
+- **Thermal pad** (both sides at least 2 mm): vias inside the pad on a 1.3 mm grid, 0.60 / 0.33 mm.
+- **A pad that already carries a GND via of its footprint** is left alone.
+- A position is used only if via and track keep 0.15 mm to every other net's pad, footprint via and copper on **both
+  sides** (a via goes through the board), 0.10 mm to other GND pads, 0.20 mm to vias already planned, and 0.40 mm to
+  the board edge. A pad with no free position is reported, never forced.
+
+**Plan for this board** (3 s): 119 pads get **141 vias** in 5 proposals: 107 with the 0.8 mm via, 4 with the 0.6 mm
+via, 8 thermal-size pads. Skipped: U7-2 and U8-2
+(footprint via already there). No pad was left without a position. All five proposals review as **pending**.
+In Altium: "P-001: 225 ghost lines on ROUTE_PROPOSAL" for the first batch (25 vias as octagons and 25 short tracks).
+**Nothing accepted yet.**
+
+**Not checked by the planner:** component bodies on the other side (a via may end up under a part on the far side:
+electrically fine, look before accepting), silkscreen and the bottom artwork (a via punches a hole in it), the
+rounded board corners, "two vias for power capacitors" (one is planned), and TI's six-via pattern on the larger
+copper area under the eFuse (four fit in the pad itself). Positions are not optimised for the return path of a
+particular signal: they are the nearest free spot.

@@ -1,5 +1,8 @@
 { Router copilot HUD (design/ROUTING_HITL.md, build steps 1, 2, 3 and 7).
-  It never touches copper, parts or text. The ONLY board objects it creates or deletes are its own "ghost" tracks
+  It writes to the board in exactly two places, each only on a button press:
+  1. Accept / Accept and lock (build step 4) turns the current PENDING proposal into real tracks and vias with nets.
+     It never moves or deletes existing copper, parts or text, and one Ctrl+Z takes the accepted copper off again.
+  2. Show ghost / Clear ghost: the ONLY other board objects it creates or deletes are its own "ghost" tracks
   on the mechanical layer named ROUTE_PROPOSAL (no net), and only when Show ghost / Clear ghost is pressed: see the ghost preview section.
   Everything else is read-only. It reads the selection, reads route_session\state.hud and
   parts.hud (written by tools/route/copilot.py) and appends commands to route_session\commands.jsonl.
@@ -16,7 +19,7 @@
 Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-Debugger\';
       PillOn  = 11855540;   { light green, as a plain number (blue*65536 + green*256 + red) }
       PillOff = 15790320;   { light grey }
-      FullHeight = 598;     { ClientHeight in the .dfm }
+      FullHeight = 736;     { ClientHeight in the .dfm }
       SmallHeight = 78;     { pills + progress text + bar }
       BrX0 = 11558.4886;    { board origin in mils: the same frame as DumpV1 / pcb_dump.txt and the zone rectangles }
       BrY0 = 3895.504;
@@ -24,7 +27,7 @@ Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-D
       DumpEvery = 10;       { auto dump period in timer ticks (seconds) }
       FullEvery = 30;       { every 30th dump re-reads components and pads even on the timer (placement may have changed) }
 
-Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo : String;   { GDumpInfo: last dump, shown in the status line }
+Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo, GSch : String;   { GSch: schematic sheet picture of the first selected part }   { GDumpInfo: last dump, shown in the status line }
     GTicks, GStale, GSelMode, GColorOk, GMsgHold, GCollapsed : Integer;
     GGhostLayer : Integer;   { layer number of the ROUTE_PROPOSAL mechanical layer, found at run time; 0 = not found }
     GGhostName : String;     { that layer's name on this board (it may have been renamed), or why it cannot be used }
@@ -156,14 +159,14 @@ Begin
 End;
 
 Procedure UpdateState;
-Var T, Ln, K, V, Checks, Beat, St : String; I : Integer;
+Var T, Ln, K, V, Checks, Beat, St, Msg : String; I, HasMsg : Integer;
 Begin
   T := LoadText(GRoot + 'route_session\state.hud');
   If T = '' Then Begin
     lblProgress.Caption := 'no state yet - run: python tools/route/copilot.py --watch';
     Exit;
   End;
-  Checks := ''; Beat := '';
+  Checks := ''; Beat := ''; Msg := ''; HasMsg := 0;
   GBuf := T;
   While GBuf <> '' Do Begin
     Ln := PopLine;
@@ -178,7 +181,7 @@ Begin
       Else If K = 'progress_bar' Then lblBar.Caption := V
       Else If K = 'owners_text' Then lblOwners.Caption := 'Owners:  ' + V
       Else If K = 'proposal_text' Then lblProp.Caption := V
-      Else If K = 'message' Then Begin If GMsgHold > 0 Then GMsgHold := GMsgHold - 1 Else lblMsg.Caption := V; End
+      Else If K = 'message' Then Begin Msg := V; HasMsg := 1; End
       Else If K = 'check' Then Begin
         St := Field(V, 1);
         If St = 'OK' Then St := '[ok]   ' Else If St = 'WARN' Then St := '[ ! ]   ' Else If St = 'FAIL' Then St := '[ X ]   ' Else St := '[ -- ]   ';
@@ -187,6 +190,10 @@ Begin
     End;
   End;
   lblChecks.Caption := Checks;
+  { Found in Altium on Nov 29: state.hud carries several message= lines, and the hold was counted down once per LINE, so a
+    HUD-local message (ghost cleared, NOT accepted...) vanished within a second. Now once per tick; the last line is shown. }
+  If GMsgHold > 0 Then GMsgHold := GMsgHold - 1
+  Else If HasMsg = 1 Then lblMsg.Caption := Msg;
   If Beat = GLastBeat Then GStale := GStale + 1 Else GStale := 0;
   GLastBeat := Beat;
   If GStale >= 5 Then lblStatus.Caption := 'tick ' + IntToStr(GTicks) + ' - state not updating for ' + IntToStr(GStale) + ' s (is copilot.py --watch running?)'
@@ -209,7 +216,7 @@ Begin
   If Des <> '' Then Begin
     I := Pos(#10 + Des + '|', Parts);   { every data line follows the header line, so it starts after a line feed }
     If I > 0 Then Begin
-      Ln := Copy(Parts, I + 1, 2000);
+      Ln := Copy(Parts, I + 1, 6000);   { the notes field carries the routing guidance: long lines }
       I := Pos(#10, Ln);
       If I > 0 Then Ln := Copy(Ln, 1, I - 1);
       Ln := Trim(Ln);
@@ -226,6 +233,11 @@ Begin
   BLay.Visible := Ds <> '';
   BNotes.Visible := Notes <> '';
   If Ds <> '' Then BLay.Caption := Field(Ln, 6);
+  If N = 1 Then Begin   { parts.hud fields 8 / 9: picture of the schematic sheet, and its label }
+    GSch := Field(Ln, 8);
+    btnSch.Visible := GSch <> '';
+    If GSch <> '' Then btnSch.Caption := 'Schematic: ' + Field(Ln, 9);
+  End;
 End;
 
 Procedure UpdateParts(Sel : String);   { Sel = 'U6 D7 ' }
@@ -243,7 +255,8 @@ Begin
   If I > 0 Then lblMore.Caption := '+ ' + IntToStr(I) + ' more selected (showing the first 4)' Else lblMore.Caption := '';
   If D1 = '' Then lblPartsHdr.Caption := 'Parts in play (select a component in Altium)'
   Else lblPartsHdr.Caption := 'Parts in play';
-  lblNotes.Caption := '';
+  If (D1 <> '') And (D2 = '') Then lblNotes.Caption := GNote1   { one part selected: show its routing guidance at once }
+  Else lblNotes.Caption := '';
   If (D1 <> '') And (Parts = '') Then lblMore.Caption := 'parts.hud not found - run: python tools/route/copilot.py';
 End;
 
@@ -324,6 +337,33 @@ Begin
   Result := '"x1":' + BM(Rc.Left, BrX0) + ',"y1":' + BM(Rc.Bottom, BrY0) + ',"x2":' + BM(Rc.Right, BrX0) + ',"y2":' + BM(Rc.Top, BrY0);
 End;
 
+{ Found in Altium on Nov 29: once a through-hole pad connects to an internal plane, Pd.BoundingRectangle grows by the
+  plane relief (about 10 mil per side). P3-5 and P3-6 then overlapped, counted as already joined, and the total went
+  from 369 to 368; the clearance check also saw fatter pads. The box is now built from the pad's own copper size:
+  x, y, TopXSize, TopYSize, Rotation (all already run here by place_v1.pas ProbePads). At 90 / 270 degrees X and Y
+  swap; at any other angle the larger size is used both ways (slightly strict, never too small). }
+Function PadBox(Pd : IPCB_Pad) : String;
+Var HX, HY, R : Integer;
+Begin
+  HX := Pd.TopXSize Div 2; HY := Pd.TopYSize Div 2;
+  R := Round(Pd.Rotation) Mod 180; If R < 0 Then R := R + 180;
+  If R = 90 Then Begin R := HX; HX := HY; HY := R; End
+  Else If R <> 0 Then Begin
+    If HY > HX Then HX := HY Else HY := HX;
+  End;
+  Result := '"x1":' + BM(Pd.x - HX, BrX0) + ',"y1":' + BM(Pd.y - HY, BrY0) + ',"x2":' + BM(Pd.x + HX, BrX0) + ',"y2":' + BM(Pd.y + HY, BrY0);
+End;
+
+Function PadShape(Pd : IPCB_Pad) : String;   { Pd.TopShape as a number (1 = Round); '0' when this Altium has no such property }
+Begin
+  Result := '0';
+  Try
+    Result := IntToStr(Pd.TopShape);
+  Except
+    Result := '0';
+  End;
+End;
+
 Function BIter(Board : IPCB_Board; Kind : Integer; Copper : Boolean) : IPCB_BoardIterator;
 Var It : IPCB_BoardIterator;
 Begin
@@ -364,7 +404,7 @@ Begin
     While Pd <> Nil Do Begin
       N := ''; If Pd.Net <> Nil Then N := JsonEsc(Pd.Net.Name);
       If FirstPad = 1 Then Begin Lead := ''; FirstPad := 0; End Else Lead := ',';
-      P.Add(Lead + '{"d":"' + D + '","p":"' + JsonEsc(Pd.Name) + '","l":"' + Layer2String(Pd.Layer) + '",' + BBox(Pd.BoundingRectangle) + ',"n":"' + N + '"}');
+      P.Add(Lead + '{"d":"' + D + '","p":"' + JsonEsc(Pd.Name) + '","l":"' + Layer2String(Pd.Layer) + '",' + PadBox(Pd) + ',"sh":' + PadShape(Pd) + ',"n":"' + N + '"}');
       Pd := G.NextPCBObject;
     End;
     C.GroupIterator_Destroy(G);
@@ -510,7 +550,7 @@ End;
 { ---------------------------------------------------------------- ghost preview (ROUTING_HITL.md build step 3)
   THE ONLY PART OF THIS FILE THAT WRITES TO THE BOARD. Show ghost draws the current proposal (route_session\preview.hud,
   written by tools/route/copilot.py) as plain tracks on the ROUTE_PROPOSAL mechanical layer: no net, no copper, no electrical effect.
-  Every track it adds is listed in route_session\preview_drawn.txt, and Clear ghost removes exactly the listed tracks
+  The layer is the copilot's own, so Clear ghost removes every free track on it (preview_drawn.txt is only a record)
   and nothing else, so anything else on that layer is safe. Each draw / clear is one undo step (Ctrl+Z).
   The board tab shows as modified afterwards: clear the ghost before saving the board.
   Already run in this Altium by place_v1.pas: PCBObjectFactory(eTrackObject, eNoDimension, eCreate_Default), AddPCBObject,
@@ -575,31 +615,32 @@ Begin
   End;
 End;
 
-Function GhostClear(Board : IPCB_Board) : Integer;   { removes the listed ghost tracks; returns how many }
-Var Reg : String; It : IPCB_BoardIterator; O : IPCB_Track; Lst : TInterfaceList; I : Integer; Empty : TStringList;
+Function GhostClear(Board : IPCB_Board) : Integer;   { removes every free track on the ROUTE_PROPOSAL layer; returns how many }
+Var It : IPCB_BoardIterator; O : IPCB_Track; Lst : TInterfaceList; I : Integer; Empty : TStringList;
 Begin
   Result := 0;
   If GGhostLayer = 0 Then Exit;
-  Reg := LoadText(GRoot + 'route_session\preview_drawn.txt');
-  If Pos('<', Reg) = 0 Then Exit;
+  { ROUTE_PROPOSAL is the copilot's own layer (found by name), so everything free on it is a ghost. Until Nov 29 only
+    the tracks listed in preview_drawn.txt were removed; that left ghosts behind which an undo (Ctrl+Z) had brought
+    back, because Clear then removed 0 of them. Footprint tracks (InComponent) are never touched.
+    Found in Altium on Nov 29: mechanical layers above 16 have large layer numbers (mechanical 21 = 67108885) that do not
+    fit a classic layer set; with AddFilter_LayerSet the iterator returns no track on such a layer. With NO layer
+    filter it returns every track and O.Layer gives the real number, so the layer is compared here. }
   Lst := TInterfaceList.Create;
   It := Board.BoardIterator_Create;
   It.AddFilter_ObjectSet(MkSet(eTrackObject));
-  { Found in Altium on Nov 29: mechanical layers above 16 have large layer numbers (mechanical 21 = 67108885) that do not
-    fit a classic layer set. With AddFilter_LayerSet(MkSet(GGhostLayer)) or AddFilter_LayerSet(AllLayers) the iterator
-    returned no track on such a layer, so Clear ghost removed 0 and a second Show ghost did not replace the first.
-    With NO layer filter the iterator returns every track (1745 on this board) and O.Layer gives the real number,
-    so the layer is compared here instead. }
   It.AddFilter_Method(eProcessAll);
   O := It.FirstPCBObject;
   While O <> Nil Do Begin
-    If (O.Layer = GGhostLayer) And (Not O.InComponent) And (Pos(GhostKey(O), Reg) > 0) Then Lst.Add(O);
+    If (O.Layer = GGhostLayer) And (Not O.InComponent) Then Lst.Add(O);
     O := It.NextPCBObject;
   End;
   Board.BoardIterator_Destroy(It);
-  PCBServer.PreProcess;
-  For I := 0 To Lst.Count - 1 Do Board.RemovePCBObject(Lst.Items[I]);
-  PCBServer.PostProcess;
+  If Lst.Count > 0 Then Begin
+    PCBServer.PreProcess;
+    For I := 0 To Lst.Count - 1 Do Board.RemovePCBObject(Lst.Items[I]);
+    PCBServer.PostProcess;
+  End;
   Result := Lst.Count;
   Lst.Free;
   Empty := TStringList.Create;
@@ -617,7 +658,7 @@ Begin
   If Pos('seg=', T) = 0 Then Begin Result := 'no proposal to draw (is copilot.py running, and is there a proposal?)'; Exit; End;
   Old := GhostClear(Board);
   Reg := TStringList.Create;
-  Reg.Add('# ghost tracks drawn by the router copilot on ROUTE_PROPOSAL; Clear ghost removes exactly these');
+  Reg.Add('# ghost tracks last drawn by the router copilot on ROUTE_PROPOSAL (a record; Clear ghost empties the whole layer)');
   N := 0; Id := '';
   PCBServer.PreProcess;
   GBuf := T;
@@ -643,6 +684,131 @@ Begin
   Reg.Free;
   Result := Id + ': ' + IntToStr(N) + ' ghost lines on ' + GGhostName;   { kept short: the message line is 454 px wide }
   If Old > 0 Then Result := Result + ', replaced ' + IntToStr(Old);
+End;
+
+{ ---------------------------------------------------------------- accept: proposal -> real copper (ROUTING_HITL.md build step 4)
+  THE ONLY PART OF THIS FILE THAT CREATES COPPER. It runs only from the Accept buttons and creates exactly the tracks and
+  vias listed in route_session\apply.hud, which tools/route/copilot.py writes ONLY for a pending proposal (not blocked:
+  no LOCKED net, width / zone / clearance checks passed). It deletes and moves nothing that was on the board before.
+  If anything fails half-way, every object created so far is removed again, so an Accept is all or nothing.
+  The accepted copper is one undo step, and the last one: one Ctrl+Z removes it.
+  Already run in this Altium: PCBObjectFactory(eTrackObject ...), AddPCBObject, RemovePCBObject via TInterfaceList,
+  PreProcess / PostProcess, component -> pad iteration, Pd.Net, eTopLayer / eBottomLayer.
+  NEW here (confirm in the test): assigning Tr.Net, creating a via (eViaObject factory, LowLayer / HighLayer),
+  Board.AnalyzeNet (asked for so the ratsnest follows; if this Altium does not have it the Accept still stands
+  and the message says so). }
+Function FindNet(Board : IPCB_Board; Nm : String) : IPCB_Net;   { the net object, taken from a pad on that net; Nil if none }
+Var It : IPCB_BoardIterator; C : IPCB_Component; G : IPCB_GroupIterator; Pd : IPCB_Pad;
+Begin
+  Result := Nil;
+  It := BIter(Board, eComponentObject, False);
+  C := It.FirstPCBObject;
+  While (C <> Nil) And (Result = Nil) Do Begin
+    G := C.GroupIterator_Create;
+    G.AddFilter_ObjectSet(MkSet(ePadObject));
+    Pd := G.FirstPCBObject;
+    While (Pd <> Nil) And (Result = Nil) Do Begin
+      If Pd.Net <> Nil Then Begin
+        If Pd.Net.Name = Nm Then Result := Pd.Net;
+      End;
+      Pd := G.NextPCBObject;
+    End;
+    C.GroupIterator_Destroy(G);
+    C := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+End;
+
+Function AcceptApply(Board : IPCB_Board; Lock : Boolean) : String;   { returns the message for the HUD }
+Var T, Ln, V, Id, Nm, LastNm, Fail, Note, LockTxt : String; Net : IPCB_Net; Tr : IPCB_Track; Vi : IPCB_Via;
+    Lst : TInterfaceList; NT, NV, I : Integer;
+Begin
+  T := LoadText(GRoot + 'route_session\apply.hud');
+  If (Pos('trk=', T) = 0) And (Pos('via=', T) = 0) Then Begin
+    If Pos('status=blocked', T) > 0 Then Result := 'NOT accepted: the proposal is BLOCKED (see the card)'
+    Else Result := 'nothing to accept (no pending proposal; is copilot.py running?)';
+    Exit;
+  End;
+  { The ghost is cleared BEFORE the copper is made, as an undo step of its own. So the copper is the last step:
+    ONE Ctrl+Z takes exactly the accepted copper off and leaves the ghost cleared. (Found Nov 29: clearing after the
+    copper made the first Ctrl+Z bring the ghost back and only the second remove the copper.) }
+  Try
+    If GGhostLayer = 0 Then GGhostLayer := FindGhostLayer;
+    I := GhostClear(Board);
+  Except
+  End;
+  Lst := TInterfaceList.Create;
+  NT := 0; NV := 0; Id := ''; LastNm := ''; Fail := ''; Note := ''; Net := Nil;
+  PCBServer.PreProcess;
+  Try
+    GBuf := T;
+    While (GBuf <> '') And (Fail = '') Do Begin
+      Ln := PopLine;
+      If Copy(Ln, 1, 3) = 'id=' Then Id := Copy(Ln, 4, Length(Ln));
+      If (Copy(Ln, 1, 4) = 'trk=') Or (Copy(Ln, 1, 4) = 'via=') Then Begin
+        V := Copy(Ln, 5, Length(Ln));
+        Nm := Field(V, 1);
+        If Nm <> LastNm Then Begin Net := FindNet(Board, Nm); LastNm := Nm; End;
+        If Net = Nil Then Fail := 'net ' + Nm + ' has no pad on this board'
+        Else If Copy(Ln, 1, 4) = 'trk=' Then Begin
+          Tr := PCBServer.PCBObjectFactory(eTrackObject, eNoDimension, eCreate_Default);
+          If Field(V, 2) = 'B' Then Tr.Layer := eBottomLayer Else Tr.Layer := eTopLayer;
+          Tr.x1 := ParseInt(Field(V, 3)); Tr.y1 := ParseInt(Field(V, 4));
+          Tr.x2 := ParseInt(Field(V, 5)); Tr.y2 := ParseInt(Field(V, 6));
+          Tr.Width := ParseInt(Field(V, 7));
+          Tr.Net := Net;
+          Board.AddPCBObject(Tr);
+          Lst.Add(Tr);
+          NT := NT + 1;
+        End Else Begin
+          Vi := PCBServer.PCBObjectFactory(eViaObject, eNoDimension, eCreate_Default);
+          Vi.x := ParseInt(Field(V, 2)); Vi.y := ParseInt(Field(V, 3));
+          Vi.Size := ParseInt(Field(V, 4)); Vi.HoleSize := ParseInt(Field(V, 5));
+          Vi.LowLayer := eTopLayer; Vi.HighLayer := eBottomLayer;
+          Vi.Net := Net;
+          Board.AddPCBObject(Vi);
+          Lst.Add(Vi);
+          NV := NV + 1;
+        End;
+      End;
+    End;
+  Except
+    Fail := 'Altium raised an error after ' + IntToStr(NT) + ' tracks and ' + IntToStr(NV) + ' vias';
+  End;
+  GBuf := '';
+  If Fail <> '' Then Begin
+    Try
+      For I := 0 To Lst.Count - 1 Do Board.RemovePCBObject(Lst.Items[I]);
+    Except
+      Fail := Fail + ' - AND the clean-up failed: press Ctrl+Z';
+    End;
+  End Else If Net <> Nil Then Begin
+    Try
+      Board.AnalyzeNet(Net);
+    Except
+      Note := ' (ratsnest not refreshed: Board.AnalyzeNet is not available)';
+    End;
+  End;
+  PCBServer.PostProcess;
+  Board.ViewManager_FullUpdate;
+  Lst.Free;
+  If Fail <> '' Then Begin Result := 'NOT accepted: ' + Fail + '. Nothing was left on the board.'; Exit; End;
+  If Lock Then LockTxt := 'true' Else LockTxt := 'false';
+  AppendCommand('"cmd":"accept","proposal":"' + JsonEsc(Id) + '","lock":' + LockTxt);
+  DoDump(False);   { so the orchestrator sees the new copper together with the accept command }
+  Result := 'ACCEPTED ' + Id + ': ' + IntToStr(NT) + ' tracks, ' + IntToStr(NV) + ' vias are copper now' + Note;
+End;
+
+Function CurrentProposalId : String;
+Var T, Ln : String;
+Begin
+  Result := '';
+  T := LoadText(GRoot + 'route_session\apply.hud');
+  GBuf := T;
+  While GBuf <> '' Do Begin
+    Ln := PopLine;
+    If Copy(Ln, 1, 3) = 'id=' Then Begin Result := Copy(Ln, 4, Length(Ln)); GBuf := ''; End;
+  End;
 End;
 
 Procedure HudTick;
@@ -692,6 +858,11 @@ Procedure TCopilotHudForm.btnNotes1Click(Sender : TObject); Begin lblNotes.Capti
 Procedure TCopilotHudForm.btnNotes2Click(Sender : TObject); Begin lblNotes.Caption := GNote2; End;
 Procedure TCopilotHudForm.btnNotes3Click(Sender : TObject); Begin lblNotes.Caption := GNote3; End;
 Procedure TCopilotHudForm.btnNotes4Click(Sender : TObject); Begin lblNotes.Caption := GNote4; End;
+
+Procedure TCopilotHudForm.btnSchClick(Sender : TObject);   { opens the sheet picture in the default viewer }
+Begin
+  OpenUrl(GSch);
+End;
 
 Procedure TCopilotHudForm.btnCopyClick(Sender : TObject);
 Begin
@@ -761,6 +932,39 @@ Begin
   Except
     LocalMsg('clearing the ghost failed');
   End;
+End;
+
+Procedure DoAccept(Lock : Boolean);
+Var Board : IPCB_Board;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin LocalMsg('no PCB document active: nothing accepted'); Exit; End;
+  Try
+    LocalMsg(AcceptApply(Board, Lock));
+  Except
+    LocalMsg('Accept failed unexpectedly: press Ctrl+Z and check the board');
+  End;
+End;
+
+Procedure TCopilotHudForm.btnAcceptClick(Sender : TObject);     Begin DoAccept(False); End;
+Procedure TCopilotHudForm.btnAcceptLockClick(Sender : TObject); Begin DoAccept(True); End;
+
+Procedure TCopilotHudForm.btnRejectClick(Sender : TObject);   { nothing on the board changes except that the ghost is cleared }
+Var Board : IPCB_Board; Id : String; N : Integer;
+Begin
+  Id := CurrentProposalId;
+  If Id = '' Then Begin LocalMsg('no proposal to reject'); Exit; End;
+  Board := PCBServer.GetCurrentPCBBoard;
+  Try
+    If Board <> Nil Then Begin
+      If GGhostLayer = 0 Then GGhostLayer := FindGhostLayer;
+      N := GhostClear(Board);
+      Board.ViewManager_FullUpdate;
+    End;
+  Except
+  End;
+  AppendCommand('"cmd":"reject","proposal":"' + JsonEsc(Id) + '"');
+  LocalMsg('rejected ' + Id);
 End;
 
 Procedure TCopilotHudForm.btnAskClick(Sender : TObject);

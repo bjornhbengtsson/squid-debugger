@@ -20,7 +20,8 @@ Coordinates are mils in the pcb_dump.txt frame; widths in mils. Shape of the fil
 from __future__ import annotations
 
 import json
-from collections import defaultdict
+import math
+from collections import Counter, defaultdict
 from pathlib import Path
 
 MIL = 0.0254                       # mm per mil
@@ -48,16 +49,22 @@ def board_from_dump(dump: dict) -> dict | None:
     components = {c["d"]: {"footprint": c.get("fp", ""), "layer": c.get("l", ""), "lib_ref": "", "comment": c.get("cm", "")}
                   for c in dump["components"]}
     pads = defaultdict(list)
+    obstacles = []                                    # every pad, also without a net: what new copper must stay clear of
     for p in dump["pads"]:
+        pad = {"des": p["d"], "pad": p["p"], "layer": p["l"], "box": (p["x1"], p["y1"], p["x2"], p["y2"])}
+        if p.get("sh") == ROUND_PAD:                  # Altium's "Round" shape: a circle, or an oval when X and Y differ
+            pad["round"] = True
+        obstacles.append(dict(pad, net=p.get("n", "")))
         if p.get("n"):
-            pads[p["n"]].append({"des": p["d"], "pad": p["p"], "layer": p["l"],
-                                 "box": (p["x1"], p["y1"], p["x2"], p["y2"])})
+            pads[p["n"]].append(pad)
     for v in dump.get("vias") or []:                  # via-in-pad stubs inside footprints join their pads (DumpV1 lists them too)
-        if v.get("c") and v.get("n"):
+        if v.get("c"):
             r = v["d"] / 2
-            pads[v["n"]].append({"des": "", "pad": "via", "layer": "Multi Layer",
-                                 "box": (v["x"] - r, v["y"] - r, v["x"] + r, v["y"] + r)})
-    return {"components": components, "pads": dict(pads)}
+            pad = {"des": "", "pad": "via", "layer": "Multi Layer", "box": (v["x"] - r, v["y"] - r, v["x"] + r, v["y"] + r)}
+            obstacles.append(dict(pad, net=v.get("n", "")))
+            if v.get("n"):
+                pads[v["n"]].append(pad)
+    return {"components": components, "pads": dict(pads), "obstacles": obstacles}
 
 
 def load_pads_cache(session: Path) -> dict | None:
@@ -141,28 +148,188 @@ def load_owners(session: Path) -> dict[str, dict]:
 
 
 def lock_hand_edits(owners: dict[str, dict], before: dict[str, list] | None, after: dict[str, list],
-                    stamp: str, seq) -> list[dict]:
+                    stamp: str, seq, accepted: dict[str, dict] | None = None) -> list[dict]:
     """HITL rule 3: copper the router did not place = a hand edit, and its net becomes LOCKED.
-    No proposal can be accepted yet, so every change in free copper is a hand edit.
-    First dump of a session (before is None): every net that already has free copper is locked.
+    `accepted` = {net: {'keys': [copper keys of accepted proposals], 'lock': bool}}. A net whose NEW copper is all
+    in that list, with nothing removed, was changed by an Accept, not by hand: it is logged as accepted_copper and
+    only becomes LOCKED when the engineer chose "Accept and lock". Taking exactly that copper off again (an undo of
+    the Accept) is logged as accepted_copper_removed and does not lock the net either.
+    First dump of a session (before is None): every net that already has free copper is locked, unless all of
+    it is accepted copper.
     A net stays LOCKED when its copper is removed again; only the engineer releases it (build step 5).
-    Changes owners in place and returns one log event per newly locked or re-edited net."""
+    Changes owners in place and returns one log event per net."""
     events = []
-    if before is None:
-        changed = {net: {"added": len(prims), "removed": 0} for net, prims in after.items() if prims}
-        reason = "copper present at session start"
-    else:
-        changed = diff_copper(before, after)
-        reason = "hand edit"
-    for net, delta in changed.items():
-        if not net:
+    accepted = accepted or {}
+    nets = sorted(set(after) | set(before or {}))
+    for net in nets:
+        old = {tuple(k) for k in (before or {}).get(net, [])}
+        new = {tuple(k) for k in after.get(net, [])}
+        added, removed = new - old, old - new
+        if not net or (not added and not removed):
             continue                                   # copper without a net is reported by a check, not owned
         was = owners.get(net, {}).get("state", "UNASSIGNED")
+        ours = {tuple(k) for k in accepted.get(net, {}).get("keys", [])}
+        base = {"received": stamp, "net": net, "was": was, "added": len(added), "removed": len(removed), "dump_seq": seq}
+        if added and not removed and added <= ours:
+            lock = bool(accepted[net].get("lock"))
+            if lock:
+                owners[net] = {"state": "LOCKED", "reason": "accepted and locked",
+                               "since": owners.get(net, {}).get("since", stamp), "last_edit": stamp}
+            events.append(dict(base, who="router", action="accepted_copper", locked=lock,
+                               reason="accepted and locked" if lock else "accepted"))
+            continue
+        if removed and not added and removed <= ours:
+            # the accepted copper was taken off again (Ctrl+Z after Accept): a retraction, not an edit to own.
+            # The owner state is left as it was: a net locked by "Accept and lock" stays LOCKED with that reason.
+            events.append(dict(base, who="engineer", action="accepted_copper_removed", locked=was == "LOCKED",
+                               reason="accepted copper removed again"))
+            continue
+        reason = "copper present at session start" if before is None else "hand edit"
         owners[net] = {"state": "LOCKED", "reason": reason, "since": owners.get(net, {}).get("since", stamp),
                        "last_edit": stamp}
-        events.append({"received": stamp, "who": "engineer", "action": "hand_edit_lock", "net": net, "was": was,
-                       "reason": reason, "added": delta["added"], "removed": delta["removed"], "dump_seq": seq})
+        events.append(dict(base, who="engineer", action="hand_edit_lock", reason=reason))
     return events
+
+
+# ---------------------------------------------------------------- clearance of proposed copper (hard check)
+def _pt_seg(px, py, x1, y1, x2, y2) -> float:
+    dx, dy = x2 - x1, y2 - y1
+    d2 = dx * dx + dy * dy
+    t = 0.0 if d2 == 0 else max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / d2))
+    return ((px - x1 - t * dx) ** 2 + (py - y1 - t * dy) ** 2) ** 0.5
+
+
+def _cross(ax, ay, bx, by, cx, cy) -> float:
+    return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+
+
+def seg_seg_dist(a, b) -> float:
+    """Shortest distance between two segments (x1, y1, x2, y2); 0 when they cross."""
+    d1, d2 = _cross(*b, a[0], a[1]), _cross(*b, a[2], a[3])
+    d3, d4 = _cross(*a, b[0], b[1]), _cross(*a, b[2], b[3])
+    if ((d1 > 0 > d2) or (d1 < 0 < d2)) and ((d3 > 0 > d4) or (d3 < 0 < d4)):
+        return 0.0
+    return min(_pt_seg(a[0], a[1], *b), _pt_seg(a[2], a[3], *b), _pt_seg(b[0], b[1], *a), _pt_seg(b[2], b[3], *a))
+
+
+def seg_rect_dist(seg, rect) -> float:
+    """Shortest distance between a segment and an axis-aligned rect (xmin, ymin, xmax, ymax); 0 when they touch."""
+    if _seg_hits_rect(*seg, rect):
+        return 0.0
+    x1, y1, x2, y2 = rect
+    return min(seg_seg_dist(seg, e) for e in ((x1, y1, x2, y1), (x2, y1, x2, y2), (x2, y2, x1, y2), (x1, y2, x1, y1)))
+
+
+def _same_layer(a: str, b: str) -> bool:
+    return a == b or "Multi Layer" in (a, b)
+
+
+ROUND_PAD = 1          # value of Pd.TopShape for Altium's "Round" pad shape (eRounded), as the HUD dump writes it
+
+
+def pad_dist(seg, pad: dict) -> float:
+    """Distance from a track centre line (or via centre) to a pad's copper edge. A round pad is a circle, or a
+    stadium (a line with round ends) when its two sizes differ; every other shape is taken by its box."""
+    box = pad["box"]
+    if not pad.get("round"):
+        return seg_rect_dist(seg, box)
+    w, h = box[2] - box[0], box[3] - box[1]
+    cx, cy, r = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2, min(w, h) / 2
+    core = (cx - (w / 2 - r), cy, cx + (w / 2 - r), cy) if w >= h else (cx, cy - (h / 2 - r), cx, cy + (h / 2 - r))
+    return seg_seg_dist(seg, core) - r
+
+
+def clearance_check(prop: dict, obstacles: list[dict], dump: dict | None, constraints: dict) -> tuple[str, str]:
+    """Hard check for a proposal: its tracks and vias must keep fab.clearance_preferred from every pad and every
+    piece of existing copper of ANOTHER net (pads without a net included) on the same layer.
+    Round pads are measured as circles / ovals; other shapes by their bounding box (slightly strict when rotated).
+    Not checked: component bodies, board edge, copper pours, other proposals."""
+    gap = float((constraints.get("fab") or {}).get("clearance_preferred", 0.15)) / MIL
+    worst = {}
+
+    def note(net, what, dist):
+        if dist < gap - 0.01:
+            key = f"{net} to {what}"
+            worst[key] = min(worst.get(key, 1e9), dist)
+
+    shapes = [(o["n"], o["l"], (o["x1"], o["y1"], o["x2"], o["y2"]), o["w"] / 2) for o in prop.get("tracks") or []]
+    shapes += [(v["n"], "Multi Layer", (v["x"], v["y"], v["x"], v["y"]), v["d"] / 2) for v in prop.get("vias") or []]
+    others = [(o.get("n", ""), o["l"], (o["x1"], o["y1"], o["x2"], o["y2"]), o["w"] / 2, "track")
+              for o in (dump or {}).get("tracks") or []]
+    others += [(v.get("n", ""), "Multi Layer", (v["x"], v["y"], v["x"], v["y"]), v["d"] / 2, "via")
+               for v in (dump or {}).get("vias") or []]
+    for net, layer, seg, half in shapes:
+        for pad in obstacles:
+            if pad["net"] != net and _same_layer(layer, pad["layer"]):
+                label = f"{pad['des']}-{pad['pad']}" if pad["des"] else "footprint via"
+                note(net, f"{label} ({pad['net'] or 'no net'})", pad_dist(seg, pad) - half)
+        for onet, olayer, oseg, ohalf, kind in others:
+            if onet != net and _same_layer(layer, olayer):
+                note(net, f"{onet or 'no-net'} {kind}", seg_seg_dist(seg, oseg) - half - ohalf)
+    if worst:
+        listed = sorted(worst.items(), key=lambda kv: kv[1])
+        text = "; ".join(f"{k} {max(d, 0) * MIL:.2f} mm" for k, d in listed[:3])
+        return "fail", f"clearance < {gap * MIL:.2f} mm in {len(worst)} places ({text})"
+    return "ok", f"clearance >= {gap * MIL:.2f} mm to other nets' pads and copper"
+
+
+def _uncoupled_mils(mine: list[dict], other: list[dict], reach: float, step: float = 5.0) -> float:
+    """Length of `mine` (tracks of one net of a pair) that has no track of the partner within `reach` (centre to
+    centre) on the same layer. Sampled every `step` mils along each track."""
+    loose = 0.0
+    for a in mine:
+        length = math.hypot(a["x2"] - a["x1"], a["y2"] - a["y1"])
+        n = max(1, int(length / step))
+        partners = [(b["x1"], b["y1"], b["x2"], b["y2"]) for b in other if b["l"] == a["l"]]
+        for k in range(n):
+            f = (k + 0.5) / n
+            x, y = a["x1"] + f * (a["x2"] - a["x1"]), a["y1"] + f * (a["y2"] - a["y1"])
+            if not any(seg_seg_dist((x, y, x, y), s) <= reach for s in partners):
+                loose += length / n
+    return loose
+
+
+def class_rule_check(prop: dict, constraints: dict, net_class: dict[str, str]) -> tuple[str, str]:
+    """Hard check for a proposal against the finer rules of its net classes in routing_constraints.yaml:
+      max_vias          the net may have at most this many vias (CLOCK: 0, the crystal stays on one layer)
+      max_length_mm     total track length of the net in the proposal
+      diff_pair         both nets must come in ONE proposal, and each may run alone (no partner track within
+                        width + gap, with half a gap of slack) for at most max_uncoupled_mm
+    A class without these keys is not judged here."""
+    classes = constraints.get("net_classes") or {}
+    tracks, vias = defaultdict(list), Counter()
+    for o in prop.get("tracks") or []:
+        tracks[o.get("n", "")].append(o)
+    for v in prop.get("vias") or []:
+        vias[v.get("n", "")] += 1
+    bad, judged = [], 0
+    nets = sorted(set(tracks) | set(vias))
+    for net in nets:
+        cls = classes.get(net_class.get(net, "")) or {}
+        if cls.get("max_vias") is not None:
+            judged += 1
+            if vias[net] > int(cls["max_vias"]):
+                bad.append(f"{net}: {vias[net]} vias, at most {int(cls['max_vias'])} allowed")
+        if cls.get("max_length_mm"):
+            judged += 1
+            length = sum(math.hypot(o["x2"] - o["x1"], o["y2"] - o["y1"]) for o in tracks[net]) * MIL
+            if length > float(cls["max_length_mm"]) + 0.05:
+                bad.append(f"{net}: {length:.1f} mm long, at most {float(cls['max_length_mm']):.0f} mm")
+        pair = cls.get("diff_pair")
+        if pair and net in pair:
+            judged += 1
+            partner = pair[1] if net == pair[0] else pair[0]
+            if partner not in nets:
+                bad.append(f"{net}: differential pair, propose it together with {partner}")
+                continue
+            reach = (float(cls.get("width") or 0.2) + 1.5 * float(cls.get("gap") or 0.2)) / MIL
+            loose = _uncoupled_mils(tracks[net], tracks[partner], reach) * MIL
+            limit = float(cls.get("max_uncoupled_mm") or 0)
+            if limit and loose > limit + 0.05:
+                bad.append(f"{net}: {loose:.1f} mm not beside {partner}, at most {limit:.0f} mm uncoupled")
+    if bad:
+        return "fail", "class rules: " + "; ".join(bad[:3]) + (f" (+{len(bad) - 3} more)" if len(bad) > 3 else "")
+    return "ok", f"class rules: {judged} checked (vias, length, pair coupling)" if judged else "class rules: none apply"
 
 
 # ---------------------------------------------------------------- geometry for the zone check
