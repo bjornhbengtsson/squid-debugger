@@ -249,7 +249,7 @@ So a timer dump blocks Altium for about 0.4 s instead of 1.4 s. What remains is 
 writing the file; with tracks on the board this part will grow. Whether 0.4 s every 10 s is smooth enough while
 routing is still for Bjorn to judge by hand.
 
-## 13. Proposals and the ghost preview (build step 3; code written Nov 29, NOT yet run in Altium)
+## 13. Proposals and the ghost preview (build step 3; run in Altium 26.11.1 on Nov 29)
 **This is the first step that writes to the board file.** It adds no copper: the only objects the HUD creates or
 deletes are its own tracks on **Mechanical 15**, without a net, and only when a button is pressed.
 
@@ -270,8 +270,32 @@ deletes are its own tracks on **Mechanical 15**, without a net, and only when a 
 - **Consequences to know:** the board tab shows as modified after a draw; **clear the ghost before saving the board**
   (a saved ghost is harmless electrically but would sit in the file). The bridge dump reads copper layers only, so a
   ghost never counts as copper and never locks a net. Mechanical 15 must be visible in the View Configuration to see it.
-- **New in this Altium (confirm in the test):** creating a track on the board (not in a library) on a layer given as
-  a number, the layer search `Layer2String(1..120) = 'Mechanical 15'`, `ParseInt` (digits via `Pos`, no `StrToInt`),
-  removing tracks collected through a board iterator with a one-layer filter.
+- **Proven in this Altium (Nov 29):** creating a track on the board on a layer given as a number, `ParseInt`
+  (digits via `Pos`, no `StrToInt`), removing tracks collected through a board iterator with a one-layer filter.
+  **Did not work:** the layer search `Layer2String(1..120) = 'Mechanical 15'` (see below).
 - **Not built yet:** Accept / Reject / Retry (steps 4 and 5), ghosts for arcs.
 
+**Run in Altium 26.11.1 (Nov 29, orchestrator running, board not saved):**
+
+| Item | Result |
+|---|---|
+| HUD taller, card "P-001 CAN_INT Top 18.4 mm 0 vias (demo)", owners "pending 1" | Pass |
+| Show ghost | **Failed as written:** `layer "Mechanical 15" not found: nothing drawn` (nothing drawn, no freeze). After the fix below: "ghost of P-001: 2 lines on Mechanical 15 ("Top Courtyard")". Bjorn confirmed on the board: from U6 pin 12 up and diagonally to GP20 / CAN_INT |
+| `preview_drawn.txt` lists 2 keys; Dump board has 0 tracks; no net LOCKED | Pass (full dump, 369 unrouted, 1392 ms; no `owners.json` written) |
+| Show ghost again | Pass: "(replaced 2 old ones)", still 2 keys |
+| Clear ghost | Pass: "2 lines removed"; the footprint courtyard outlines on the same layer stayed. Free tracks on the layer were not counted |
+| Ctrl+Z after a draw (pressed by Bjorn) | Pass: the ghost goes in one step. `preview_drawn.txt` then still lists it; harmless, the next clear finds nothing to remove |
+| `demo +5V_TGT`, Show ghost | Pass: one track U5 pin 8 to pin 1, 1.4 mm long, 39.37 mil (1.0 mm) wide; seen as a wide band across the pads |
+| `RunGhostClear` without the HUD; `proposal.py clear` | Pass: "Ghost cleared: 1 lines removed from Mechanical 15."; card "none", "pending 0" |
+
+- **Fix made during the run (`FindGhostLayer`):** on this board the mechanical layers carry their own names, so
+  `Layer2String` never returns "Mechanical 15". The layer is now taken by number with calls `place_v1.pas` already
+  runs here: `LayerUtils.MechanicalLayer(15)`, `Board.LayerStack_V7.LayerObject_V7[]`, `.MechanicalLayerEnabled`,
+  `.Name`. The HUD never enables a layer: if Mechanical 15 is off, nothing is drawn and the message says why. The
+  message now shows the layer's name.
+- **To decide (Bjorn): Mechanical 15 is this board's "Top Courtyard" layer.** The ghost sits among the footprint
+  courtyards. They are safe (Clear ghost removes only its own listed tracks, never anything inside a footprint), but
+  the ghost has the courtyard colour and would end up in any output that includes that layer if it were saved.
+  A mechanical layer with nothing on it would be cleaner.
+- The long draw message is cut off at the right edge of the HUD ("- clear it befor…").
+- Not tested: a Bottom-layer (dashed) ghost, a via octagon, and a blocked proposal shown in the HUD.
