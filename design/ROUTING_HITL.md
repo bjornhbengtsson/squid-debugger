@@ -386,7 +386,7 @@ Mechanical 15 turned out to be this board's "Top Courtyard". Bjorn chose a dedic
 
 Proven by this run: assigning `Tr.Net` to a scripted track, `Board.AnalyzeNet`, scripted track ends connect to pads.
 
-Fixes made after it (**not yet run in Altium**):
+Fixes made after it (run in Altium the same day, table below):
 - **One Ctrl+Z for an Accept:** the ghost is now cleared *before* the copper is created, as its own undo step, so
   the copper is the last step and one Ctrl+Z removes exactly it.
 - **Clear ghost empties the layer:** after the undo the ghost lines were back and Clear ghost removed 0 of them, even
@@ -399,6 +399,34 @@ for all nets, a leftover default. It flags every 0.2 mm signal track and would f
 so it has to change whatever signal width is chosen. Set Design » Rules » Routing » Width to Min 0.15 mm,
 Preferred 0.2 mm, Max 2.0 mm; per-class rules (POWER_BENCH 1.0 mm and so on) come with the rules step of
 `ROUTING_PLAN.md`. `routing_constraints.yaml` stays the source of the widths.
+
+**Second run in Altium 26.11.1 (Nov 29, commit 36eceb9; board not saved):**
+
+| Check | Result |
+|---|---|
+| Leftover ghost from the first run | Already gone (undone by hand) before the run: Clear ghost "0 lines removed", dump 0 tracks / 369. Covered by the next-but-one row instead |
+| Accept NetD1_A, then **one** Ctrl+Z (Bjorn) | Pass: copper gone, no ghost back. Dump 0 tracks, 369, `accepted_copper_removed`, not locked. The dump after an Accept is copper-only: 408 ms |
+| Show ghost, Clear ghost, undo (ghost returns), Clear ghost | Pass: "ghost cleared: 2 lines removed from ROUTE_PROPOSAL" on the undo-restored lines |
+| Accept and lock (NetD2_A demo, 1 track) | Pass: `owners.json` LOCKED, reason "accepted and locked"; log `accept_lock` then `accepted_copper` (locked true) |
+| Undo of that locked accept | Copper gone, 0 / 369. The net **stays LOCKED and the reason changes to "hand edit"** (log `hand_edit_lock`, removed 1), not `accepted_copper_removed`. Probably right for a locked net, but note the difference |
+| Reject (CAN_INT demo) | Pass: "rejected P-001", ghost cleared, file in `proposals/rejected/`, no copper, owners unchanged |
+| Blocked (CAN_INT track across U6-13 and U6-14) | Pass: card "BLOCKED: clearance < 0.15 mm in 2 places (CAN_INT to U6-13 (CAN_SPI_SCK) 0.00 mm; CAN_INT to U6-14 (CAN_SPI_MOSI) 0.00 mm)"; Accept: "NOT accepted: the proposal is BLOCKED (see the card)"; dump 0 tracks |
+| Via (NetD3_A, D3-A to R7-1, via in the gap) | Pass: 2 tracks + 1 via, net NetD3_A, 23.62 / 11.81 mil; Altium labels the via "1:4" (Top to Bottom); 1 / 369. One undo removes all three; `accepted_copper_removed` |
+| End state | Full dump: 0 tracks, 0 free vias, 369 unrouted; ghost and proposals cleared |
+
+Proven by this run: the `eViaObject` factory with `LowLayer` / `HighLayer` and `Vi.Net`; undo-restored tracks are
+returned by the board iterator.
+
+- **Fix made during the run:** HUD-local messages ("ghost cleared…", "NOT accepted…") vanished within a second.
+  `state.hud` now carries several `message=` lines and the hold was counted down once per line. It is counted once
+  per tick now, and the last message line is shown.
+- **L2 / L3 (see 14b):** the Layer Stack Manager lists 4 copper layers: Top Layer, **Layer 1**, **Layer 2**, Bottom
+  Layer, each 1 oz copper foil. Layer 1 and Layer 2 are **signal layers, not internal planes** (View Configuration
+  lists all four under "Signal And Plane Layers" as Signal). So the GND intent exists only in
+  `routing_constraints.yaml`; a DSN export would offer both as routable.
+- The undo of the Accept-and-lock and of the via Accept was done by the session with Edit » Undo (its own accepts);
+  the single Ctrl+Z on the NetD1_A accept was pressed by Bjorn.
+- `owners.json` still holds NetD2_A as LOCKED from this test: delete it before real routing.
 
 ### 14b. Reference: DeepPCB on Altium's OnTrack podcast (two posts by its head, Alain-Sam Cohen, seen Nov 29)
 Useful as a cross-check of this design, not as a dependency.
