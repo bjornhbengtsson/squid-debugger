@@ -793,6 +793,20 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** leaving these rules to the reviewer's eye with the guidance text (easy to miss when accepting
   many routes); telling Freerouting about pairs (its pair support through the Specctra file is limited).
 
+## 50. Ground vias planned for every surface-mount ground pad (Nov 29)
+- **What:** a tool plans the vias that connect the surface-mount ground pads to the two ground planes: one via
+  within 0.5 mm of each pad with a short track, and vias inside the large thermal pads. It found a free place for
+  all 119 pads (141 vias) and offers them in five batches as proposals in the copilot window. Nothing is on the
+  board until a batch is accepted.
+- **Why:** with solid ground planes this is how every ground pad gets its connection, and 119 by hand is slow and
+  easy to get wrong. A close via also keeps each part's return current path short.
+- **Checked for each via:** distance to other nets' pads and vias on both sides of the board, to neighbouring pads,
+  to the other planned vias and to the board edge.
+- **Not checked:** parts on the other side sitting over a via, the bottom artwork, and the rule of two vias for
+  power capacitors (one is planned).
+- **Alternatives:** via-in-pad everywhere (needs filled vias, more expensive); letting Freerouting fan out ground
+  (its first run did, with 230 vias placed for routing convenience, not next to the pads).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

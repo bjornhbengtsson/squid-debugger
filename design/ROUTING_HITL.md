@@ -638,3 +638,29 @@ said: those are hand routes.
 **Where the board stands:** 0 of 369 connections routed by track; 16 made by the planes. Left: 119 GND connections
 (a via per SMD ground pad; no tool for it yet), the hand routes (bench power, switcher, crystal, CAN pair, sense:
 about 49 nets), 48 auto nets ready as proposals, then Altium DRC, teardrops and the open pre-order items.
+
+## 20. Ground vias for surface-mount GND pads (`tools/route/gndvias.py`, Nov 29)
+With L2 / L3 as GND planes every SMD ground pad needs its own via. The tool plans them from the last board dump and
+writes them as ordinary proposals in batches of 25 pads, so they pass the same review, ghost and Accept as a route.
+
+Rule applied (class GND; `ROUTING_RESEARCH` 5.2, 5.3): one via within 0.5 mm of the pad.
+- **Ordinary pad:** one via beside the pad, joined by a 0.30 mm track on the pad's layer. Positions are tried pointing
+  away from the part first, then round in 22.5 degree steps, at 0.05 / 0.25 / 0.50 mm from the pad edge. The power via
+  (0.8 / 0.4 mm) is tried first, then the default via (0.6 / 0.3 mm).
+- **Thermal pad** (both sides at least 2 mm): vias inside the pad on a 1.3 mm grid, 0.60 / 0.33 mm.
+- **A pad that already carries a GND via of its footprint** is left alone.
+- A position is used only if via and track keep 0.15 mm to every other net's pad, footprint via and copper on **both
+  sides** (a via goes through the board), 0.10 mm to other GND pads, 0.20 mm to vias already planned, and 0.40 mm to
+  the board edge. A pad with no free position is reported, never forced.
+
+**Plan for this board** (3 s): 119 pads get **141 vias** in 5 proposals: 107 with the 0.8 mm via, 4 with the 0.6 mm
+via, 8 thermal-size pads. Skipped: U7-2 and U8-2
+(footprint via already there). No pad was left without a position. All five proposals review as **pending**.
+In Altium: "P-001: 225 ghost lines on ROUTE_PROPOSAL" for the first batch (25 vias as octagons and 25 short tracks).
+**Nothing accepted yet.**
+
+**Not checked by the planner:** component bodies on the other side (a via may end up under a part on the far side:
+electrically fine, look before accepting), silkscreen and the bottom artwork (a via punches a hole in it), the
+rounded board corners, "two vias for power capacitors" (one is planned), and TI's six-via pattern on the larger
+copper area under the eFuse (four fit in the pad itself). Positions are not optimised for the return path of a
+particular signal: they are the nearest free spot.
