@@ -513,7 +513,7 @@ End;
 { ---------------------------------------------------------------- ghost preview (ROUTING_HITL.md build step 3)
   THE ONLY PART OF THIS FILE THAT WRITES TO THE BOARD. Show ghost draws the current proposal (route_session\preview.hud,
   written by tools/route/copilot.py) as plain tracks on the ROUTE_PROPOSAL mechanical layer: no net, no copper, no electrical effect.
-  Every track it adds is listed in route_session\preview_drawn.txt, and Clear ghost removes exactly the listed tracks
+  The layer is the copilot's own, so Clear ghost removes every free track on it (preview_drawn.txt is only a record)
   and nothing else, so anything else on that layer is safe. Each draw / clear is one undo step (Ctrl+Z).
   The board tab shows as modified afterwards: clear the ghost before saving the board.
   Already run in this Altium by place_v1.pas: PCBObjectFactory(eTrackObject, eNoDimension, eCreate_Default), AddPCBObject,
@@ -578,31 +578,32 @@ Begin
   End;
 End;
 
-Function GhostClear(Board : IPCB_Board) : Integer;   { removes the listed ghost tracks; returns how many }
-Var Reg : String; It : IPCB_BoardIterator; O : IPCB_Track; Lst : TInterfaceList; I : Integer; Empty : TStringList;
+Function GhostClear(Board : IPCB_Board) : Integer;   { removes every free track on the ROUTE_PROPOSAL layer; returns how many }
+Var It : IPCB_BoardIterator; O : IPCB_Track; Lst : TInterfaceList; I : Integer; Empty : TStringList;
 Begin
   Result := 0;
   If GGhostLayer = 0 Then Exit;
-  Reg := LoadText(GRoot + 'route_session\preview_drawn.txt');
-  If Pos('<', Reg) = 0 Then Exit;
+  { ROUTE_PROPOSAL is the copilot's own layer (found by name), so everything free on it is a ghost. Until Nov 29 only
+    the tracks listed in preview_drawn.txt were removed; that left ghosts behind which an undo (Ctrl+Z) had brought
+    back, because Clear then removed 0 of them. Footprint tracks (InComponent) are never touched.
+    Found in Altium on Nov 29: mechanical layers above 16 have large layer numbers (mechanical 21 = 67108885) that do not
+    fit a classic layer set; with AddFilter_LayerSet the iterator returns no track on such a layer. With NO layer
+    filter it returns every track and O.Layer gives the real number, so the layer is compared here. }
   Lst := TInterfaceList.Create;
   It := Board.BoardIterator_Create;
   It.AddFilter_ObjectSet(MkSet(eTrackObject));
-  { Found in Altium on Nov 29: mechanical layers above 16 have large layer numbers (mechanical 21 = 67108885) that do not
-    fit a classic layer set. With AddFilter_LayerSet(MkSet(GGhostLayer)) or AddFilter_LayerSet(AllLayers) the iterator
-    returned no track on such a layer, so Clear ghost removed 0 and a second Show ghost did not replace the first.
-    With NO layer filter the iterator returns every track (1745 on this board) and O.Layer gives the real number,
-    so the layer is compared here instead. }
   It.AddFilter_Method(eProcessAll);
   O := It.FirstPCBObject;
   While O <> Nil Do Begin
-    If (O.Layer = GGhostLayer) And (Not O.InComponent) And (Pos(GhostKey(O), Reg) > 0) Then Lst.Add(O);
+    If (O.Layer = GGhostLayer) And (Not O.InComponent) Then Lst.Add(O);
     O := It.NextPCBObject;
   End;
   Board.BoardIterator_Destroy(It);
-  PCBServer.PreProcess;
-  For I := 0 To Lst.Count - 1 Do Board.RemovePCBObject(Lst.Items[I]);
-  PCBServer.PostProcess;
+  If Lst.Count > 0 Then Begin
+    PCBServer.PreProcess;
+    For I := 0 To Lst.Count - 1 Do Board.RemovePCBObject(Lst.Items[I]);
+    PCBServer.PostProcess;
+  End;
   Result := Lst.Count;
   Lst.Free;
   Empty := TStringList.Create;
@@ -620,7 +621,7 @@ Begin
   If Pos('seg=', T) = 0 Then Begin Result := 'no proposal to draw (is copilot.py running, and is there a proposal?)'; Exit; End;
   Old := GhostClear(Board);
   Reg := TStringList.Create;
-  Reg.Add('# ghost tracks drawn by the router copilot on ROUTE_PROPOSAL; Clear ghost removes exactly these');
+  Reg.Add('# ghost tracks last drawn by the router copilot on ROUTE_PROPOSAL (a record; Clear ghost empties the whole layer)');
   N := 0; Id := '';
   PCBServer.PreProcess;
   GBuf := T;
@@ -653,7 +654,7 @@ End;
   vias listed in route_session\apply.hud, which tools/route/copilot.py writes ONLY for a pending proposal (not blocked:
   no LOCKED net, width / zone / clearance checks passed). It deletes and moves nothing that was on the board before.
   If anything fails half-way, every object created so far is removed again, so an Accept is all or nothing.
-  The whole Accept is one undo step.
+  The accepted copper is one undo step, and the last one: one Ctrl+Z removes it.
   Already run in this Altium: PCBObjectFactory(eTrackObject ...), AddPCBObject, RemovePCBObject via TInterfaceList,
   PreProcess / PostProcess, component -> pad iteration, Pd.Net, eTopLayer / eBottomLayer.
   NEW here (confirm in the test): assigning Tr.Net, creating a via (eViaObject factory, LowLayer / HighLayer),
@@ -690,6 +691,14 @@ Begin
     If Pos('status=blocked', T) > 0 Then Result := 'NOT accepted: the proposal is BLOCKED (see the card)'
     Else Result := 'nothing to accept (no pending proposal; is copilot.py running?)';
     Exit;
+  End;
+  { The ghost is cleared BEFORE the copper is made, as an undo step of its own. So the copper is the last step:
+    ONE Ctrl+Z takes exactly the accepted copper off and leaves the ghost cleared. (Found Nov 29: clearing after the
+    copper made the first Ctrl+Z bring the ghost back and only the second remove the copper.) }
+  Try
+    If GGhostLayer = 0 Then GGhostLayer := FindGhostLayer;
+    I := GhostClear(Board);
+  Except
   End;
   Lst := TInterfaceList.Create;
   NT := 0; NV := 0; Id := ''; LastNm := ''; Fail := ''; Note := ''; Net := Nil;
@@ -747,11 +756,6 @@ Begin
   Board.ViewManager_FullUpdate;
   Lst.Free;
   If Fail <> '' Then Begin Result := 'NOT accepted: ' + Fail + '. Nothing was left on the board.'; Exit; End;
-  Try
-    If GGhostLayer = 0 Then GGhostLayer := FindGhostLayer;
-    I := GhostClear(Board);
-  Except
-  End;
   If Lock Then LockTxt := 'true' Else LockTxt := 'false';
   AppendCommand('"cmd":"accept","proposal":"' + JsonEsc(Id) + '","lock":' + LockTxt);
   DoDump(False);   { so the orchestrator sees the new copper together with the accept command }
