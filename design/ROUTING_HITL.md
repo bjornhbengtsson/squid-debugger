@@ -519,3 +519,47 @@ What this shows: the round trip works, and the copilot's checks catch exactly wh
   accepted the file; Specctra proper would not. Renaming the thermal pad (for example to 9) fixes it at the source.
 - Via hole: the `.ses` gives only the via pad (20.48 mil); proposals use the hole of the board's via style (9.84 mil).
 - No Accept of a Freerouting proposal has been run yet.
+
+## 17. Researched widths everywhere: into the router, onto the card, into the copper (Nov 29)
+The widths per kind of net come from `ROUTING_RESEARCH.md` and live in `routing_constraints.yaml → net_classes`.
+They now take effect at three places, so no route can reach the board at a width nobody chose.
+
+| Class | Nets | Width | Routed by |
+|---|---|---|---|
+| GND | 1 | planes, no tracks | nobody (vias to L2 / L3) |
+| SWITCHER | 2 | 0.80 mm | hand |
+| CLOCK | 2 | 0.20 mm | hand |
+| POWER_BENCH | 12 | 1.00 mm (0.50 mm allowed at fine pins) | hand |
+| POWER_USB | 3 | 0.60 mm | hand |
+| ANALOG_SENSE | 28 | 0.25 mm | hand |
+| CAN_DIFF | 2 | 0.25 mm, gap 0.20 mm | hand |
+| POWER_LOGIC | 3 | 0.30 mm | Freerouting |
+| MONITOR | 7 | 0.20 mm | Freerouting |
+| DEBUG | 12 | 0.20 mm | Freerouting |
+| SIGNAL | 26 | 0.20 mm | Freerouting |
+
+1. **Into the router (`ses.patch_dsn`, used by `ses.py run`):** the exported `.dsn` gets one Specctra `(class …)` per
+   net class with its width, the board clearance goes from 5 mil to 0.15 mm (5.9055 mil), and the classes in
+   `freerouting.ignore_net_classes` are passed to Freerouting as "leave alone". The original export is not changed;
+   the patched copy is `route_session/fr/in.dsn`.
+2. **Onto every proposal (`proposal.apply_class_widths`, called by the orchestrator before any check):** a track
+   narrower than its class allows is widened to the class width; a neck-down between `width_min_at_pins` and the full
+   width is kept; a wider track is kept. The clearance check then runs on the widened copper, so a widening that no
+   longer fits shows as BLOCKED instead of slipping through. `apply.hud` (what Accept creates) and `accepted.json`
+   carry the same widths.
+3. **Onto the card:** the HUD shows class and width of the proposal's nets, for example
+   `P-001 CAN_INT Top 25.0 mm 0 vias (freerouting) [SIGNAL 0.20 mm]`, and `[POWER_BENCH 1.00 mm, widened from 0.20]`
+   when the source drew it too narrow.
+
+**Run Nov 29** (`python tools/route/ses.py run 20`, 36 s):
+- All 48 nets of the four routed classes are complete; the seven hand-routed classes were left alone (the result only
+  echoes their existing footprint vias). Drawn widths: POWER_LOGIC 0.30 mm, the rest 0.20 mm.
+- Copilot review of those 48: **41 pending, 7 blocked.** Clearance: CAN_RX and DIS_5V cross the GND jack TP5,
+  CAN_S crosses the thermal pad of U17, DIS_12V touches U6-17, MCU_RESET touches P4-2 (the `.dsn` pad shapes of these
+  parts are evidently smaller than the real copper; to check). Zones: DIS_5VRF runs through the crystal zone and
+  ST_3V3 through the switcher zone, which Freerouting was not told about.
+- In Altium: card "P-001 CAN_INT Top 25.0 mm 0 vias (freerouting) [SIGNAL 0.20 mm]", ghost drawn from the new result.
+
+**Not done:** keep-out zones and the fab via (0.6 / 0.3 mm) into the `.dsn`; Altium design rules per net class (the
+Altium rules still only bound the width, section 15); neck-down is accepted anywhere, not only at pins; no Accept of
+a Freerouting route yet.

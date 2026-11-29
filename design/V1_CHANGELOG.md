@@ -751,6 +751,21 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   rules); a small grid router written in Python (no download, but cruder routes); the Java version of Freerouting
   (needs a Java runtime installed).
 
+## 47. Trace widths per kind of net, applied automatically (Nov 29)
+- **What:** every net belongs to a class with a researched width (bench power 1.0 mm, USB power 0.6 mm, switcher
+  0.8 mm, logic power 0.3 mm, sense and CAN 0.25 mm, signals 0.2 mm; table in `ROUTING_HITL.md` section 17). These
+  widths now reach the router, are put on every proposed route before it is checked, and are shown in the copilot
+  window next to the proposal. A route that arrives too narrow is widened to its class width; if the wider copper no
+  longer keeps its distance, the proposal is refused.
+- **Router told what to leave alone:** power, the switcher, the crystal, the CAN pair, the sense nets and ground are
+  marked hand-routed and Freerouting no longer touches them. It routed the remaining 48 nets in 36 seconds; 41 of
+  them pass every check, 7 are refused (five come too close to a pad, two cross the buck-converter or crystal area).
+- **Why:** widths chosen once from the research should not depend on someone remembering them at each Accept.
+- **Alternatives:** Altium design rules per net class (needed anyway for Altium's own check, but they do not reach
+  Freerouting or the copilot's review); refusing every wrong-width proposal instead of widening it (safe but needs a
+  rerun for each one).
+- **Not done:** the two keep-out areas are not yet given to the router; nothing from Freerouting is on the board.
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.
