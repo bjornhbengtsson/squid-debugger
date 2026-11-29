@@ -822,6 +822,11 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   think the ground net had been edited by hand.
 - **Alternatives:** a confirmation dialog (needs a call not yet proven in this Altium); accepting one by one.
 
+## Board pictures refreshed (Nov 29)
+- `screenshots/V1_pcb_top.jpg`, `V1_pcb_bottom.jpg`, `V1_pcb_top_3d.jpg`, `V1_pcb_bottom_3d.jpg` replaced with Bjorn's
+  new views of the current board: eFuse models, ROUTE_PROPOSAL layer and GND planes in place, no routing yet. They
+  replace the pictures taken before the eFuse models were added.
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.
