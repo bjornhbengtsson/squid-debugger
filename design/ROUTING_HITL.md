@@ -179,7 +179,7 @@ Rules that follow from it:
   selected components (Datasheet / Layout / Notes, "No datasheet" when there is none), Copy URL, Ask box.
 - The four `scoring.hard_fail` checks appear in the list; three are "not evaluated" until copper is dumped.
 
-## 12. Bridge dump and hand-edit detection (build step 2; code written Nov 29, NOT yet run in Altium)
+## 12. Bridge dump and hand-edit detection (build step 2; run in Altium 26.11.1 on Nov 29)
 **Altium side** (`copilot_hud.pas`, read-only): `BridgeDump` writes `route_session/board_dump.json` with components,
 pads, copper (tracks, arcs, vias; fills, regions and polygon pours by bounding box) and Altium's ratsnest lines.
 Three ways to run it: the **Dump board** button, **Auto: on** (every 10 s on the HUD timer; off by default until the
@@ -200,8 +200,26 @@ Copper inside a footprint is marked `"c":1` and never counts for ownership.
 - **Not evaluated yet:** "other signals cross the switcher zone only on Bottom, at right angles"; whether a
   necked-down power track really is at a pin.
 
-**To confirm in Altium before trusting it** (new calls, see rule 1 in section 10): `eConnectionObject` as an iterator
-filter, the arc properties (`XCenter`, `YCenter`, `Radius`, `StartAngle`, `EndAngle`, `LineWidth`), track ends
-`x2` / `y1` / `y2`, a `MkSet` of four layers as the layer filter, and the dump time in ms. The connections part runs
-last and `route_session/bridge_log.txt` gets a line before and after it on the first dump, so a freeze there shows.
+**Run in Altium 26.11.1 (Nov 29, orchestrator running, board not saved):**
 
+| Item | Result |
+|---|---|
+| Dump board: counts and ms in the message, `board_dump.json` valid JSON, `errors` empty | Pass: "0 tracks, 0 arcs, 0 vias, 0 areas, 369 unrouted, 1495 ms"; 69 kB; 162 components, 496 pads |
+| Unrouted in the dump = 369 = Altium's count; HUD shows 0 / 369 | Pass |
+| Power-width and zone checks show [ok] instead of "not evaluated" | Pass ("0 in 0 power tracks", "0 in 2 zones") |
+| Dump time | 1495, 1335, 1345, 1404, 1400 ms. With Auto on, three dumps ran in 30 s and a click in between registered. Each dump blocks Altium for about 1.4 s; whether that is smooth enough while routing is for Bjorn to judge by hand |
+| Hand edit: Bjorn drew one 10 mil track on `NetD2_A` (D2 to R6, Top Layer) | Pass: HUD "1 / 369", "locked 1, unassigned 97"; `owners.json` `NetD2_A` = LOCKED, reason "hand edit"; `log.jsonl` `hand_edit_lock` (was UNASSIGNED, added 1) |
+| After Bjorn's undo | Pass: back to 0 / 369, `NetD2_A` still LOCKED; a second log entry (removed 1), `since` unchanged |
+| `RunBridgeDump` without the HUD | Pass: summary box with the same counts, 1345 ms |
+
+Calls now proven here: `eConnectionObject` as an iterator filter, a `MkSet` of four layers as the layer filter,
+`Layer2String`, track ends `x1` / `y1` / `x2` / `y2` and `Width`. **Still unproven: the arc properties** (`XCenter`,
+`YCenter`, `Radius`, `StartAngle`, `EndAngle`, `LineWidth`): the board has had no free arc yet, so the first routed
+corner with an arc is the test. Fills, regions and polygon pours outside footprints have not been seen either.
+
+Observations:
+- The 16 vias in the dump all belong to footprints (`"c":1`); the message counts free vias only, hence "0 vias".
+- Automatic dumps do not update the HUD message line: it kept showing "dump 1 … 1495 ms" while the file was at dump 4.
+- The dump number restarts at 1 whenever the HUD is restarted. The Python side does not rely on it.
+- The connections part of the dump runs last, and `route_session/bridge_log.txt` gets a line before and after it on
+  the first dump, so a freeze there would show (rule 1 in section 10).

@@ -602,7 +602,7 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** drop "stay on top" (then it hides behind Altium while routing); make it semi-transparent
   (harder to read); a hot-key (scripts cannot register one).
 
-## 39. Router copilot: bridge dump and hand-edit detection (Nov 29; NOT yet run in Altium)
+## 39. Router copilot: bridge dump and hand-edit detection (Nov 29; run in Altium the same day)
 - **What:** the HUD can now read the copper off the board (Dump board button, or automatically every 10 s) and
   hand it to the Python side. From that the copilot knows how many connections are really routed, and it marks every
   net whose copper was drawn or changed by hand as **locked**: owned by the engineer, never to be touched by the
@@ -613,8 +613,12 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   anything is allowed to propose copper.
 - **Tested without Altium:** 38 unit tests, including a simulated board built from the real pad dump (369
   connections, one hand-drawn CAN_H track → CAN_H locked, 1 / 369 routed).
-- **Not tested:** the dump script itself in Altium (it uses a few calls that have not run there yet), and how long a
-  dump takes; automatic dumping is off by default until that is measured.
+- **Run in Altium 26.11.1 (Nov 29):** all test items pass. The dump reports 369 unrouted connections, the same as
+  Altium, in about 1.4 s. Bjorn drew one short track by hand on `NetD2_A`: the window showed 1 / 369 routed and the
+  net became locked; after he undid the track the count went back to 0 / 369 and the net stayed locked, as intended.
+  The board was not saved. Full table: `ROUTING_HITL.md` section 12.
+- **Still open:** arcs have not been read yet (no arc on the board); a dump blocks Altium for about 1.4 s, so
+  automatic dumping every 10 s stays off by default until Bjorn has tried how it feels while routing.
 - **Alternatives:** compute connectivity in Python from the geometry (re-implements what Altium already knows);
   a separate script file for the bridge (calls between script files are unproven here, so it lives in the HUD file).
 
