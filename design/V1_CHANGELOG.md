@@ -602,6 +602,22 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** drop "stay on top" (then it hides behind Altium while routing); make it semi-transparent
   (harder to read); a hot-key (scripts cannot register one).
 
+## 39. Router copilot: bridge dump and hand-edit detection (Nov 29; NOT yet run in Altium)
+- **What:** the HUD can now read the copper off the board (Dump board button, or automatically every 10 s) and
+  hand it to the Python side. From that the copilot knows how many connections are really routed, and it marks every
+  net whose copper was drawn or changed by hand as **locked**: owned by the engineer, never to be touched by the
+  router. Still read-only: nothing on the board is created, moved or deleted.
+- **Checks that became real:** power tracks narrower than their class allows, copper inside the buck-converter and
+  crystal keep-out zones, tracks on the two ground-plane layers.
+- **Why now:** the authority model ("touched = owned") is the safety rule of the whole router; it has to work before
+  anything is allowed to propose copper.
+- **Tested without Altium:** 38 unit tests, including a simulated board built from the real pad dump (369
+  connections, one hand-drawn CAN_H track → CAN_H locked, 1 / 369 routed).
+- **Not tested:** the dump script itself in Altium (it uses a few calls that have not run there yet), and how long a
+  dump takes; automatic dumping is off by default until that is measured.
+- **Alternatives:** compute connectivity in Python from the geometry (re-implements what Altium already knows);
+  a separate script file for the bridge (calls between script files are unproven here, so it lives in the HUD file).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

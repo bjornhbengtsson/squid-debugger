@@ -191,6 +191,11 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   all test items pass (table in ROUTING_HITL.md section 10), incl. #page=N landing (Bjorn checked). NEVER `git add design`:
   design/art is untracked on purpose; add files by name. The form opens ~39 px
   further right/down on each run: take a screenshot before clicking it. Keep CRLF on the Altium .pas/.dfm files.
+- BRIDGE DUMP (Nov 29, changelog #39, ROUTING_HITL.md section 12): HUD buttons Dump board / Auto (10 s, off by default) or
+  RunBridgeDump write route_session/board_dump.json (copper + Altium ratsnest; read-only). tools/route/bridge.py diffs the
+  free copper per net against copper_snapshot.json: changed net = hand edit = LOCKED in owners.json (stays locked; release
+  comes in step 5). Width / zone / plane-layer checks now run. 38 tests. NOT yet run in Altium: new calls eConnectionObject,
+  arc properties, track x2/y1/y2 (list in section 12); check bridge_log.txt if scripting freezes.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.

@@ -85,10 +85,26 @@ object CopilotHudForm: TCopilotHudForm
     Font.Style = []
     ParentFont = False
   end
+  object btnDump: TButton
+    Left = 310
+    Top = 79
+    Width = 70
+    Height = 21
+    Caption = 'Dump board'
+    OnClick = btnDumpClick
+  end
+  object btnAuto: TButton
+    Left = 384
+    Top = 79
+    Width = 78
+    Height = 21
+    Caption = 'Auto: off'
+    OnClick = btnAutoClick
+  end
   object lblOwners: TLabel
     Left = 8
-    Top = 80
-    Width = 454
+    Top = 82
+    Width = 298
     Height = 13
     AutoSize = False
     Caption = 'owners: -'
