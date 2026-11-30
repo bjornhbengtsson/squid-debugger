@@ -116,7 +116,7 @@ parts:
   SMBJ5.0A/SMBJ13A:
     designators: [D4, D5, D6, D7]
     use: Input TVS
-    datasheet: https://www.littelfuse.com/assetdocs/littelfuse-tvs-diode-smbj-datasheet
+    datasheet: https://www.littelfuse.com/assetdocs/tvs-diodes-smbj-series-datasheet?assetguid=ba555e99-a12d-4f72-a0b6-86b06c67171e
     layout_page: null
     notes:
       - "Place at the banana jack; short, wide path to GND via"
