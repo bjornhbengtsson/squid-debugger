@@ -183,6 +183,14 @@ Begin
   Close;
 End;
 
+{ Dec 1: does TForm.Monitor work in this Altium? The HUD uses it to keep itself on screen. Run it alone:
+  File > Run Script > RouterCopilot.PrjScr > copilot_spike.pas > SpikeMonitor. If scripting freezes: Run > Stop. }
+Procedure SpikeMonitor;
+Begin
+  ShowMessage('Monitor top ' + IntToStr(CopilotSpikeForm.Monitor.Top) + ', height ' + IntToStr(CopilotSpikeForm.Monitor.Height) +
+    ', form top ' + IntToStr(CopilotSpikeForm.Top) + ', form height ' + IntToStr(CopilotSpikeForm.Height));
+End;
+
 Procedure RunCopilotSpike;
 Begin
   GTicks := 0; GSelMode := 0; GLastSel := '-';

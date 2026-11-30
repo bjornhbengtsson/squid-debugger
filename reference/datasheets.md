@@ -18,7 +18,7 @@ document. The revision used for the V1 design review is noted.
 | BAT54A / BAT54C | Disable diodes / VAUX OR | [Nexperia BAT54 series](https://assets.nexperia.com/documents/data-sheet/BAT54_SER.pdf) |
 | BZX84-C4V7 | PR1 clamp | [Nexperia BZX84 series](https://assets.nexperia.com/documents/data-sheet/BZX84_SER.pdf) |
 | 2N7002-7-F | Enable FETs | [Diodes 2N7002](https://www.diodes.com/assets/Datasheets/ds11303.pdf) |
-| SMBJ5.0A / SMBJ13A | Input TVS | [Littelfuse SMBJ](https://www.littelfuse.com/assetdocs/littelfuse-tvs-diode-smbj-datasheet) |
+| SMBJ5.0A / SMBJ13A | Input TVS | [Littelfuse SMBJ](https://www.littelfuse.com/assetdocs/tvs-diodes-smbj-series-datasheet?assetguid=ba555e99-a12d-4f72-a0b6-86b06c67171e) |
 | 219-4MST | DIP switch | [CTS 219 series](https://www.ctscorp.com/wp-content/uploads/219.pdf) |
 | JST BM12B-GHS-TBT | J1 | [JST GH series](https://www.jst-mfg.com/product/pdf/eng/eGH.pdf) |
 | TXC 7M-16.000MAAJ-T | 16 MHz crystal Y1 (18 pF, ±30 ppm, 3.2 × 2.5 mm) | [TXC 7M series, Rev 1.09](https://www.mouser.com/datasheet/2/417/7m_accuracy-2256292.pdf) (distributor-hosted copy) |
