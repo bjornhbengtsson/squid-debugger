@@ -34,6 +34,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bridge  # noqa: E402
 import guide  # noqa: E402
+import propose as propose_mod  # noqa: E402
 import proposal  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -428,6 +429,14 @@ def _record_accept(pid: str, lock: bool, session: Path) -> str:
     return ""
 
 
+def _live_board(session: Path) -> tuple[dict, dict]:
+    """(board with the live pads when there is a dump or a pads cache, constraints)."""
+    board, constraints, _ = load_inputs()
+    dump = bridge.load_dump(session)
+    live = (bridge.board_from_dump(dump) if dump else None) or bridge.load_pads_cache(session)
+    return (live or board), constraints
+
+
 def act_on(cmd: dict, session: Path) -> tuple[str, str]:
     """Carry out one HUD command. Returns (action for the log, text for the HUD).
     accept: the HUD has ALREADY put the proposal's copper on the board; here it is recorded as accepted copper
@@ -449,6 +458,12 @@ def act_on(cmd: dict, session: Path) -> tuple[str, str]:
         if failed:
             text += f"; NOT recorded: {', '.join(failed)}"
         return "accept_batch", text
+    if kind == "propose":                             # nets of the selected parts -> proposals from the Freerouting results
+        parts = [str(x) for x in cmd.get("parts") or []]
+        board, constraints = _live_board(session)
+        return "propose", propose_mod.propose(parts, session, board, constraints, net_classes(constraints, sorted(board["pads"])))
+    if kind == "route":                               # "Route board": Freerouting in the background
+        return "route", propose_mod.start_route(session)
     if kind not in ("accept", "reject"):
         detail = cmd.get("value") or cmd.get("text") or ""
         return "logged_only", f"logged: {kind or '?'} {detail}".strip() + " (not acted on yet)"
@@ -525,6 +540,9 @@ def run_once(session: Path = SESSION, heartbeat: int = 0, seen: int = 0, message
     board, constraints, parts_yaml = load_inputs()
     commands, seen = read_commands(session, seen)
     messages = (messages or []) + log_commands(commands, session)
+    done = propose_mod.poll_route(session)
+    if done:
+        messages.append(dt.datetime.now().isoformat(timespec="seconds")[11:] + " " + done)
     dump = bridge.load_dump(session)
     owner_records = bridge.load_owners(session)
     if dump:
