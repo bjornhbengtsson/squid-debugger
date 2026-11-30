@@ -581,12 +581,21 @@ def main() -> None:
         return
     print("watching (Ctrl+C to stop)")
     beat = 0
+    last_error = ""
     try:
         while True:
             time.sleep(1)
             beat += 1
             before = len(messages)
-            state, seen, messages = run_once(heartbeat=beat, seen=seen, messages=messages)
+            try:
+                state, seen, messages = run_once(heartbeat=beat, seen=seen, messages=messages)
+            except Exception as exc:                   # one bad tick (a file locked by Altium or an editor) must not
+                text = f"{type(exc).__name__}: {exc}"  # end the orchestrator: report it and try again next second
+                if text != last_error:
+                    print(f"{dt.datetime.now():%H:%M:%S} tick failed, retrying: {text}")
+                last_error = text
+                continue
+            last_error = ""
             for m in messages[before:]:
                 print(m)
     except KeyboardInterrupt:

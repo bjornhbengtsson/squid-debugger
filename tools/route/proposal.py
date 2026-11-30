@@ -38,11 +38,18 @@ HUD_HEADER = "# router copilot ghost preview v1 - derived from the current propo
 
 # ---------------------------------------------------------------- reading + checking
 def load_proposals(session: Path) -> list[dict]:
-    """Every readable proposals/*.json, sorted by id. A broken file becomes {'id', 'error'}."""
+    """Every readable proposals/*.json, sorted by id. A broken file becomes {'id', 'error'}.
+    A file that cannot be opened right now (Windows: another program is writing or deleting it) is skipped for this
+    call; the next tick reads it. (Found Nov 30: a PermissionError here ended copilot.py --watch, and the HUD then
+    showed "state not updating" with an old card.)"""
     out = []
     for path in sorted((session / "proposals").glob("*.json")):
         try:
-            p = json.loads(path.read_text(encoding="utf-8"))
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        try:
+            p = json.loads(text)
             if not isinstance(p, dict):
                 raise ValueError("not an object")
             p.setdefault("id", path.stem)
