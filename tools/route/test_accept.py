@@ -212,3 +212,27 @@ def test_undo_of_accept_and_lock_keeps_the_lock_and_its_reason():
     ev = bridge.lock_hand_edits(owners, keys(t), {}, "s2", 3, acc)
     assert ev[0]["action"] == "accepted_copper_removed" and ev[0]["locked"] is True
     assert owners["A"]["state"] == "LOCKED" and owners["A"]["reason"] == "accepted and locked"
+
+
+# ------------------------------------------------------------ vias on pads (Bjorn, Nov 30)
+def test_via_in_a_small_pad_of_its_own_net_warns_but_does_not_block():
+    p = prop([track("A", 0, 0, 100, 0)], [{"n": "A", "x": 50, "y": 0, "d": 20, "h": 10}], nets=["A"])
+    small = pad("A", 40, -15, 60, 15)
+    assert bridge.via_in_pad_check(p, [small])[0] == "warn"
+    thermal = pad("A", 0, -60, 100, 60)                          # 2.54 x 3.05 mm: thermal pad, vias wanted there
+    assert bridge.via_in_pad_check(p, [thermal]) is None
+    beside = pad("A", 70, 20, 90, 40)
+    assert bridge.via_in_pad_check(p, [beside]) is None
+    r = pr.review(p, {"A"}, {}, CONSTRAINTS, {"A": "SIGNAL"}, [small], None)
+    assert r["status"] == "pending" and "via in pad: U9-1" in r["warnings"][0]
+    assert "WARNING: via in pad" in pr.card_text(r)
+
+
+def test_dsn_patch_forbids_vias_on_smd_pads():
+    import ses
+    dsn = ("(pcb x (structure (layer TopLayer) (rule (width 7.874) (clearance 5))\n        (via \"v\")\n  )"
+           " (network (net A (pins U1-1 U2-1))\n  ))")
+    text, summary = ses.patch_dsn(dsn, CONSTRAINTS)
+    assert "(control (via_at_smd off))" in text and summary["_via_at_smd"] == "off"
+    text, _ = ses.patch_dsn(dsn.replace("(rule", "(control (via_at_smd on)) (rule"), CONSTRAINTS)
+    assert "(via_at_smd off)" in text and "(via_at_smd on)" not in text

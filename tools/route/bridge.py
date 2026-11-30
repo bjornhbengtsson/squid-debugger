@@ -242,6 +242,25 @@ def pad_dist(seg, pad: dict) -> float:
     return seg_seg_dist(seg, core) - r
 
 
+def via_in_pad_check(prop: dict, obstacles: list[dict]) -> tuple[str, str] | None:
+    """Warning (not a block): a proposed via inside a surface-mount pad of its own net. Vias in pads wick solder
+    away during assembly unless they are filled and capped. Thermal pads (both sides >= 2 mm) are excluded: the
+    ground-via planner puts vias in them on purpose. None when there is nothing to report."""
+    hits = []
+    for v in prop.get("vias") or []:
+        for pad in obstacles:
+            if pad["net"] != v.get("n") or pad["layer"] not in ("Top Layer", "Bottom Layer"):
+                continue
+            x1, y1, x2, y2 = pad["box"]
+            if min(x2 - x1, y2 - y1) * MIL >= 2.0:
+                continue
+            if x1 <= v["x"] <= x2 and y1 <= v["y"] <= y2:
+                hits.append(f"{pad['des']}-{pad['pad']}")
+    if not hits:
+        return None
+    return "warn", f"via in pad: {', '.join(sorted(set(hits))[:4])} (prefer a via beside the pad)"
+
+
 def clearance_check(prop: dict, obstacles: list[dict], dump: dict | None, constraints: dict) -> tuple[str, str]:
     """Hard check for a proposal: its tracks and vias must keep fab.clearance_preferred from every pad and every
     piece of existing copper of ANOTHER net (pads without a net included) on the same layer.

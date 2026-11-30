@@ -135,10 +135,15 @@ def review(p: dict, board_nets, owners: dict[str, str], constraints: dict, net_c
         checks.append({"id": cid, "status": status, "text": text})
         if status == "fail":
             problems.append(text)
+    warnings = []
+    vip = bridge.via_in_pad_check(p, obstacles or [])
+    if vip:
+        checks.append({"id": "SW-VIAPAD", "status": vip[0], "text": vip[1]})
+        warnings.append(vip[1])
     return {"id": p["id"], "source": p.get("source", ""), "note": p.get("note", ""), "nets": p["nets"],
             "status": "blocked" if problems else "pending", "problems": problems,
             "length_mm": round(length_mm(p), 2), "tracks": len(p["tracks"]), "vias": len(p["vias"]),
-            "layers": layers, "checks": checks, "widths": p.get("widths") or {}}
+            "layers": layers, "checks": checks, "widths": p.get("widths") or {}, "warnings": warnings}
 
 
 def card_text(r: dict) -> str:
@@ -159,6 +164,8 @@ def card_text(r: dict) -> str:
             text += "]"
     if r["status"] == "blocked":
         text += "  BLOCKED: " + "; ".join(r["problems"])[:120]
+    elif r.get("warnings"):
+        text += "  WARNING: " + "; ".join(r["warnings"])[:100]
     return text
 
 

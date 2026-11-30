@@ -812,3 +812,17 @@ Accept places what `apply.hud` says, not what is drawn. The ghost is only a pict
 - **Possible later feature (not built):** "Accept my edit": read the edited ghost back as the route (Top lines solid,
   Bottom dashed, vias as octagons would have to be turned back into tracks and vias), re-check it, then place it.
 
+### 22c. No vias on SMD pads (Bjorn, Nov 30; NOT yet run with Freerouting)
+Bjorn saw a Freerouting via placed in SW1 pad 1 (DIS_3V3) and asked to prefer vias very close to pads, not on them.
+- **Router:** `ses.patch_dsn` writes `(control (via_at_smd off))` into the `.dsn` structure (or switches an existing
+  `on` to `off`). Freerouting reads that scope in `io/specctra/parser/Structure.java` (`readControlScope`,
+  `viaAtSmdAllowed`). Set `freerouting.via_at_smd: true` in `routing_constraints.yaml` to allow it again.
+- **Copilot:** a proposed via inside a surface-mount pad of its own net gives a WARNING on the card ("via in pad:
+  SW1-1 (prefer a via beside the pad)"). It does not block: a via in a pad is legal if filled and capped. Thermal
+  pads (both sides at least 2 mm) are not flagged; the ground-via planner puts vias in them on purpose, and already
+  puts every other ground via beside its pad.
+- **Seen on the same run, to check on the PC:** after Accept of the DIS_3V3 proposal the message was
+  "LOCKED (hand edit): DIS_3V3". Accepted copper should log `accepted_copper`, not lock. Possible causes: Altium
+  changing the via-in-pad geometry on placement, or the proposal changing between Accept and the dump. Compare
+  `accepted.json` with the next `board_dump.json` for DIS_3V3.
+
