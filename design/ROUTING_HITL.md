@@ -869,3 +869,9 @@ Notes:
   (an SMD pad on Top); the card warned "via in pad: SW1-3 (prefer a via beside the pad)". The warning works; the
   Freerouting setting did not stop it here. Not yet looked into.
 - Nothing accepted. End state: dump 0 tracks, 0 vias, 353 unrouted; ghost and proposals cleared; board not saved.
+- **Follow-up (Nov 30): the control scope alone was not enough.** With `(control (via_at_smd off))` in `in.dsn`,
+  Freerouting still placed the DIS_5VRF via on SMD pad SW1-3 (the card warning caught it). In Freerouting the
+  permission is stored per via type (`viaInfo.attachSmdAllowed`, read from the via padstack's `(attach on|off)`);
+  the control scope only sets a default. `ses.patch_dsn` now also writes `(attach off)` into every via padstack named
+  in `(structure (via ...))`; pad padstacks are untouched. 113 tests. To confirm: rerun Route board, check SW1-3.
+
