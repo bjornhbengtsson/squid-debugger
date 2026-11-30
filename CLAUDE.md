@@ -266,6 +266,9 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   fr/suggest.ses (hand), names missing ones, marks STALE if older than copper_snapshot/accepted.json. "Route board" =
   ses.py run as a subprocess (48 s, HUD keeps ticking). Export the DSN first (File > Export > Specctra Design; move the
   DebugBoard.cctpref it drops in hardware/ to route_session/). 102 tests.
+- HOW TO USE (Nov 30): docs/09-router-copilot-quickstart.md. HUD "Start copilot" runs tools/route/start_copilot.bat via
+  RunApplication('cmd.exe /k ...') (first cmd.exe launch; NOT yet run in Altium). Proposal buttons refuse while the heartbeat is
+  stopped (Bjorn hit this: Show ghost drew the old CAN proposal because copilot.py was not running).
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.

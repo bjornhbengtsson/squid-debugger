@@ -433,10 +433,18 @@ object CopilotHudForm: TCopilotHudForm
     AutoSize = False
     Caption = ''
   end
+  object btnStart: TButton
+    Left = 368
+    Top = 730
+    Width = 94
+    Height = 21
+    Caption = 'Start copilot'
+    OnClick = btnStartClick
+  end
   object lblStatus: TLabel
     Left = 8
     Top = 734
-    Width = 454
+    Width = 356
     Height = 13
     AutoSize = False
     Caption = 'not started'
