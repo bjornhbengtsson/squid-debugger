@@ -437,7 +437,7 @@ object CopilotHudForm: TCopilotHudForm
   object edUrl: TEdit
     Left = 8
     Top = 656
-    Width = 376
+    Width = 150
     Height = 21
     ReadOnly = True
     Text = ''
@@ -453,17 +453,49 @@ object CopilotHudForm: TCopilotHudForm
   object edAsk: TEdit
     Left = 8
     Top = 686
-    Width = 376
+    Width = 300
     Height = 21
     Text = ''
   end
   object btnAsk: TButton
+    Left = 312
+    Top = 685
+    Width = 72
+    Height = 23
+    Caption = 'Ask'
+    OnClick = btnAskClick
+  end
+  object btnRule: TButton
     Left = 388
     Top = 685
     Width = 74
     Height = 23
-    Caption = 'Ask'
-    OnClick = btnAskClick
+    Caption = 'Add rule'
+    OnClick = btnRuleClick
+  end
+  object btnAnswer: TButton
+    Left = 162
+    Top = 655
+    Width = 66
+    Height = 23
+    Caption = 'Answer'
+    OnClick = btnAnswerClick
+  end
+  object btnApprove: TButton
+    Left = 232
+    Top = 655
+    Width = 74
+    Height = 23
+    Caption = 'Approve rule'
+    OnClick = btnApproveClick
+  end
+  object btnDiscard: TButton
+    Left = 310
+    Top = 655
+    Width = 74
+    Height = 23
+    Caption = 'Discard rule'
+    OnClick = btnDiscardClick
   end
   object lblMsg: TLabel
     Left = 8

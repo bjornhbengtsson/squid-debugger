@@ -30,7 +30,8 @@ Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-D
 Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo, GSch : String;   { GSch: schematic sheet picture of the first selected part }   { GDumpInfo: last dump, shown in the status line }
     GTicks, GStale, GSelMode, GColorOk, GMsgHold, GCollapsed : Integer;
     GProposeWait, GAutoPropose, GAutoOk : Integer;
-    GMode, GCurKey, GLastAutoKey : String;   { step 5: mode from state.hud, current proposal, last one auto-accepted }
+    GMode, GCurKey, GLastAutoKey : String;
+    GAnswerId, GRulePending : String;   { step 6: last answer shown (answers\last.txt mtime), a rule draft waiting }   { step 5: mode from state.hud, current proposal, last one auto-accepted }
     GLastSelKey : String;   { selection seen last tick: parts + '|' + pad nets }   { ticks left until a Propose can have reached the card (orchestrator runs every 1 s) }
     GBatchN, GBatchArm : Integer;   { proposals in the batch (state.hud batch_count); ticks left to confirm (0 = not armed) }
     GGhostLayer : Integer;   { layer number of the ROUTE_PROPOSAL mechanical layer, found at run time; 0 = not found }
@@ -195,7 +196,11 @@ Begin
       K := Copy(Ln, 1, I - 1);
       V := Copy(Ln, I + 1, Length(Ln));
       If K = 'mode' Then Begin SetPills(V); GMode := V; End
-      Else If K = 'auto_ok' Then Begin If V = 'yes' Then GAutoOk := 1 Else GAutoOk := 0; End
+      Else If K = 'answer_id' Then Begin
+        If (V <> '') And (V <> GAnswerId) Then Begin GAnswerId := V; lblNotes.Caption := LoadText(GRoot + 'route_session\answers\last.txt'); End;
+      End
+      Else If K = 'rule_pending' Then GRulePending := V
+      Else If K = 'auto_ok' Begin If V = 'yes' Then GAutoOk := 1 Else GAutoOk := 0; End
       Else If K = 'current_key' Then GCurKey := V
       Else If K = 'paused' Then Begin If V = 'yes' Then lblPaused.Caption := 'PAUSED' Else lblPaused.Caption := ''; End
       Else If K = 'heartbeat' Then Beat := V
@@ -1355,16 +1360,64 @@ Begin
   LocalMsg('rejected ' + Id);
 End;
 
-Procedure TCopilotHudForm.btnAskClick(Sender : TObject);
+{ Build step 6: Ask and Add rule go to Claude through copilot.py (tools/route/ask.py). The answer appears under Notes
+  (route_session\answers\last.txt); Answer opens the full text. A rule draft changes nothing until Approve rule. }
+Function SelectedPartsJson : String;   { '"U6","R6"' for the selected parts (at most 4), '' when none }
+Var D : String; N : Integer;
 Begin
-  If Trim(edAsk.Text) = '' Then Exit;
-  AppendCommand('"cmd":"ask","text":"' + JsonEsc(Trim(edAsk.Text)) + '"');
+  Result := ''; N := 0;
+  GBuf := ReplaceAll(Trim(GLastSel), ' ', #10);
+  While (GBuf <> '') And (N < 4) Do Begin
+    D := PopLine;
+    If (D <> '') And (D <> '-') Then Begin
+      If Result <> '' Then Result := Result + ',';
+      Result := Result + '"' + JsonEsc(D) + '"';
+      N := N + 1;
+    End;
+  End;
+  GBuf := '';
+End;
+
+Procedure SendToClaude(Kind : String);
+Begin
+  If Trim(edAsk.Text) = '' Then Begin LocalMsg('type a question or a rule in the box first'); Exit; End;
+  If OrchestratorDown Then Exit;
+  AppendCommand('"cmd":"' + Kind + '","text":"' + JsonEsc(Trim(edAsk.Text)) + '","parts":[' + SelectedPartsJson + ']');
   edAsk.Text := '';
+  If Kind = 'ask' Then LocalMsg('asking Claude... the answer appears under Notes')
+  Else LocalMsg('Claude is drafting the rule... then Approve rule or Discard rule');
+End;
+
+Procedure TCopilotHudForm.btnAskClick(Sender : TObject);  Begin SendToClaude('ask'); End;
+Procedure TCopilotHudForm.btnRuleClick(Sender : TObject); Begin SendToClaude('rule'); End;
+
+Procedure TCopilotHudForm.btnApproveClick(Sender : TObject);
+Begin
+  If GRulePending <> 'yes' Then Begin LocalMsg('no rule draft waiting'); Exit; End;
+  If OrchestratorDown Then Exit;
+  AppendCommand('"cmd":"rule_approve"');
+  LocalMsg('approving the rule...');
+End;
+
+Procedure TCopilotHudForm.btnDiscardClick(Sender : TObject);
+Begin
+  If GRulePending <> 'yes' Then Begin LocalMsg('no rule draft waiting'); Exit; End;
+  If OrchestratorDown Then Exit;
+  AppendCommand('"cmd":"rule_discard"');
+  LocalMsg('discarding the rule draft...');
+End;
+
+Procedure TCopilotHudForm.btnAnswerClick(Sender : TObject);   { the full last answer in the default text viewer }
+Var F : String;
+Begin
+  F := GRoot + 'route_session\answers\last.txt';
+  If Not FileExists(F) Then Begin LocalMsg('no answer yet'); Exit; End;
+  RunApplication('explorer.exe "' + F + '"');
 End;
 
 Procedure RunCopilotHud;
 Begin
-  GTicks := 0; GStale := 0; GProposeWait := 0; GAutoPropose := 1; GLastSelKey := '-'; GAutoOk := 0; GMode := 'manual'; GCurKey := ''; GLastAutoKey := ''; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GGhostLayer := 0; GBatchN := 0; GBatchArm := 0; GLastSel := '-'; GLastBeat := '-';
+  GTicks := 0; GStale := 0; GProposeWait := 0; GAutoPropose := 1; GLastSelKey := '-'; GAutoOk := 0; GMode := 'manual'; GCurKey := ''; GLastAutoKey := ''; GAnswerId := ''; GRulePending := 'no'; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GGhostLayer := 0; GBatchN := 0; GBatchArm := 0; GLastSel := '-'; GLastBeat := '-';
   GRoot := HudRepoRoot(PCBServer.GetCurrentPCBBoard);
   lblStatus.Caption := 'repo: ' + GRoot;
   UpdateParts('');

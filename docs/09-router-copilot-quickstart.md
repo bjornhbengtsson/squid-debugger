@@ -61,6 +61,15 @@ Ground vias: `python tools/route/gndvias.py` makes proposals for one via beside 
      with a warning, or hand-routed, and waits for you.
 3. **Pause** stops it at any time. **Lock sel** makes nets yours: it will never touch them.
 
+## 3c. Ask Claude, add a rule
+
+Setup once: `pip install anthropic`, and an API key (`ANTHROPIC_API_KEY`) or `ant auth login` on the PC.
+- **Ask:** type a question in the bottom box ("why is this on the bottom layer?", "what blocks CAN_INT?") and press
+  **Ask**. Select the part first if the question is about it. The answer appears under Notes; **Answer** opens it in full.
+- **Add rule:** type a requirement ("keep ADC traces away from L1") and press **Add rule**. Read the draft under Notes,
+  then **Approve rule** (saved as REQ-RT-nnn in `design/routing_requirements.yaml` and applied at once) or
+  **Discard rule**. Claude can only draft; nothing changes until you approve.
+
 ## 4. Rules the copilot keeps
 
 - Copper you draw or change by hand **locks** that net: the router never changes it.

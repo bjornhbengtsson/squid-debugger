@@ -896,6 +896,18 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   while one is being replaced. An undone accept is now forgotten, so redrawing that route by hand locks the net as
   it should. Not yet run in Altium.
 
+## 57. Router copilot step 6: ask Claude, add a rule (Nov 30; NOT yet run with the real API)
+- **What:** the engineer can ask a question in the HUD ("what blocks CAN_INT?") and Claude answers from the board's
+  rules, the routing research, the current proposal and the selected parts. A requirement typed in plain words
+  becomes a draft rule; once approved it is saved as REQ-RT-nnn in `design/routing_requirements.yaml` and every open
+  proposal is checked against it at once.
+- **Safety:** Claude cannot change the board or the rules by itself. A rule is limited to a few checked kinds of
+  change (a class value, a zone, moving a net to another class, a note), validated against the real board, and
+  only takes effect after Approve. The original rules file is never rewritten.
+- **Why:** the plan's step 6, so routing intent can be added mid-session and questions answered without leaving
+  Altium; requirements stay traceable in git, like a requirements baseline.
+- **Tested without the API:** 135 unit tests with a stand-in for Claude. **Not tested:** the real API call and the HUD buttons.
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

@@ -290,6 +290,12 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   of that net's route, not counting the same run's route for another net. 125 tests. OPEN: HUD froze once on
   EFOpenError reading state.hud while copilot.py replaced it (debugger break with copilot_hud.pas open in the editor;
   Run > Stop from that tab clears it): close copilot_hud.pas before RunCopilotHud.
+- STEP 6 (Nov 30, changelog #57, HITL 24; NOT yet run; branch copilot-step6): tools/route/ask.py. HUD Ask / Add rule /
+  Approve rule / Discard rule / Answer. Ask = one claude-opus-5-5 call (fallbacks "default") on a background thread with
+  rules + ROUTING_RESEARCH (cached block) + proposal + selected parts + log; answer in route_session/answers/ and under
+  Notes. Add rule = structured output limited to class_set / class_avoid_zone / zone_add / net_to_class / note, validated;
+  Approve appends REQ-RT-nnn to design/routing_requirements.yaml (overlay merged in load_inputs; routing_constraints.yaml
+  untouched). PC needs `pip install anthropic` + ANTHROPIC_API_KEY or `ant auth login`. Tests never call the API (conftest). 135 tests.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.

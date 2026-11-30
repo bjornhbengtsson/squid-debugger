@@ -980,3 +980,27 @@ Found on the way (not fixed):
   identical to an undone route counted as accepted and did not lock the net. On `accepted_copper_removed`, with no
   copper left on the net, its entry is now removed. 127 tests.
 
+## 24. Build step 6: Ask and Add rule through Claude (Nov 30; unit-tested with a fake client, NOT yet run)
+Code: `tools/route/ask.py`, wired into `copilot.py`; HUD **Ask**, **Add rule**, **Approve rule**, **Discard rule**,
+**Answer**. Tests: `tools/route/test_ask.py` (135 in total; `conftest.py` keeps every test off the real API).
+
+- **Ask:** type in the box, press Ask. Claude (Claude Opus 5.5, server-side refusal fallback on) gets the question
+  with: the routing rules (with approved requirements), `ROUTING_RESEARCH.md`, the current proposal, its checks and
+  geometry, the owner and class of its nets, the selected parts with datasheet links and notes, the last 30 log lines
+  and the HUD messages. The rules and research go first as a cached block. The answer appears under **Notes** within
+  a few seconds (the 1 s loop keeps running: the call is on a background thread) and is kept in
+  `route_session/answers/A-nnn.txt`; **Answer** opens the latest in the default text viewer.
+- **Add rule:** type a requirement ("keep ADC traces away from L1"), press Add rule. Claude returns structured
+  output: a summary and a short list of operations, and nothing else is possible: `class_set` (width,
+  width_min_at_pins, max_length_mm, max_vias, gap, max_uncoupled_mm), `class_avoid_zone`, `zone_add`, `net_to_class`,
+  `note` (recorded, not checked). The copilot validates every operation against the real classes, zones and nets;
+  a draft with problems cannot be approved. **Approve rule** appends it as `REQ-RT-nnn` to
+  `design/routing_requirements.yaml` (in git, reviewable, the requirements baseline), the rules version goes up, and
+  every open proposal is reviewed again against the new rules in the same tick (a proposal that now fails shows
+  BLOCKED). **Discard rule** drops the draft. `routing_constraints.yaml` itself is never rewritten, so its comments stay.
+- **Setup on the PC (once):** `pip install anthropic`, and credentials: `ANTHROPIC_API_KEY` in the environment of the
+  console that runs copilot.py, or `ant auth login`. Without them Ask answers "ask failed: ... set ANTHROPIC_API_KEY
+  or run `ant auth login` on this PC" and nothing else breaks. Each Ask or Add rule is one paid API call.
+- Not built: answers that change the board (Claude only explains and drafts rules), multi-turn conversation in the
+  HUD (each question stands alone, with the board state of that moment), datasheet PDF text in the context.
+

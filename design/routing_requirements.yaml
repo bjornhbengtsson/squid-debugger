@@ -1,0 +1,5 @@
+# Routing requirements added through the copilot's Add rule (design/ROUTING_HITL.md section 24).
+# Each one was drafted by Claude from the engineer's sentence and approved by the engineer.
+# They are applied on top of routing_constraints.yaml. Edit or delete by hand if needed.
+version: 0
+requirements: []

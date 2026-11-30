@@ -34,6 +34,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bridge  # noqa: E402
 import guide  # noqa: E402
+import ask as ask_mod  # noqa: E402
 import flow as flow_mod  # noqa: E402
 import propose as propose_mod  # noqa: E402
 import proposal  # noqa: E402
@@ -333,6 +334,9 @@ def hud_state_text(state: dict) -> str:
         f"owners_text=locked {c['LOCKED']}   released {c['RELEASED']}   pending {c['PROPOSED']}   unassigned {c['UNASSIGNED']}",
     ]
     lines.append(f"auto_ok={'yes' if state.get('auto_ok') else 'no'}")
+    lines.append(f"answer_id={state.get('answer_id', '')}")
+    lines.append(f"rule_pending={'yes' if state.get('rule_pending') else 'no'}")
+    lines.append(f"asking={'yes' if state.get('asking') else 'no'}")
     lines.append(f"current_key={_flat(state.get('current_key', ''))}")
     props = state.get("proposals") or []
     card = proposal.card_text(props[0]) if props else "none"
@@ -554,6 +558,17 @@ def act_on(cmd: dict, session: Path) -> tuple[str, str]:
         flow["paused"] = not flow["paused"]
         flow_mod.save_flow(session, flow, write_atomic)
         return "pause", "PAUSED: nothing happens by itself" if flow["paused"] else "resumed"
+    if kind in ("ask", "rule"):                       # build step 6: questions and new rules, answered by Claude
+        board, constraints = _live_board(session)
+        _, _, parts_yaml = load_inputs()
+        try:
+            last = json.loads((session / "state.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            last = None
+        context = ask_mod.build_context(session, last, constraints, parts_yaml, [str(x) for x in cmd.get("parts") or []])
+        return kind, ask_mod.start(kind, str(cmd.get("text") or ""), session, context, constraints, set(board["pads"]))
+    if kind in ("rule_approve", "rule_discard"):
+        return kind, ask_mod.decide_rule(kind == "rule_approve", session)
     if kind in ("lock", "release"):                   # owner decisions of the engineer (authority model, section 1)
         board, constraints = _live_board(session)
         classes = net_classes(constraints, sorted(board["pads"]))
@@ -599,7 +614,8 @@ def act_on(cmd: dict, session: Path) -> tuple[str, str]:
 
 # Commands that change something. Sent while copilot.py was not running, they are NOT carried out when it starts:
 # the board and the proposals may have changed since the click (decision Bjorn, Nov 30). Ask, mode and pause are kept.
-ACTION_COMMANDS = ("accept", "accept_batch", "reject", "propose", "route", "next", "prev", "lock", "release")
+ACTION_COMMANDS = ("accept", "accept_batch", "reject", "propose", "route", "next", "prev", "lock", "release",
+                   "rule_approve", "rule_discard")
 
 
 def log_commands(commands: list[dict], session: Path, now: dt.datetime | None = None,
@@ -663,16 +679,18 @@ def track_hand_edits(dump: dict, owner_records: dict[str, dict], session: Path,
 
 # ---------------------------------------------------------------- main
 def load_inputs(dump: Path = DUMP, constraints: Path = CONSTRAINTS, parts: Path = PARTS):
+    base = yaml.safe_load(constraints.read_text(encoding="utf-8")) or {}
     return (parse_dump(dump),
-            yaml.safe_load(constraints.read_text(encoding="utf-8")) or {},
+            ask_mod.merged_constraints(base),             # + approved requirements (design/routing_requirements.yaml)
             yaml.safe_load(parts.read_text(encoding="utf-8")) or {})
 
 
 def run_once(session: Path = SESSION, heartbeat: int = 0, seen: int = 0, messages: list[str] | None = None,
              backlog: bool = False):
-    board, constraints, parts_yaml = load_inputs()
     commands, seen = read_commands(session, seen)
     messages = (messages or []) + log_commands(commands, session, backlog=backlog)
+    board, constraints, parts_yaml = load_inputs()        # after the commands: an approved rule applies this tick
+    messages += ask_mod.poll(session)
     done = propose_mod.poll_route(session)
     if done:
         messages.append(dt.datetime.now().isoformat(timespec="seconds")[11:] + " " + done)
@@ -705,6 +723,11 @@ def run_once(session: Path = SESSION, heartbeat: int = 0, seen: int = 0, message
         state["proposals"] = order_current_first(state["proposals"], get_current(session))
         state["proposal_pos"] = (ids.index(state["proposals"][0]["id"]) + 1, len(ids))
     current = state["proposals"][0]["id"] if state["proposals"] else None
+    last_answer = session / "answers" / "last.txt"
+    state["answer_id"] = str(last_answer.stat().st_mtime_ns) if last_answer.exists() else ""
+    state["rule_pending"] = (session / "rule_draft.json").exists()
+    state["asking"] = ask_mod.busy()
+    state["constraints_version"] = constraints.get("version", 0)
     state["auto_ok"] = bool(state["proposals"]) and flow["mode"] == "auto" and not flow["paused"] and \
         flow_mod.auto_ok(state["proposals"][0], owner_records, classes_now, constraints)
     state["current_key"] = (current + ":" + "+".join(state["proposals"][0]["nets"])) if current else ""
