@@ -1079,3 +1079,9 @@ End: copilot.py stopped, HUD open, D5 deselected, no copper added, PcbDoc not sa
   more than one script simultaneously." Close the HUD first (it worked after that). The HUD (stay on top) also covers
   the Rules dialog; drag the dialog aside.
 End: HUD closed, copilot.py not running, nothing selected, no copper added, PcbDoc not saved.
+- Decisions after 26b (Dec 1): copilot_spike.pas is back in RouterCopilot.PrjScr as Document3 (no procedure names
+  clash with the HUD or board_setup), so new API calls can be tried from File » Run Script without editing the project.
+  FitHeight keeps using Monitor.Height minus 48 px (the taskbar margin); the work area is a TRect record, which is an
+  untested type in this scripting, and the margin is harmless with an auto-hidden taskbar. The guide now says the
+  HUD must be closed for Test Queries and other scripts.
+

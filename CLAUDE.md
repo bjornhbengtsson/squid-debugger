@@ -293,7 +293,7 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
 - STEP 6 DROPPED (Nov 30, changelog #57, HITL 24): Bjorn removed the chat feature. HUD has no Ask box (form 726 px);
   PR #13 / branch copilot-step6 (ask.py, Add rule, key file) closed unmerged. Do not re-add a chat to the HUD unasked.
 - VIA TENTING (Nov 30, changelog #58, HITL 25): Bjorn chose to tent ALL vias, top + bottom, by one Solder Mask Expansion
-  rule TentVias (IsVia, Tented Top/Bottom, priority 1), added by hand in Altium (NOT yet). Order notes: vias tented both sides.
+  rule TentVias (IsVia, Tented Top/Bottom, priority 1), added by hand in Altium (DONE Dec 1, verified 16 vias). Order notes: vias tented both sides.
 - LATER (Bjorn, Nov 30): once the debugger is DONE (routed + ordered), make a separate public GitHub repo of the router
   copilot for the community (MIT; Freerouting GPL-3 linked, not bundled; config file instead of fixed paths/origin;
   demo board; simple guides; Python tests in CI). Not before the debugger is done.
@@ -304,8 +304,9 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   there, regenerate; colour consts in copilot_hud.pas must match). Dark Altium style, alTop sections, flat TPanel buttons
   (FlatDown/FlatUp, Tag 1 = blue), Parts tab (secParts height 24/290), checks lblCk1..8, off-form edUrl for Copy.
   docs/09 = one-page user guide with docs/img/copilot_hud.png (annotated PC screenshot). RUN IN ALTIUM Dec 1: all pass
-  (HITL 26a); merged (PR #16, #17). SMBJ link fixed (parts.yaml, datasheets.md, gen_sheet2.py; PR #19). Dec 1 late, NOT yet run: Dump/Auto in
-  the board header, FitHeight keeps the HUD on its monitor (TForm.Monitor: run SpikeMonitor first). Open: old V0 net names in the
+  (HITL 26a); merged (PR #16, #17). SMBJ link fixed (parts.yaml, datasheets.md, gen_sheet2.py; PR #19). Dump/Auto in the board header and
+  FitHeight (TForm.Monitor works: top 0, height 1080) RUN IN ALTIUM Dec 1, all pass (HITL 26b). TentVias VERIFIED (priority 1,
+  16 vias). copilot_spike.pas is Document3 of RouterCopilot.PrjScr. Test Queries / other scripts need the HUD closed. Open: old V0 net names in the
   Altium width rules 2A Routing / 1A Routing scopes (match nothing); default solder mask expansion 10 mil (fab: ~2 mil).
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
