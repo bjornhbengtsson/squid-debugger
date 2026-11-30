@@ -143,9 +143,9 @@ for i in range(1, N_CHECKS + 1):
     y = 56 + (i - 1) * 16
     checks += [label(f"lblCkM{i}", 8, y, 34, 16, "", DIM, True), label(f"lblCk{i}", 44, y, 408, 16, "")]
 board = section("secBoard", TOP_H + PROP_H + SEL_H + PARTS_CLOSED, BOARD_H, BG, [
-    label("lblOwners", 8, 32, 290, 16, "owners: -", DIM),
-    button("btnDump", 300, 28, 74, "Dump board", "btnDumpClick"),
-    button("btnAuto", 378, 28, 74, "Auto: off", "btnAutoClick"),
+    button("btnDump", 300, 2, 74, "Dump board", "btnDumpClick", h=18),   # in the header bar, like < > (Dec 1:
+    button("btnAuto", 378, 2, 74, "Auto: off", "btnAutoClick", h=18),    # the owners text was cut by Dump board)
+    label("lblOwners", 8, 30, 444, 16, "owners: -", DIM),
     *checks,
 ], header="  BOARD AND CHECKS")
 

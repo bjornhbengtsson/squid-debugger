@@ -90,7 +90,7 @@ def tvs5_template():
     import copy
     tpl = copy.copy(T['TVS']); tpl.recs = [r.copy() for r in T['TVS'].recs]
     par = {'MP': 'SMBJ5.0A', 'MF': 'Littelfuse', 'Value': 'SMBJ5.0A', 'Package': 'SMB (DO-214AA)',
-           'SnapEDA_Link': 'https://www.littelfuse.com/assetdocs/littelfuse-tvs-diode-smbj-datasheet',
+           'SnapEDA_Link': 'https://www.littelfuse.com/assetdocs/tvs-diodes-smbj-series-datasheet?assetguid=ba555e99-a12d-4f72-a0b6-86b06c67171e',
            'Check_prices': 'https://www.digikey.com/en/products/result?keywords=SMBJ5.0A%20Littelfuse'}
     for r in tpl.recs:
         rec = r.get('RECORD')

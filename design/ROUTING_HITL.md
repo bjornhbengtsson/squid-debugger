@@ -1054,4 +1054,10 @@ End: copilot.py stopped, HUD open, D5 deselected, no copper added, PcbDoc not sa
   shows only designator and part (the use text was cut off by Datasheet) and the Parts header shows
   `(D5 - Input TVS)` for one part. Open: the Littelfuse SMBJ datasheet link in parts.yaml (D4-D7) is a 404; the
   cloud container cannot reach littelfuse.com to find the new one.
+- Dec 1 (after the PC run of ebe8f18, all pass; new SMBJ link 80ad9cd): (1) Dump board / Auto moved into the BOARD AND
+  CHECKS header bar, owners text gets the full row (it was cut). (2) FitHeight keeps the form on its monitor
+  (TForm.Monitor, test SpikeMonitor in copilot_spike.pas first). (3) Old SMBJ link also replaced in
+  reference/datasheets.md and gen_sheet2.py (the SchDoc parameter changes only when the sheets are regenerated).
+  Known: the first click on the board after using the HUD only activates the PCB window (the HUD took focus);
+  not fixed (needs a non-activating window, no API for it found yet).
 
