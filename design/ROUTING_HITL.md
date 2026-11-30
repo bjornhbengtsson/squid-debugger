@@ -1033,3 +1033,20 @@ Bjorn asked for a first version that looks like Altium and has blocks that make 
 - Unproven in this Altium: nested panels with `Align`, OnMouseDown/OnMouseUp on a TPanel (handler parameter types
   TMouseButton / TShiftState), `Sender.Color` on a TObject, clipboard through an off-form TEdit.
 
+### 26a. Run in Altium 26.11.1 (3feaca8 + one fix; Nov 30; nothing saved)
+127 tests pass. copilot_hud.pas not open in the editor.
+- **Fix:** the form loaded, but the PROPOSAL and PARTS IN PLAY titles did not show (the Parts tab still opened when
+  its empty bar was clicked). `lblPropHdr` / `lblPartsHdr` were TLabels beside the header TPanels, and a TLabel draws
+  on its parent under every windowed control. `hud_dfm.py` now puts them inside the header panel (`header_label=`);
+  the regenerated .dfm is byte-identical to the one run. SELECTION / BOARD AND CHECKS were fine (panel caption).
+
+| Item | Result |
+|---|---|
+| Load | Pass (no error) |
+| Strip / message | Pass: copilot stopped -> 3 px amber strip, message line empty; Start copilot -> green |
+| Screenshots | Full HUD, Parts closed / open, Collapse (pills + progress only) / Expand (back to full, Parts stays open) |
+| D5 | Pass: header "v PARTS IN PLAY (D5)"; Datasheet opened Chrome on the parts.yaml link, which is a **404** (littelfuse.com/assetdocs/littelfuse-tvs-diode-smbj-datasheet, same for D4-D7); Copy put that link on the clipboard; Notes shows the guidance. The part text is cut at "Input" by the Datasheet button |
+| Press | Pass with a note: grey buttons go LIGHTER while held (RGB 68 -> 96), back on release; Accept / Start copilot go grey while held, blue again on release (released off the button, so nothing ran) |
+| Pills | Pass: ASSIST then MANUAL, the active pill turns blue |
+| Checks / bar | Pass: X red, OK green, ! amber, -- dim; blue fill at 4.3 % |
+End: copilot.py stopped, HUD open, D5 deselected, no copper added, PcbDoc not saved (its tab showed "*" before this run).
