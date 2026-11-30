@@ -145,12 +145,20 @@ object CopilotHudForm: TCopilotHudForm
     Font.Style = [fsBold]
     ParentFont = False
   end
+  object btnAutoProp: TButton
+    Left = 252
+    Top = 231
+    Width = 56
+    Height = 23
+    Caption = 'Auto: on'
+    OnClick = btnAutoPropClick
+  end
   object btnPropose: TButton
     Left = 172
     Top = 231
-    Width = 136
+    Width = 76
     Height = 22
-    Caption = 'Propose for selection'
+    Caption = 'Propose'
     OnClick = btnProposeClick
   end
   object btnSch: TButton

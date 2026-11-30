@@ -841,3 +841,14 @@ Propose for a part writes one proposal per net of that part, and the card always
 - New calls: selecting a pad and reading `O.Net` of a selected pad (`O.Net` is proven on board objects; pad selection
   is not). If Altium selects the whole component on a pad click, select the pad with Shift+click or from the PCB panel.
 
+### 22e. Auto propose on selection (Bjorn, Nov 30; NOT yet run in Altium)
+"Selecting a part or pad should propose it; then I decide whether to show the ghost."
+- The HUD timer watches the selection (parts and selected pad nets). When it changes to something non-empty, it
+  proposes at once, exactly as the Propose button does (pads: their nets; parts: every net), and clears the
+  previous ghost. Nothing is drawn until **Show ghost**. Deselecting does nothing.
+- **Auto: on / off** button beside Propose (on by default). Off = the old behaviour: press Propose.
+- Silent when copilot.py is not running (the button still says so when pressed).
+- **Side effect to know:** a Propose replaces the pending proposals, as `ses.py take` always did. With Auto on,
+  clicking a part therefore drops pending proposals such as the ground-via batches from `gndvias.py`. Turn Auto off
+  before working through a batch.
+
