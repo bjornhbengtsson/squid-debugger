@@ -134,16 +134,24 @@ object CopilotHudForm: TCopilotHudForm
   object lblPartsHdr: TLabel
     Left = 8
     Top = 236
-    Width = 300
+    Width = 160
     Height = 13
     AutoSize = False
-    Caption = 'Parts in play (select a component in Altium)'
+    Caption = 'Parts in play (select a part)'
     Font.Charset = DEFAULT_CHARSET
     Font.Color = clWindowText
     Font.Height = -11
     Font.Name = 'Tahoma'
     Font.Style = [fsBold]
     ParentFont = False
+  end
+  object btnPropose: TButton
+    Left = 172
+    Top = 231
+    Width = 136
+    Height = 22
+    Caption = 'Propose for selection'
+    OnClick = btnProposeClick
   end
   object btnSch: TButton
     Left = 312
@@ -373,10 +381,18 @@ object CopilotHudForm: TCopilotHudForm
   object lblBatch: TLabel
     Left = 8
     Top = 634
-    Width = 454
+    Width = 356
     Height = 13
     AutoSize = False
     Caption = 'batch: none'
+  end
+  object btnRoute: TButton
+    Left = 368
+    Top = 630
+    Width = 94
+    Height = 21
+    Caption = 'Route board'
+    OnClick = btnRouteClick
   end
   object edUrl: TEdit
     Left = 8

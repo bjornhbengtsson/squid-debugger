@@ -271,7 +271,7 @@ Begin
   I := 0;
   While GBuf <> '' Do Begin Skip := PopLine; I := I + 1; End;
   If I > 0 Then lblMore.Caption := '+ ' + IntToStr(I) + ' more selected (showing the first 4)' Else lblMore.Caption := '';
-  If D1 = '' Then lblPartsHdr.Caption := 'Parts in play (select a component in Altium)'
+  If D1 = '' Then lblPartsHdr.Caption := 'Parts in play (select a part)'
   Else lblPartsHdr.Caption := 'Parts in play';
   If (D1 <> '') And (D2 = '') Then lblNotes.Caption := GNote1   { one part selected: show its routing guidance at once }
   Else lblNotes.Caption := '';
@@ -824,7 +824,7 @@ Begin
   If GBatchArm > 0 Then btnBatch.Caption := 'Confirm ' + IntToStr(GBatchN) + '?  (' + IntToStr(GBatchArm) + ' s)'
   Else btnBatch.Caption := 'Accept batch (' + IntToStr(GBatchN) + ')';
   Board := PCBServer.GetCurrentPCBBoard;
-  If Board = Nil Then Begin lblPartsHdr.Caption := 'Parts in play (no PCB document active)'; Exit; End;
+  If Board = Nil Then Begin lblPartsHdr.Caption := 'Parts in play (no PCB active)'; Exit; End;
   S := HudSelection(Board);
   If S <> GLastSel Then Begin
     GLastSel := S;
@@ -864,6 +864,33 @@ Procedure TCopilotHudForm.btnNotes1Click(Sender : TObject); Begin lblNotes.Capti
 Procedure TCopilotHudForm.btnNotes2Click(Sender : TObject); Begin lblNotes.Caption := GNote2; End;
 Procedure TCopilotHudForm.btnNotes3Click(Sender : TObject); Begin lblNotes.Caption := GNote3; End;
 Procedure TCopilotHudForm.btnNotes4Click(Sender : TObject); Begin lblNotes.Caption := GNote4; End;
+
+{ "Propose for selection": asks the orchestrator for the routes of the selected parts' nets (ROUTING_HITL.md 22).
+  Sends the selection (at most four parts, like the rows). Nothing on the board changes. }
+Procedure TCopilotHudForm.btnProposeClick(Sender : TObject);
+Var D, Parts : String; N : Integer;
+Begin
+  Parts := ''; N := 0;
+  GBuf := ReplaceAll(Trim(GLastSel), ' ', #10);
+  While (GBuf <> '') And (N < 4) Do Begin
+    D := PopLine;
+    If (D <> '') And (D <> '-') Then Begin
+      If Parts <> '' Then Parts := Parts + ',';
+      Parts := Parts + '"' + JsonEsc(D) + '"';
+      N := N + 1;
+    End;
+  End;
+  GBuf := '';
+  If N = 0 Then Begin LocalMsg('select a part first'); Exit; End;
+  AppendCommand('"cmd":"propose","parts":[' + Parts + ']');
+  LocalMsg('asked for proposals for ' + IntToStr(N) + ' part(s)...');
+End;
+
+Procedure TCopilotHudForm.btnRouteClick(Sender : TObject);   { Freerouting runs outside Altium; the HUD keeps ticking }
+Begin
+  AppendCommand('"cmd":"route"');
+  LocalMsg('asked the orchestrator to run Freerouting...');
+End;
 
 Procedure TCopilotHudForm.btnSchClick(Sender : TObject);   { opens the sheet picture in the default viewer }
 Begin
