@@ -290,6 +290,8 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   of that net's route, not counting the same run's route for another net. 125 tests. OPEN: HUD froze once on
   EFOpenError reading state.hud while copilot.py replaced it (debugger break with copilot_hud.pas open in the editor;
   Run > Stop from that tab clears it): close copilot_hud.pas before RunCopilotHud.
+- STEP 6 DROPPED (Nov 30, changelog #57, HITL 24): Bjorn removed the chat feature. HUD has no Ask box (form 726 px);
+  PR #13 / branch copilot-step6 (ask.py, Add rule, key file) closed unmerged. Do not re-add a chat to the HUD unasked.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.

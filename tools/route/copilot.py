@@ -6,7 +6,8 @@ Writes  route_session/state.json   full session state (atomic: .tmp, then rename
         route_session/parts.hud    designator|part|use|datasheet|layout_url|layout_label|notes
         route_session/log.jsonl    every command received from the HUD and every ownership event
         route_session/apply.hud    the copper the HUD's Accept button creates (pending proposal only)
-Reads   route_session/commands.jsonl  (appended by the HUD: accept, reject; pause, mode, ask are only logged)
+Reads   route_session/commands.jsonl  (appended by the HUD: accept, reject, ...; pause, mode are only logged;
+        an old "ask" line from before Nov 30 is logged too)
         route_session/board_dump.json (written by the HUD's bridge dump: copper + Altium's ratsnest)
 Writes  route_session/owners.json, copper_snapshot.json  (nets locked because their copper was edited by hand)
 

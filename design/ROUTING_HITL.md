@@ -63,7 +63,7 @@ its timer.
 6. Repeat until the batches are done, then run a full Altium DRC.
 
 ## 6. Questions and live requirements
-- **Ask**: the question goes to Claude with `state.json`, `routing_constraints.yaml`, the proposal JSON and recent log
+- **Ask** (DROPPED Nov 30, section 24): the question goes to Claude with `state.json`, `routing_constraints.yaml`, the proposal JSON and recent log
   lines. The answer goes back into `messages[]`. Typical questions: "why this layer?", "what blocks CAN_INT?",
   "what if R50 moves 2 mm left?"
 - **Add rule**: Claude turns the sentence into a YAML diff with a new requirement ID (e.g. `REQ-RT-013`) and shows it.
@@ -631,7 +631,7 @@ said: those are hand routes.
 | 3 Ghost preview | Done, run in Altium |
 | 4 Accept one proposal as copper | Done with demo proposals; **no Freerouting route accepted yet** |
 | 5 Release / lock / retry commands; Assist; Auto | **Not built.** Buttons log only. No batch accept: 47 routes means 47 Accepts |
-| 6 Ask / add-rule through Claude | **Not built** (the Ask box logs the text) |
+| 6 Ask / add-rule through Claude | **Dropped** Nov 30 (Bjorn): Ask box removed from the HUD, see section 24 |
 | 7 Parts strip, datasheets, guidance | Done; layout page verified for 1 of 19 part types |
 | Proposal source | Freerouting round trip works for the 48 auto nets; nets are routed one result at a time and **not re-routed around copper accepted since**, so later accepts can collide (the clearance check catches it, the fix is a rerun with the accepted copper exported as fixed) |
 
@@ -979,4 +979,12 @@ Found on the way (not fixed):
 - **Undone accepts are forgotten:** `accepted.json` kept the copper of accepts that were undone, so a hand-drawn track
   identical to an undone route counted as accepted and did not lock the net. On `accepted_copper_removed`, with no
   copper left on the net, its entry is now removed. 127 tests.
+
+## 24. Step 6 dropped: no chat in the HUD (Nov 30, Bjorn)
+Step 6 (Ask / Add rule through Claude) was built and partly tested on branch `copilot-step6` (PR #13: Python side,
+136 tests; on the PC only "no key" and "empty box" were run) and then dropped by Bjorn: the HUD has no chat. PR #13 was
+closed unmerged; the branch stays on GitHub if it is ever wanted back (ask.py, key file `~/.squid/anthropic_key.txt`,
+REQ-RT overlay `design/routing_requirements.yaml`). On main the old Ask text box and button (they only logged the
+text) are removed too; the form is 30 px shorter (ClientHeight / FullHeight 726). copilot.py still accepts and logs an
+`ask` line in an old commands.jsonl. Rules are still changed by hand in `routing_constraints.yaml`.
 
