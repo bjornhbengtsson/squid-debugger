@@ -275,6 +275,11 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   {"cmd":"propose","nets":[..]}; < > step (current.txt); Auto on/off (on by default) proposes on selection change, clears
   the ghost, ~2 s to the card. Select parts for tests with Jump (J,C / J,P "SW1-3") then click at the cursor; X,A
   deselects. OPEN (22c): Freerouting put a via on SMD pad SW1-3 despite via_at_smd off. 112 tests.
+- HITL 22b/22c RUN Nov 29 evening: moved ghost refused (pass). FREEROUTING decides via_in_pad from the board's own vias (TPS2121
+  fixed vias) unless told: ses.run_freerouting passes --router.autorouter.via_in_pad=false, via_touching_pad=false,
+  router.fanout.strategy=direct_first (CLI takes --router.* options; -h lists none) -> 0 new vias on SMD pads, 39 vias.
+  ALTIUM JOINS collinear accepted tracks meeting end to end: bridge.merge_collinear keys go into accepted.json, else
+  the net locks as a hand edit. Restart copilot.py after changing tools/route (Route board runs ses.py fresh). 115 tests.
 - STEP 5 (Nov 30, changelog #55, HITL 23; NOT yet run in Altium; branch copilot-step5): tools/route/flow.py. HUD Lock sel /
   Release sel (pad nets, else part nets); `python tools/route/flow.py release CLASS|NET` (appends a command). Mode pills
   act (flow.json, default manual): assist proposes the next RELEASED net when nothing is pending; auto also accepts when

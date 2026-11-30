@@ -99,14 +99,12 @@ def is_hand_class(net: str, net_class: dict[str, str], constraints: dict) -> boo
 def next_released(owners: dict[str, str], session: Path, net_class: dict[str, str], constraints: dict,
                   skip: list[str]) -> list[str]:
     """RELEASED nets still to route, in the order assist proposes them. A net is left out when it already has copper
-    on the board or from an Accept, was rejected in this flow (skip), or is GND (ground vias come from gndvias.py)."""
-    copper = bridge.load_snapshot(session) or {}
-    try:
-        accepted = json.loads((session / "accepted.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        accepted = {}
+    on the board, was rejected in this flow (skip), or is GND (ground vias come from gndvias.py)."""
+    copper = bridge.load_snapshot(session) or {}       # the board as last dumped (an Accept dumps before it reports)
+    # Not accepted.json: it keeps the keys of accepts that were undone later (seen Nov 30), which would skip a net
+    # that has no copper any more.
     todo = [n for n, s in owners.items()
-            if s == "RELEASED" and n != "GND" and n not in skip and not copper.get(n) and not accepted.get(n)]
+            if s == "RELEASED" and n != "GND" and n not in skip and not copper.get(n)]
     return sorted(todo, key=lambda n: _priority(n, net_class, constraints))
 
 

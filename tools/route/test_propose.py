@@ -299,3 +299,24 @@ def test_next_and_prev_step_through_the_proposals(session):
     command(session, id="H-5", ts="t", cmd="propose", parts=["R6"])          # a new Propose starts at the first again
     state, seen, _ = cp.run_once(session, seen=seen)
     assert state["proposal_pos"] == (1, 2)
+
+
+def test_run_tells_freerouting_no_via_in_pad(tmp_path, monkeypatch):
+    """Found Nov 29 in Altium: Freerouting decided via_in_pad = true from the board's own vias and put a via on SW1-3."""
+    import ses
+    dsn = tmp_path / "DebugBoard.dsn"
+    dsn.write_text("(pcb x (structure (rule (width 7.874) (clearance 5))) (network))", encoding="utf-8")
+    monkeypatch.setattr(ses, "find_cli", lambda: Path("freerouting"))
+    seen = []
+
+    def fake_run(cmd, **kw):
+        seen.append(cmd)
+        return subprocess.CompletedProcess(cmd, 1)
+    monkeypatch.setattr(ses.subprocess, "run", fake_run)
+    monkeypatch.setattr(ses, "patch_dsn", lambda text, c: (text, {"_via_at_smd": "off"}))
+    ses.run_freerouting(dsn=dsn, ses=tmp_path / "fr" / "out.ses")
+    assert {"--router.autorouter.via_in_pad=false", "--router.autorouter.via_touching_pad=false",
+            "--router.fanout.strategy=direct_first"} <= set(seen[-1])
+    monkeypatch.setattr(ses, "patch_dsn", lambda text, c: (text, {"_via_at_smd": "on"}))
+    ses.run_freerouting(dsn=dsn, ses=tmp_path / "fr" / "out.ses")
+    assert "--router.autorouter.via_in_pad=true" in seen[-1] and not any("fanout" in a for a in seen[-1])
