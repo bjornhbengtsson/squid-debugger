@@ -297,7 +297,8 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
 - LATER (Bjorn, Nov 30): once the debugger is DONE (routed + ordered), make a separate public GitHub repo of the router
   copilot for the community (MIT; Freerouting GPL-3 linked, not bundled; config file instead of fixed paths/origin;
   demo board; simple guides; Python tests in CI). Not before the debugger is done.
-- TODO Dec 1: PC test of main after PR #14 (no Ask box: compiles, layout, Collapse); add TentVias rule (HITL 25);
+- Dec 1: no-chat HUD RUN IN ALTIUM, all pass (HITL 24a). HUD now shows state messages only after the heartbeat moves
+  (GBeatSeen; an old state.hud message showed on a fresh HUD) - NOT yet run. TODO: TentVias rule (HITL 25, Bjorn by hand);
   HUD stylistic design (look and layout of the panel).
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
