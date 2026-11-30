@@ -800,3 +800,90 @@ Notes:
   `ask`, `mode` and `pause` are kept. The HUD already refuses those buttons while the heartbeat is stopped, so this
   only matters for clicks in the first seconds before the guard notices. 108 tests.
 
+### 22b. Bug: Accept ignored a ghost moved by hand (found by Bjorn, Nov 30; RUN IN ALTIUM Nov 29 evening, pass)
+Bjorn moved ghost lines on `ROUTE_PROPOSAL` and pressed Accept: the copper went where the ORIGINAL ghost was, because
+Accept places what `apply.hud` says, not what is drawn. The ghost is only a picture of the proposal.
+- **Fix:** Accept, Accept and lock and Accept batch now compare the ghost on the layer with what Show ghost drew
+  (`preview_drawn.txt`, exact end coordinates). If a line was moved, added or deleted they refuse: "NOT accepted: the
+  ghost was changed by hand ... Accept would place the ORIGINAL route, not your edit." Not caught: a changed width only.
+- **How to change a proposed route today:** Accept the original, then move or redraw the copper. That edit is a hand
+  edit, so the net becomes `LOCKED` (yours), which is the authority model working as intended. Or Clear ghost +
+  Show ghost to go back to the proposal.
+- **Possible later feature (not built):** "Accept my edit": read the edited ghost back as the route (Top lines solid,
+  Bottom dashed, vias as octagons would have to be turned back into tracks and vias), re-check it, then place it.
+
+### 22c. No vias on SMD pads (Bjorn, Nov 30; RUN IN ALTIUM Nov 29 evening, pass after two fixes)
+Bjorn saw a Freerouting via placed in SW1 pad 1 (DIS_3V3) and asked to prefer vias very close to pads, not on them.
+- **Router:** `ses.patch_dsn` writes `(control (via_at_smd off))` into the `.dsn` structure (or switches an existing
+  `on` to `off`). Freerouting reads that scope in `io/specctra/parser/Structure.java` (`readControlScope`,
+  `viaAtSmdAllowed`). Set `freerouting.via_at_smd: true` in `routing_constraints.yaml` to allow it again.
+- **Copilot:** a proposed via inside a surface-mount pad of its own net gives a WARNING on the card ("via in pad:
+  SW1-1 (prefer a via beside the pad)"). It does not block: a via in a pad is legal if filled and capped. Thermal
+  pads (both sides at least 2 mm) are not flagged; the ground-via planner puts vias in them on purpose, and already
+  puts every other ground via beside its pad.
+- **Seen on the same run, to check on the PC:** after Accept of the DIS_3V3 proposal the message was
+  "LOCKED (hand edit): DIS_3V3". Accepted copper should log `accepted_copper`, not lock. Possible causes: Altium
+  changing the via-in-pad geometry on placement, or the proposal changing between Accept and the dump. Compare
+  `accepted.json` with the next `board_dump.json` for DIS_3V3.
+
+**Run in Altium 26.11.1 (de6af7b + two fixes; owners.json and copper_snapshot.json deleted first, copilot.py started
+from the HUD):**
+
+| Item | Result |
+|---|---|
+| a. No via on SMD pads | FAIL first: `in.dsn` had `(control (via_at_smd off))` and `(attach off)` on both via padstacks (Via0_TB_RoutingVias, Via1_TB), yet SW1-3 still got a via in the pad centre. Freerouting's log: "The board's own vias decide: router.autorouter.via_in_pad = true." (the fixed vias in the TPS2121 pads). **Fix 1** (`ses.run_freerouting`): pass `--router.autorouter.via_in_pad=false --router.autorouter.via_touching_pad=false --router.fanout.strategy=direct_first` when via_at_smd is off. Tried with the optimizer off: via_in_pad=false alone 10 new vias in SMD pads, + via_touching_pad=false 1 (CAN_RST 3 mil inside the end of U6-17), + direct_first 0, and 42 vias instead of 68. Rerun from the HUD: **47 s, 48 nets, 39 vias, 0 new vias in SMD pads** (the 16 hits left are the board's own fixed TPS2121 vias). Cards: DIS_5VRF (SW1-3) 95.0 mm 2 vias, CAN_SPI_MISO 23.1 mm 1 via, CAN_SPI_MOSI 26.0 mm 1 via: no warning |
+| b. Ghost edit | Pass: R6 Show ghost (8 lines), Accept = 8 tracks, Ctrl+Z ("accepted copper taken off again"). Show ghost, one 202.8 mil line dragged down (its neighbours followed): Accept and Accept batch (after its confirm click) both said "NOT accepted: the ghost was changed by hand (3 of 8 lines moved or added, 3 missing)..."; the next dump had no copper and no lock. Clear ghost (8 lines removed), Show ghost, Accept = 8 tracks, Ctrl+Z |
+| c. Lock bug | FAIL first: SW1-1 (DIS_3V3) Accept, 16 tracks + 1 via, dump: "LOCKED (hand edit): DIS_3V3". Diff: Altium had JOINED two collinear accepted tracks (1024.25, 2360.8 -> 2380.55 and 2380.55 -> 2388.65, nothing else at the joint) into one track 2360.8 -> 2388.65, a key accepted.json did not have. (accepted.json also still held 17 DIS_3V3 keys from Bjorn's 17:48 accept; harmless for this check.) **Fix 2** (`bridge.merge_collinear`, used by `proposal.copper_keys`): the accepted keys now also include the copper with collinear pieces joined where exactly two track ends meet (same layer and width, no via). Rerun after restarting copilot.py: Accept -> "accepted copper on the board (accepted): DIS_3V3", owners {}; Ctrl+Z -> "accepted copper taken off again", owners {} |
+| d. Hand-written via in a small pad | Pass: via in the centre of R6-2 (UART_TX, 0805): card "WARNING: via in pad: R6-2 (prefer a via beside the pad)", not BLOCKED, counted in the batch |
+
+End state: dump 0 tracks, 0 free vias, 353 unrouted; owners {}; ghost and proposals cleared; board not saved. 115 tests.
+
+### 22d. Propose for one pad, and stepping through proposals (Bjorn, Nov 30; RUN IN ALTIUM Nov 29 evening, all pass)
+Bjorn: "select a pad and route just that one; with a component it seems to pick a pad at random". It was not random:
+Propose for a part writes one proposal per net of that part, and the card always showed the first by id
+("(+1 more)"), with no way to reach the others.
+- **Pad selected:** Propose sends `{"cmd":"propose","nets":[...]}` with the nets of the selected pads only
+  (`Board.SelectecObject`, `ePadObject`, `O.Net`). A GND pad gets "ground pads join the planes through a via -
+  gndvias.py". A part (or its 3D body) selected: every net of the part, as before. The parts rows now also show the
+  part of a selected pad.
+- **< and > buttons** next to Show ghost step through the pending proposals (`{"cmd":"next"}` / `prev`). The
+  orchestrator keeps the current one in `route_session/current.txt`; the card says `[2 of 3, < > to step]`, and the
+  ghost, Accept and `apply.hud` follow the current proposal. Stepping clears the old ghost. A new Propose starts at
+  the first again. 112 tests.
+- New calls: selecting a pad and reading `O.Net` of a selected pad (`O.Net` is proven on board objects; pad selection
+  is not). If Altium selects the whole component on a pad click, select the pad with Shift+click or from the PCB panel.
+
+### 22e. Auto propose on selection (Bjorn, Nov 30; RUN IN ALTIUM Nov 29 evening, all pass)
+"Selecting a part or pad should propose it; then I decide whether to show the ghost."
+- The HUD timer watches the selection (parts and selected pad nets). When it changes to something non-empty, it
+  proposes at once, exactly as the Propose button does (pads: their nets; parts: every net), and clears the
+  previous ghost. Nothing is drawn until **Show ghost**. Deselecting does nothing.
+- **Auto: on / off** button beside Propose (on by default). Off = the old behaviour: press Propose.
+- Silent when copilot.py is not running (the button still says so when pressed).
+- **Side effect to know:** a Propose replaces the pending proposals, as `ses.py take` always did. With Auto on,
+  clicking a part therefore drops pending proposals such as the ground-via batches from `gndvias.py`. Turn Auto off
+  before working through a batch.
+
+**Run in Altium 26.11.1 (22d + 22e, 000cfaf; fresh Specctra export, Route board 45 s / 48 nets; copilot.py started
+with the HUD's Start copilot):**
+
+| Item | Result |
+|---|---|
+| a. Auto propose | Pass: clicking R6 sent `propose R6` and the card showed `[1 of 2, < > to step] P-001 UART_TX` about 2 s after the click; nothing drawn. Ghost drawn, then R37 clicked: card ILM_12V, `preview_drawn.txt` "none at the moment" (old ghost cleared). Deselect (X, A): no command. (A click on a dark spot of the board did not deselect R37 in Altium, so it sent nothing either.) |
+| b. One pad | Pass with a **plain click**: Jump > Pad SW1-3, click -> `{"cmd":"propose","nets":["DIS_5VRF"]}`, card shows only DIS_5VRF; the Parts row shows SW1. GND pad (C48-2): "propose pad GND: nothing to propose; GND: ground pads join the planes through a via - python tools/route/gndvias.py" |
+| c. Stepping | Pass: R6 card `[1 of 2, < > to step]`; Show ghost 7 lines (P-001); > -> `[2 of 2] P-002 NetD2_A`, ghost cleared, `current.txt` P-002; Show ghost drew P-002 (1 line); < -> back to 1 of 2, ghost cleared |
+| d. Auto: off | Pass: with Auto off, selecting R37 sent no command; Propose then sent `propose R37` -> ILM_12V |
+
+Notes:
+- UART_TX was BLOCKED ("touches LOCKED net") during this run: Bjorn's hand edit earlier in the evening locked it and an
+  undo does not release a lock (by design). Release comes with step 5.
+- **22c finding:** the new DSN has `(control (via_at_smd off))`, yet Freerouting's DIS_5VRF route has a via on SW1-3
+  (an SMD pad on Top); the card warned "via in pad: SW1-3 (prefer a via beside the pad)". The warning works; the
+  Freerouting setting did not stop it here. Not yet looked into.
+- Nothing accepted. End state: dump 0 tracks, 0 vias, 353 unrouted; ghost and proposals cleared; board not saved.
+- **Follow-up (Nov 30): the control scope alone was not enough.** With `(control (via_at_smd off))` in `in.dsn`,
+  Freerouting still placed the DIS_5VRF via on SMD pad SW1-3 (the card warning caught it). In Freerouting the
+  permission is stored per via type (`viaInfo.attachSmdAllowed`, read from the via padstack's `(attach on|off)`);
+  the control scope only sets a default. `ses.patch_dsn` now also writes `(attach off)` into every via padstack named
+  in `(structure (via ...))`; pad padstacks are untouched. 113 tests. To confirm: rerun Route board, check SW1-3.
+

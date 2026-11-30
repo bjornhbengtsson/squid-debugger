@@ -856,6 +856,28 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** queueing the clicks until the Python side comes back (a click acting minutes later is surprising);
   retrying the locked file inside the same tick (one second later is simpler and enough).
 
+## 54. Accept refuses when the ghost was moved by hand (Nov 30; NOT yet run in Altium)
+- **Bug (found by Bjorn):** moving the cyan ghost lines and then pressing Accept placed the copper where the original
+  ghost was. The ghost is a picture; Accept uses the proposal itself.
+- **Fix:** Accept (and Accept batch) now notices a moved, added or deleted ghost line and refuses, with the reason.
+- **To change a route:** accept it, then move the copper by hand; the net then becomes yours (locked).
+- **Vias beside pads, not on them (Bjorn's preference):** Freerouting is now told not to put vias on surface-mount
+  pads, and a proposal that still has one shows a warning on the card. Not yet run with Freerouting.
+- **One pad at a time, and < > to step (Bjorn's request):** selecting a pad and pressing Propose now proposes only
+  that pad's net; with a whole part selected, the card shows "1 of N" and < / > step through its routes. Before, only
+  the first of several proposals could be seen, which looked like a random pad. Not yet run in Altium.
+- **Auto propose:** selecting a part or a pad proposes its routes at once; the ghost is still drawn only on request.
+  An Auto on/off button turns it off (needed while working through a batch, which a new proposal would replace).
+- **Tried in Altium (moved ghost, vias off pads, the lock after Accept):** a moved ghost is refused as planned. Two
+  fixes were needed: (1) Freerouting decided from the board's own vias that vias in pads were fine; it is now told
+  explicitly not to put vias in or touching pads and to try a direct connection first. Result: no new vias on pads
+  and fewer vias (39 instead of about 70). (2) Altium joins two straight accepted pieces into one track, which looked
+  like a hand edit and locked the net; such joined pieces now count as the accepted route. All test copper undone.
+- **Tried in Altium (pads, stepping, auto):** all pass. A plain click on a pad selects just that pad. The card
+  follows the selection about 2 seconds after the click; < and > step and clear the old ghost. Nothing was accepted;
+  the board was not saved. Seen on the way: Freerouting still put one via on an SMD pad (SW1 pad 3) although it was told
+  not to; the card's warning caught it.
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

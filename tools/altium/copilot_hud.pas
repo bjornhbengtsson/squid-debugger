@@ -29,7 +29,8 @@ Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-D
 
 Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo, GSch : String;   { GSch: schematic sheet picture of the first selected part }   { GDumpInfo: last dump, shown in the status line }
     GTicks, GStale, GSelMode, GColorOk, GMsgHold, GCollapsed : Integer;
-    GProposeWait : Integer;   { ticks left until a Propose can have reached the card (orchestrator runs every 1 s) }
+    GProposeWait, GAutoPropose : Integer;
+    GLastSelKey : String;   { selection seen last tick: parts + '|' + pad nets }   { ticks left until a Propose can have reached the card (orchestrator runs every 1 s) }
     GBatchN, GBatchArm : Integer;   { proposals in the batch (state.hud batch_count); ticks left to confirm (0 = not armed) }
     GGhostLayer : Integer;   { layer number of the ROUTE_PROPOSAL mechanical layer, found at run time; 0 = not found }
     GGhostName : String;     { that layer's name on this board (it may have been renamed), or why it cannot be used }
@@ -288,7 +289,8 @@ Begin
     O := Board.SelectecObject[I];
     N := '';
     If O.ObjectId = eComponentObject Then N := O.Name.Text
-    Else If (O.ObjectId = eComponentBodyObject) And O.InComponent Then N := O.Component.Name.Text;   { 3D view: a click selects the body }
+    Else If (O.ObjectId = eComponentBodyObject) And O.InComponent Then N := O.Component.Name.Text   { 3D view: a click selects the body }
+    Else If (O.ObjectId = ePadObject) And O.InComponent Then N := O.Component.Name.Text;             { a pad: show its part }
     If (N <> '') And (Pos(' ' + N + ' ', ' ' + Result) = 0) Then Result := Result + N + ' ';
   End;
 End;
@@ -654,6 +656,51 @@ Begin
   Empty.Free;
 End;
 
+{ Bug found by Bjorn, Nov 30: he moved ghost lines by hand, pressed Accept, and got the ORIGINAL route, because
+  Accept places what apply.hud says, not what is drawn. Accept and Accept batch now refuse while the ghost on
+  ROUTE_PROPOSAL differs from what Show ghost drew (preview_drawn.txt): a line moved, added or deleted.
+  Returns '' when the ghost is untouched or not shown, else the reason. }
+Function GhostEditedReason(Board : IPCB_Board) : String;
+Var Reg : String; It : IPCB_BoardIterator; O : IPCB_Track; NOnLayer, NMatch, NListed, I : Integer;
+Begin
+  Result := '';
+  If GGhostLayer = 0 Then GGhostLayer := FindGhostLayer;
+  If GGhostLayer = 0 Then Exit;
+  Reg := LoadText(GRoot + 'route_session\preview_drawn.txt');
+  NListed := 0;
+  For I := 1 To Length(Reg) Do If Copy(Reg, I, 1) = '<' Then NListed := NListed + 1;
+  NOnLayer := 0; NMatch := 0;
+  It := Board.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(eTrackObject));   { no layer filter: it returns nothing on mechanical layers above 16 }
+  It.AddFilter_Method(eProcessAll);
+  O := It.FirstPCBObject;
+  While O <> Nil Do Begin
+    If (O.Layer = GGhostLayer) And (Not O.InComponent) Then Begin
+      NOnLayer := NOnLayer + 1;
+      If Pos(GhostKey(O), Reg) > 0 Then NMatch := NMatch + 1;
+    End;
+    O := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+  If NOnLayer = 0 Then Exit;                                   { no ghost shown: nothing to compare }
+  If (NMatch = NOnLayer) And (NOnLayer = NListed) Then Exit;   { exactly what Show ghost drew }
+  Result := 'the ghost was changed by hand (' + IntToStr(NOnLayer - NMatch) + ' of ' + IntToStr(NOnLayer) +
+    ' lines moved or added, ' + IntToStr(NListed - NMatch) + ' missing)';
+End;
+
+Function GhostEditRefusal(Board : IPCB_Board) : String;   { the HUD message when Accept must not go ahead, else '' }
+Var R : String;
+Begin
+  Result := '';
+  Try
+    R := GhostEditedReason(Board);
+  Except
+    R := '';
+  End;
+  If R <> '' Then Result := 'NOT accepted: ' + R + '. Accept would place the ORIGINAL route, not your edit. ' +
+    'Clear ghost + Show ghost to go back, or Accept the original and then move the copper (the net becomes yours).';
+End;
+
 Function GhostDraw(Board : IPCB_Board) : String;   { returns the message for the HUD }
 Var T, Ln, V, Id : String; Reg : TStringList; Tr : IPCB_Track; N, Old : Integer;
 Begin
@@ -816,8 +863,80 @@ Begin
   End;
 End;
 
+{ Nets of the selected PADS, as a JSON list body ('"NET1","NET2"'); '' when no pad is selected (Bjorn, Nov 30:
+  "select a pad and route just that one"; selecting the part proposes every net of it). }
+Function SelectedPadNets : String;
+Var Board : IPCB_Board; I : Integer; O : IPCB_Primitive; N : String;
+Begin
+  Result := '';
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Exit;
+  For I := 0 To Board.SelectecObjectCount - 1 Do Begin
+    O := Board.SelectecObject[I];
+    If O.ObjectId = ePadObject Then Begin
+      N := '';
+      If O.Net <> Nil Then N := O.Net.Name;
+      If (N <> '') And (Pos('"' + JsonEsc(N) + '"', Result) = 0) Then Begin
+        If Result <> '' Then Result := Result + ',';
+        Result := Result + '"' + JsonEsc(N) + '"';
+      End;
+    End;
+  End;
+End;
+
+{ Auto propose (Bjorn, Nov 30: "selecting a part or pad should propose it; then I decide on the ghost"). Called by
+  the timer when the selection changes, and by the Propose button. Selected pads: exactly their nets; otherwise the
+  selected parts (at most 4). Clears the previous proposal's ghost so it cannot be mistaken for the new one. }
+Function DoPropose(Quiet : Boolean) : Boolean;
+Var D, Parts, PadNets, Body, What : String; N, K : Integer; Board : IPCB_Board;
+Begin
+  Result := False;
+  PadNets := '';
+  Try
+    PadNets := SelectedPadNets;
+  Except
+    PadNets := '';
+  End;
+  Body := ''; What := '';
+  If PadNets <> '' Then Begin
+    Body := '"cmd":"propose","nets":[' + PadNets + ']';
+    What := 'pad net(s) ' + ReplaceAll(PadNets, '"', '');
+  End Else Begin
+    Parts := ''; N := 0;
+    GBuf := ReplaceAll(Trim(GLastSel), ' ', #10);
+    While (GBuf <> '') And (N < 4) Do Begin
+      D := PopLine;
+      If (D <> '') And (D <> '-') Then Begin
+        If Parts <> '' Then Parts := Parts + ',';
+        Parts := Parts + '"' + JsonEsc(D) + '"';
+        N := N + 1;
+      End;
+    End;
+    GBuf := '';
+    If N > 0 Then Begin Body := '"cmd":"propose","parts":[' + Parts + ']'; What := IntToStr(N) + ' part(s)'; End;
+  End;
+  If Body = '' Then Begin If Not Quiet Then LocalMsg('select a part or a pad first'); Exit; End;
+  If GStale >= 5 Then Begin
+    If Not Quiet Then LocalMsg('copilot.py is not running: start it (Start copilot) and try again');
+    Exit;
+  End;
+  Board := PCBServer.GetCurrentPCBBoard;
+  Try
+    If Board <> Nil Then Begin
+      If GGhostLayer = 0 Then GGhostLayer := FindGhostLayer;
+      K := GhostClear(Board);
+      If K > 0 Then Board.ViewManager_FullUpdate;
+    End;
+  Except
+  End;
+  AppendCommand(Body);
+  GProposeWait := 2;
+  LocalMsg('proposing for ' + What + '...');
+  Result := True;
+End;
+
 Procedure HudTick;
-Var Board : IPCB_Board; S : String;
+Var Board : IPCB_Board; S, P : String;
 Begin
   GTicks := GTicks + 1;
   If (GAutoDump = 1) And (GTicks Mod DumpEvery = 0) Then DoDump(False);
@@ -828,9 +947,19 @@ Begin
   Board := PCBServer.GetCurrentPCBBoard;
   If Board = Nil Then Begin lblPartsHdr.Caption := 'Parts in play (no PCB active)'; Exit; End;
   S := HudSelection(Board);
+  P := '';
+  Try
+    P := SelectedPadNets;
+  Except
+    P := '';
+  End;
   If S <> GLastSel Then Begin
     GLastSel := S;
     UpdateParts(S);
+  End;
+  If (S + '|' + P) <> GLastSelKey Then Begin   { a new part or pad selected: propose it at once (Auto on) }
+    GLastSelKey := S + '|' + P;
+    If (GAutoPropose = 1) And (Trim(S + P) <> '') Then DoPropose(True);
   End;
 End;
 
@@ -887,27 +1016,17 @@ Procedure TCopilotHudForm.btnNotes2Click(Sender : TObject); Begin lblNotes.Capti
 Procedure TCopilotHudForm.btnNotes3Click(Sender : TObject); Begin lblNotes.Caption := GNote3; End;
 Procedure TCopilotHudForm.btnNotes4Click(Sender : TObject); Begin lblNotes.Caption := GNote4; End;
 
-{ "Propose for selection": asks the orchestrator for the routes of the selected parts' nets (ROUTING_HITL.md 22).
-  Sends the selection (at most four parts, like the rows). Nothing on the board changes. }
+{ "Propose for selection": asks the orchestrator for routes (ROUTING_HITL.md 22). Selected pads: exactly their nets.
+  Otherwise the selected parts (at most four, like the rows): every net of them. Nothing on the board changes. }
 Procedure TCopilotHudForm.btnProposeClick(Sender : TObject);
-Var D, Parts : String; N : Integer;
 Begin
-  Parts := ''; N := 0;
-  GBuf := ReplaceAll(Trim(GLastSel), ' ', #10);
-  While (GBuf <> '') And (N < 4) Do Begin
-    D := PopLine;
-    If (D <> '') And (D <> '-') Then Begin
-      If Parts <> '' Then Parts := Parts + ',';
-      Parts := Parts + '"' + JsonEsc(D) + '"';
-      N := N + 1;
-    End;
-  End;
-  GBuf := '';
-  If N = 0 Then Begin LocalMsg('select a part first'); Exit; End;
-  If OrchestratorDown Then Exit;
-  AppendCommand('"cmd":"propose","parts":[' + Parts + ']');
-  GProposeWait := 2;
-  LocalMsg('asked for proposals for ' + IntToStr(N) + ' part(s)...');
+  DoPropose(False);
+End;
+
+Procedure TCopilotHudForm.btnAutoPropClick(Sender : TObject);   { auto propose on selection: on by default }
+Begin
+  If GAutoPropose = 1 Then Begin GAutoPropose := 0; btnAutoProp.Caption := 'Auto: off'; LocalMsg('auto propose off: use Propose'); End
+  Else Begin GAutoPropose := 1; btnAutoProp.Caption := 'Auto: on'; LocalMsg('auto propose on: selecting a part or pad proposes it'); End;
 End;
 
 { Start copilot: opens a console window that runs tools\route\start_copilot.bat (python tools\route\copilot.py --watch).
@@ -926,6 +1045,27 @@ Begin
   GStale := 0;   { give it a few seconds before the "not running" warning comes back }
   LocalMsg('starting copilot.py in a new window - leave that window open');
 End;
+
+Procedure StepProposal(Dir : String);   { < and >: which pending proposal the card, ghost and Accept work on }
+Var Board : IPCB_Board; N : Integer;
+Begin
+  If OrchestratorDown Then Exit;
+  Board := PCBServer.GetCurrentPCBBoard;
+  Try
+    If Board <> Nil Then Begin
+      If GGhostLayer = 0 Then GGhostLayer := FindGhostLayer;
+      N := GhostClear(Board);   { the old ghost belongs to the previous proposal }
+      Board.ViewManager_FullUpdate;
+    End;
+  Except
+  End;
+  AppendCommand('"cmd":"' + Dir + '"');
+  GProposeWait := 2;
+  LocalMsg('stepping to the ' + Dir + ' proposal...');
+End;
+
+Procedure TCopilotHudForm.btnPrevClick(Sender : TObject); Begin StepProposal('prev'); End;
+Procedure TCopilotHudForm.btnNextClick(Sender : TObject); Begin StepProposal('next'); End;
 
 Procedure TCopilotHudForm.btnRouteClick(Sender : TObject);   { Freerouting runs outside Altium; the HUD keeps ticking }
 Begin
@@ -1110,6 +1250,7 @@ Begin
   GBatchArm := 0;
   Board := PCBServer.GetCurrentPCBBoard;
   If Board = Nil Then Begin LocalMsg('no PCB document active: nothing accepted'); Exit; End;
+  If GhostEditRefusal(Board) <> '' Then Begin LocalMsg(GhostEditRefusal(Board)); Exit; End;
   Try
     LocalMsg(BatchApply(Board));
   Except
@@ -1123,6 +1264,7 @@ Begin
   If ProposalNotReady Then Exit;
   Board := PCBServer.GetCurrentPCBBoard;
   If Board = Nil Then Begin LocalMsg('no PCB document active: nothing accepted'); Exit; End;
+  If GhostEditRefusal(Board) <> '' Then Begin LocalMsg(GhostEditRefusal(Board)); Exit; End;
   Try
     LocalMsg(AcceptApply(Board, Lock));
   Except
@@ -1160,7 +1302,7 @@ End;
 
 Procedure RunCopilotHud;
 Begin
-  GTicks := 0; GStale := 0; GProposeWait := 0; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GGhostLayer := 0; GBatchN := 0; GBatchArm := 0; GLastSel := '-'; GLastBeat := '-';
+  GTicks := 0; GStale := 0; GProposeWait := 0; GAutoPropose := 1; GLastSelKey := '-'; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GGhostLayer := 0; GBatchN := 0; GBatchArm := 0; GLastSel := '-'; GLastBeat := '-';
   GRoot := HudRepoRoot(PCBServer.GetCurrentPCBBoard);
   lblStatus.Caption := 'repo: ' + GRoot;
   UpdateParts('');

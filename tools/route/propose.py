@@ -73,12 +73,23 @@ def _last_copper_change(session: Path) -> float:
     return max(times) if times else 0.0
 
 
-def propose(parts: list[str], session: Path, board: dict, constraints: dict, net_class: dict[str, str]) -> str:
-    """Write proposals for the nets of `parts`. Returns the one-line message for the HUD."""
+def propose(parts: list[str], session: Path, board: dict, constraints: dict, net_class: dict[str, str],
+            pad_nets: list[str] | None = None) -> str:
+    """Write proposals for the nets of `parts`, or, when pads were selected, for exactly the nets of those pads
+    (`pad_nets`; Bjorn, Nov 30: "select a pad and route just that one"). Returns the one-line message for the HUD."""
     import ses                                            # ses imports copilot: import here, not at module load
-    if not parts:
-        return "propose: select a part first"
-    nets, notes = nets_of_parts(board, parts)
+    if pad_nets:
+        nets, notes = [], []
+        for net in pad_nets:
+            if net == "GND":
+                notes.append("GND: ground pads join the planes through a via - python tools/route/gndvias.py")
+            elif net and net not in nets:
+                nets.append(net)
+        parts = ["pad " + "/".join(pad_nets[:3])]
+    elif not parts:
+        return "propose: select a part or a pad first"
+    else:
+        nets, notes = nets_of_parts(board, parts)
     pairs = ses.pairs_of(constraints)
     for net in list(nets):                                # a differential pair is proposed together
         if pairs.get(net) and pairs[net] not in nets:

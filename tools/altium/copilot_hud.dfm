@@ -145,12 +145,20 @@ object CopilotHudForm: TCopilotHudForm
     Font.Style = [fsBold]
     ParentFont = False
   end
+  object btnAutoProp: TButton
+    Left = 252
+    Top = 231
+    Width = 56
+    Height = 23
+    Caption = 'Auto: on'
+    OnClick = btnAutoPropClick
+  end
   object btnPropose: TButton
     Left = 172
     Top = 231
-    Width = 136
+    Width = 76
     Height = 22
-    Caption = 'Propose for selection'
+    Caption = 'Propose'
     OnClick = btnProposeClick
   end
   object btnSch: TButton
@@ -310,7 +318,7 @@ object CopilotHudForm: TCopilotHudForm
   object lblPropHdr: TLabel
     Left = 8
     Top = 556
-    Width = 300
+    Width = 240
     Height = 13
     AutoSize = False
     Caption = 'Proposal (ghost on ROUTE_PROPOSAL)'
@@ -329,6 +337,22 @@ object CopilotHudForm: TCopilotHudForm
     AutoSize = False
     Caption = 'none'
     WordWrap = True
+  end
+  object btnPrev: TButton
+    Left = 250
+    Top = 552
+    Width = 26
+    Height = 21
+    Caption = '<'
+    OnClick = btnPrevClick
+  end
+  object btnNext: TButton
+    Left = 278
+    Top = 552
+    Width = 26
+    Height = 21
+    Caption = '>'
+    OnClick = btnNextClick
   end
   object btnGhost: TButton
     Left = 310
