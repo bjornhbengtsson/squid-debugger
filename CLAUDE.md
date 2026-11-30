@@ -271,6 +271,10 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   heartbeat is stopped. Real cause of the old card: copilot.py --watch had crashed on a PermissionError reading a proposal
   file; now skipped per tick + the loop survives a failed tick (73469d0). 107 tests. The Specctra export pops a Duplicate
   Pins Report + Done box: close them before clicking the HUD.
+- PADS / STEPPING / AUTO PROPOSE (Nov 30, HITL 22d/22e; RUN IN ALTIUM, all pass): a plain click selects one pad ->
+  {"cmd":"propose","nets":[..]}; < > step (current.txt); Auto on/off (on by default) proposes on selection change, clears
+  the ghost, ~2 s to the card. Select parts for tests with Jump (J,C / J,P "SW1-3") then click at the cursor; X,A
+  deselects. OPEN (22c): Freerouting put a via on SMD pad SW1-3 despite via_at_smd off. 112 tests.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
