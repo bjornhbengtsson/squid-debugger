@@ -654,6 +654,51 @@ Begin
   Empty.Free;
 End;
 
+{ Bug found by Bjorn, Nov 30: he moved ghost lines by hand, pressed Accept, and got the ORIGINAL route, because
+  Accept places what apply.hud says, not what is drawn. Accept and Accept batch now refuse while the ghost on
+  ROUTE_PROPOSAL differs from what Show ghost drew (preview_drawn.txt): a line moved, added or deleted.
+  Returns '' when the ghost is untouched or not shown, else the reason. }
+Function GhostEditedReason(Board : IPCB_Board) : String;
+Var Reg : String; It : IPCB_BoardIterator; O : IPCB_Track; NOnLayer, NMatch, NListed, I : Integer;
+Begin
+  Result := '';
+  If GGhostLayer = 0 Then GGhostLayer := FindGhostLayer;
+  If GGhostLayer = 0 Then Exit;
+  Reg := LoadText(GRoot + 'route_session\preview_drawn.txt');
+  NListed := 0;
+  For I := 1 To Length(Reg) Do If Copy(Reg, I, 1) = '<' Then NListed := NListed + 1;
+  NOnLayer := 0; NMatch := 0;
+  It := Board.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(eTrackObject));   { no layer filter: it returns nothing on mechanical layers above 16 }
+  It.AddFilter_Method(eProcessAll);
+  O := It.FirstPCBObject;
+  While O <> Nil Do Begin
+    If (O.Layer = GGhostLayer) And (Not O.InComponent) Then Begin
+      NOnLayer := NOnLayer + 1;
+      If Pos(GhostKey(O), Reg) > 0 Then NMatch := NMatch + 1;
+    End;
+    O := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+  If NOnLayer = 0 Then Exit;                                   { no ghost shown: nothing to compare }
+  If (NMatch = NOnLayer) And (NOnLayer = NListed) Then Exit;   { exactly what Show ghost drew }
+  Result := 'the ghost was changed by hand (' + IntToStr(NOnLayer - NMatch) + ' of ' + IntToStr(NOnLayer) +
+    ' lines moved or added, ' + IntToStr(NListed - NMatch) + ' missing)';
+End;
+
+Function GhostEditRefusal(Board : IPCB_Board) : String;   { the HUD message when Accept must not go ahead, else '' }
+Var R : String;
+Begin
+  Result := '';
+  Try
+    R := GhostEditedReason(Board);
+  Except
+    R := '';
+  End;
+  If R <> '' Then Result := 'NOT accepted: ' + R + '. Accept would place the ORIGINAL route, not your edit. ' +
+    'Clear ghost + Show ghost to go back, or Accept the original and then move the copper (the net becomes yours).';
+End;
+
 Function GhostDraw(Board : IPCB_Board) : String;   { returns the message for the HUD }
 Var T, Ln, V, Id : String; Reg : TStringList; Tr : IPCB_Track; N, Old : Integer;
 Begin
@@ -1110,6 +1155,7 @@ Begin
   GBatchArm := 0;
   Board := PCBServer.GetCurrentPCBBoard;
   If Board = Nil Then Begin LocalMsg('no PCB document active: nothing accepted'); Exit; End;
+  If GhostEditRefusal(Board) <> '' Then Begin LocalMsg(GhostEditRefusal(Board)); Exit; End;
   Try
     LocalMsg(BatchApply(Board));
   Except
@@ -1123,6 +1169,7 @@ Begin
   If ProposalNotReady Then Exit;
   Board := PCBServer.GetCurrentPCBBoard;
   If Board = Nil Then Begin LocalMsg('no PCB document active: nothing accepted'); Exit; End;
+  If GhostEditRefusal(Board) <> '' Then Begin LocalMsg(GhostEditRefusal(Board)); Exit; End;
   Try
     LocalMsg(AcceptApply(Board, Lock));
   Except

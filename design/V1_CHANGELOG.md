@@ -856,6 +856,12 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** queueing the clicks until the Python side comes back (a click acting minutes later is surprising);
   retrying the locked file inside the same tick (one second later is simpler and enough).
 
+## 54. Accept refuses when the ghost was moved by hand (Nov 30; NOT yet run in Altium)
+- **Bug (found by Bjorn):** moving the cyan ghost lines and then pressing Accept placed the copper where the original
+  ghost was. The ghost is a picture; Accept uses the proposal itself.
+- **Fix:** Accept (and Accept batch) now notices a moved, added or deleted ghost line and refuses, with the reason.
+- **To change a route:** accept it, then move the copper by hand; the net then becomes yours (locked).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.
