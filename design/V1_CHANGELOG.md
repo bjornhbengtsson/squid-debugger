@@ -844,6 +844,8 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   around. Before, undoing a test route was enough to mark every result stale.
 - A net that already has copper on the board is no longer proposed a second time.
 - Propose keeps working while Freerouting is running: the new result replaces the old one only when it is complete.
+- Bug found by Bjorn: with the Python side stopped, Propose did nothing and Show ghost drew the previous proposal
+  (the CAN pair). The HUD now refuses those buttons while the Python side is not running, and says so.
 
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
