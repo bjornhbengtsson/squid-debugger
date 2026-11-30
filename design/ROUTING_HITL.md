@@ -763,4 +763,10 @@ Observations:
 - **Propose during a Route board run:** Freerouting now writes to `fr/out_new.ses`, which replaces `fr/out.ses` only
   when the run succeeded. The previous result stays usable during a run and after a failed one.
 - 105 tests.
+- **Bug found by Bjorn (Nov 30): Show ghost drew the old CAN proposal after Propose on R37.** Cause: `copilot.py
+  --watch` was not running (status line: "state not updating for 195 s"), so the propose command was never read and
+  the card, `preview.hud` and `apply.hud` still held the previous proposal. Fix in the HUD: Propose, Route board,
+  Show ghost, Accept, Accept and lock and Accept batch now refuse while the orchestrator's heartbeat has stopped
+  (5 s), with a message to start it; and Show ghost / Accept wait two orchestrator beats after a Propose, so they
+  never act on the proposal from before. Not yet run in Altium.
 

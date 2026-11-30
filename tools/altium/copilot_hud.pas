@@ -29,6 +29,7 @@ Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-D
 
 Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo, GSch : String;   { GSch: schematic sheet picture of the first selected part }   { GDumpInfo: last dump, shown in the status line }
     GTicks, GStale, GSelMode, GColorOk, GMsgHold, GCollapsed : Integer;
+    GProposeWait : Integer;   { ticks left until a Propose can have reached the card (orchestrator runs every 1 s) }
     GBatchN, GBatchArm : Integer;   { proposals in the batch (state.hud batch_count); ticks left to confirm (0 = not armed) }
     GGhostLayer : Integer;   { layer number of the ROUTE_PROPOSAL mechanical layer, found at run time; 0 = not found }
     GGhostName : String;     { that layer's name on this board (it may have been renamed), or why it cannot be used }
@@ -213,6 +214,7 @@ Begin
   If GMsgHold > 0 Then GMsgHold := GMsgHold - 1
   Else If HasMsg = 1 Then lblMsg.Caption := Msg;
   If Beat = GLastBeat Then GStale := GStale + 1 Else GStale := 0;
+  If (GProposeWait > 0) And (Beat <> GLastBeat) Then GProposeWait := GProposeWait - 1;   { counts orchestrator beats, not ticks }
   GLastBeat := Beat;
   If GStale >= 5 Then lblStatus.Caption := 'tick ' + IntToStr(GTicks) + ' - state not updating for ' + IntToStr(GStale) + ' s (is copilot.py --watch running?)'
   Else lblStatus.Caption := 'tick ' + IntToStr(GTicks) + ' - heartbeat ' + Beat + ' - ' + TimeToStr(Now) + GDumpInfo;
@@ -841,6 +843,26 @@ Begin
 End;
 
 { ---------------------------------------------------------------- form events }
+{ Bug found Nov 30: with copilot.py --watch stopped, Propose only appended a command nobody read, and Show ghost then
+  drew the PREVIOUS proposal (the card and preview.hud were never rewritten). Everything that depends on the
+  orchestrator's files now refuses while its heartbeat has stopped, and Show ghost / Accept wait 2 ticks after a
+  Propose so the new proposal has reached preview.hud and apply.hud. }
+Function OrchestratorDown : Boolean;
+Begin
+  Result := GStale >= 5;
+  If Result Then LocalMsg('copilot.py is not running (no heartbeat for ' + IntToStr(GStale) +
+    ' s): start  python tools/route/copilot.py --watch  and try again. Card and ghost are OLD.');
+End;
+
+Function ProposalNotReady : Boolean;
+Begin
+  Result := OrchestratorDown;
+  If (Not Result) And (GProposeWait > 0) Then Begin
+    Result := True;
+    LocalMsg('the new proposal is still being made - try again in a second');
+  End;
+End;
+
 Procedure TCopilotHudForm.Timer1Timer(Sender : TObject);
 Begin
   If Not CopilotHudForm.Visible Then Exit;
@@ -882,12 +904,15 @@ Begin
   End;
   GBuf := '';
   If N = 0 Then Begin LocalMsg('select a part first'); Exit; End;
+  If OrchestratorDown Then Exit;
   AppendCommand('"cmd":"propose","parts":[' + Parts + ']');
+  GProposeWait := 2;
   LocalMsg('asked for proposals for ' + IntToStr(N) + ' part(s)...');
 End;
 
 Procedure TCopilotHudForm.btnRouteClick(Sender : TObject);   { Freerouting runs outside Altium; the HUD keeps ticking }
 Begin
+  If OrchestratorDown Then Exit;
   AppendCommand('"cmd":"route"');
   LocalMsg('asked the orchestrator to run Freerouting...');
 End;
@@ -943,6 +968,7 @@ End;
 Procedure TCopilotHudForm.btnGhostClick(Sender : TObject);
 Var Board : IPCB_Board;
 Begin
+  If ProposalNotReady Then Exit;
   Board := PCBServer.GetCurrentPCBBoard;
   If Board = Nil Then Begin LocalMsg('no PCB document active: nothing drawn'); Exit; End;
   Try
@@ -1056,6 +1082,7 @@ End;
 Procedure TCopilotHudForm.btnBatchClick(Sender : TObject);   { first click arms for 5 s, second click applies: no dialog }
 Var Board : IPCB_Board;
 Begin
+  If ProposalNotReady Then Begin GBatchArm := 0; Exit; End;
   If GBatchN = 0 Then Begin LocalMsg('no batch: ' + lblBatch.Caption); Exit; End;
   If GBatchArm = 0 Then Begin
     GBatchArm := 5;
@@ -1076,6 +1103,7 @@ End;
 Procedure DoAccept(Lock : Boolean);
 Var Board : IPCB_Board;
 Begin
+  If ProposalNotReady Then Exit;
   Board := PCBServer.GetCurrentPCBBoard;
   If Board = Nil Then Begin LocalMsg('no PCB document active: nothing accepted'); Exit; End;
   Try
@@ -1115,7 +1143,7 @@ End;
 
 Procedure RunCopilotHud;
 Begin
-  GTicks := 0; GStale := 0; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GGhostLayer := 0; GBatchN := 0; GBatchArm := 0; GLastSel := '-'; GLastBeat := '-';
+  GTicks := 0; GStale := 0; GProposeWait := 0; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GGhostLayer := 0; GBatchN := 0; GBatchArm := 0; GLastSel := '-'; GLastBeat := '-';
   GRoot := HudRepoRoot(PCBServer.GetCurrentPCBBoard);
   lblStatus.Caption := 'repo: ' + GRoot;
   UpdateParts('');
