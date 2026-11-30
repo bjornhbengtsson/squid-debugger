@@ -1,81 +1,47 @@
-# Router copilot: quick start
+# Router copilot: user guide
 
-The router copilot is a small window ("HUD") inside Altium that proposes routes, shows them as cyan "ghost" lines,
-and puts them on the board as copper only when you click Accept. It has two halves that must both run:
+The router copilot is a window ("HUD") on top of Altium. It proposes routes, shows them as cyan **ghost** lines,
+and puts copper on the board **only when you click Accept**. Two halves must both run: the **HUD** in Altium, and
+**copilot.py** in a console window (it reads the board, checks the rules and writes the proposals).
+The thin strip at the top of the HUD shows which: **green** = running, **amber** = copilot.py stopped, **red** = never started.
 
-| Half | Where | What it does |
-|---|---|---|
-| **HUD** | Altium (DelphiScript) | buttons, the proposal card, ghost drawing, Accept |
-| **copilot.py** | a console window | reads the board, checks the rules, writes the proposals |
+![Router copilot HUD in Altium, numbered by section](img/copilot_hud.png)
 
-If copilot.py is not running, the HUD's bottom line says **"state not updating"** and the proposal buttons refuse
-to work. The card and the ghost are then old.
+## Start (every session)
+1. Open `hardware/Debugging Board V1.PrjPcb`, make `DebugBoard.PcbDoc` the active tab. Close `copilot_hud.pas` if it is open in the editor.
+2. **File » Run Script » RouterCopilot.PrjScr » RunCopilotHud.**
+3. Click **Start copilot** (bottom right). A console opens: leave it open. The strip turns green.
+4. Before the first route of the day (or after moving parts): **File » Export » Specctra Design** to
+   `route_session\DebugBoard.dsn`, then **Route board** (about 50 s; the HUD keeps working).
 
-## 1. Start (every session)
+## The window, top to bottom (numbers = the picture above)
+| Section | What it is for |
+|---|---|
+| **Mode** | MANUAL (nothing happens unless you ask) · ASSIST (proposes released nets one by one) · AUTO (also accepts the ones with no doubt) · **Pause** · **Collapse** (only this row and the progress bar) |
+| **Proposal** | The current route: net, length, vias, class and why it is blocked, if it is. **< >** step through proposals. **Show ghost / Clear ghost**. **Accept** (copper), **Accept + lock** (copper, and the router never touches the net again), **Reject**. **Accept batch (N)**: all safe proposals at once (click twice). **Route board**: run Freerouting again |
+| **Selection** | Click a part or a pad on the board: with **Auto: on** it is proposed at once; otherwise press **Propose**. **Lock / Release selection**: decide which nets the router may touch |
+| **Parts in play** | Click the header to open or close. Per selected part: **Datasheet** (opens it), **Copy** (datasheet link to the clipboard), **Layout** (layout page), **Notes**, **Schematic: Sheet N**, and the routing guidance |
+| **Board and checks** | Who owns the nets (locked / released / pending), the rule checks (**OK** / **!** / **X**), **Dump board** |
+| **Footer** | The last message, and the heartbeat line |
 
-1. Altium: open `hardware/Debugging Board V1.PrjPcb` and make `DebugBoard.PcbDoc` the active tab.
-2. **File » Run Script » `RouterCopilot.PrjScr` » `copilot_hud.pas` » `RunCopilotHud`**.
-   **Close the `copilot_hud.pas` editor tab first** if it is open: with the source open, Altium's script debugger
-   can stop the HUD behind a hidden dialog.
-   (If File » Run Script says "Another script executing now", close the HUD first, or Run » Stop.)
-3. In the HUD, click **Start copilot** (bottom right). A console window opens; **leave it open**.
-   Or start it yourself: in the repository folder run `python tools/route/copilot.py --watch`,
-   or double-click `tools/route/start_copilot.bat`.
-4. Check the HUD's bottom line: `tick N - heartbeat N - time`. The heartbeat must count up.
+## Route one part
+1. Click the part (or one pad for one net). 2. **Show ghost**. 3. Read the card:
+   `pending` = passed every check · `BLOCKED: reason` = look only · `HAND-ROUTE class` = route it yourself, the ghost is
+   a guide · `STALE` = copper changed near it since the last run: **Route board** again.
+4. **Accept**, **Accept + lock**, or **Reject**. **One Ctrl+Z undoes an Accept** (or a whole batch).
 
-## 2. Route the board once (after any change to parts or copper)
+## Rules it always keeps
+- Copper you draw or change by hand **locks** that net: the router never changes it again.
+- Nothing becomes copper without your click (or AUTO, which only accepts released nets with no warning).
+- **Clear ghost before saving** the board. Ground vias: `python tools/route/gndvias.py`, then **Accept batch**.
 
-1. Altium: **File » Export » Specctra Design**, save as `route_session\DebugBoard.dsn` in the repository.
-2. HUD: **Route board**. Freerouting runs for about 50 s; the HUD keeps working. The message line says when it
-   is done.
-3. Optional, for nets you route by hand (bench power, switcher, crystal, CAN pair, sense): run
-   `python tools/route/ses.py suggest` once in a console (about 3 min). Those routes are only suggestions.
+## If something looks wrong
+| You see | Do |
+|---|---|
+| Amber strip, "state not updating", buttons refuse | **Start copilot** |
+| Ghost shows the previous route | wait a second, click **Show ghost** again |
+| "no Freerouting result" | export the DSN, **Route board** |
+| "Another script executing now" | close the HUD first |
+| HUD frozen, `EFOpenError ... state.hud` | Run » Stop, close `copilot_hud.pas` in the editor, run the HUD again |
 
-## 3. Part by part
-
-1. **Click a part** on the board. The HUD shows its nets, their widths, and the routing rules from the research,
-   plus **Schematic: Sheet N** and the datasheet buttons.
-2. **Propose for selection**, then wait about a second: the card changes to `P-001 NET ...`.
-3. **Show ghost**: the route appears in cyan on the `ROUTE_PROPOSAL` layer. It is not copper.
-4. Read the card:
-   - `pending`: passed the checks (width, spacing to other nets, keep-out zones, class rules).
-   - `BLOCKED: ...`: the reason follows. A blocked proposal can be looked at but not accepted.
-   - `HAND-ROUTE class: suggestion only`: route this net yourself; use the ghost as a guide.
-   - `STALE`: routed before copper changed on the board. Route board again.
-5. **Accept** (copper on the board, net stays free), **Accept and lock** (copper, and the net becomes yours: the
-   router will never touch it), or **Reject**. **One Ctrl+Z undoes an Accept.**
-
-**Accept batch (N)** accepts every pending auto-routed and ground-via proposal in one step. Click it twice within
-5 s to confirm. One Ctrl+Z undoes the whole batch.
-
-Ground vias: `python tools/route/gndvias.py` makes proposals for one via beside every surface-mount GND pad.
-
-## 3b. Let it work through many nets: release + Assist / Auto
-
-1. Tell it which nets it may route: select parts or pads and press **Release sel**, or release whole classes in a
-   console: `python tools/route/flow.py release DEBUG SIGNAL MONITOR POWER_LOGIC`.
-2. Pick a mode with the pills at the top:
-   - **MANUAL** (default): nothing happens unless you ask.
-   - **ASSIST**: it proposes the released nets one after another; you press Accept or Reject each time.
-   - **AUTO**: it also accepts them itself, but only when nothing is in doubt; it stops at anything blocked, STALE,
-     with a warning, or hand-routed, and waits for you.
-3. **Pause** stops it at any time. **Lock sel** makes nets yours: it will never touch them.
-
-## 4. Rules the copilot keeps
-
-- Copper you draw or change by hand **locks** that net: the router never changes it.
-- Nothing becomes copper without your click.
-- Accepted copper is in the open board only until you save. Clear the ghost (**Clear ghost**) before saving.
-
-## When something looks wrong
-
-| You see | Cause | Do |
-|---|---|---|
-| "state not updating" / buttons say copilot.py is not running | the console window was closed | **Start copilot** |
-| Show ghost draws the previous route | clicked before the new proposal arrived | wait a second, click again |
-| "no Freerouting result - run ses.py run" | the board was not routed yet, or that net is not in the result | step 2 |
-| "Another script executing now" | the HUD is open | close the HUD first |
-| HUD frozen, Altium shows `EFOpenError ... state.hud` | `copilot_hud.pas` was open in the editor | Run » Stop, close that tab, RunCopilotHud again |
-| Card says `none` | no proposals | select a part, **Propose for selection** |
-
-More detail: `design/ROUTING_HITL.md` (design, sections 10 to 22 record what works in Altium 26.11.1).
+Details and test records: `design/ROUTING_HITL.md`. Layout of the window: `tools/altium/hud_dfm.py` writes `copilot_hud.dfm`.
