@@ -887,7 +887,7 @@ Notes:
   the control scope only sets a default. `ses.patch_dsn` now also writes `(attach off)` into every via padstack named
   in `(structure (via ...))`; pad padstacks are untouched. 113 tests. To confirm: rerun Route board, check SW1-3.
 
-## 23. Build step 5: lock / release and the Manual / Assist / Auto modes (Nov 30; NOT yet run in Altium)
+## 23. Build step 5: lock / release and the Manual / Assist / Auto modes (Nov 30; RUN IN ALTIUM Nov 29 evening)
 Code: `tools/route/flow.py`, wired into `copilot.py`; HUD buttons **Lock sel** / **Release sel**; the mode pills and
 **Pause** now act. Tests: `tools/route/test_flow.py` (120 in total).
 
@@ -914,34 +914,20 @@ Code: `tools/route/flow.py`, wired into `copilot.py`; HUD buttons **Lock sel** /
 **Not built yet:** Retry with a hint (needs a router that takes hints), release by board region, Ask through Claude
 (step 6). Freerouting is not re-run between Auto accepts: later results may become STALE, and Auto then stops on them.
 
-## 15. Board made ready for routing: width rules and ground planes (Nov 29, done in Altium, board saved)
-Both changes are in `hardware/DebugBoard.PcbDoc`. No copper, part or text was touched.
+### 23a. Run in Altium 26.11.1 (4880f83 + one fix; Bjorn away, run without stops; nothing saved)
+Fresh Specctra export, Route board 48 s / 48 nets (again 47 s before item d). owners.json was {} at the start.
 
-**Width rules** (`tools/altium/board_setup.pas`: `RunRulesProbe` read-only, `RunWidthRule`; in `RouterCopilot.PrjScr`):
+| Item | Result |
+|---|---|
+| a. Release sel / Lock sel | Pass: R6 selected, Release sel -> "RELEASED: UART_TX, NetD2_A", owners.json RELEASED x2. The Owners line read "released 0 pending 2" while the two auto-proposed R6 proposals were pending (a net with a pending proposal shows as pending, by design); with the proposals cleared it read "released 2". Pad R6-1 + Lock sel -> "LOCKED: NetD2_A" (locked 1, released 1); Release sel -> "RELEASED: NetD2_A" |
+| b. `flow.py release DEBUG` | Pass: "RELEASED: MCU_RESET, PICO_MCU_RESET, PICO_SWCLK, PICO_SWDIO, PICO_SWO (+7 more)" in state.hud **0.89 s** after the command, shown in the HUD; 13 nets released |
+| c. ASSIST | Pass after one fix. Reject -> the next released net comes by itself ("assist: proposed 1 for pad MCU_RESET (11 released nets left)", then PICO_MCU_RESET, 10 left): DEBUG class first, then by name (no power net was released, so power-first was not seen). **Bug:** Accept of PICO_MCU_RESET (19 tracks, 1 via) -> assist proposed PICO_MCU_RESET AGAIN in the same second: the accept is read in the same tick as the assist step, before the dump that shows the new copper. **Fix:** `flow.mark_accepted` / `recently_accepted` (15 s) via `copilot._mark_accepted` on accept and accept_batch. Rerun: Accept -> "assist: proposed 1 for pad PICO_SWCLK (9 left)". Ctrl+Z each time ("accepted copper taken off again", nothing locked). Pause -> "PAUSED", Reject -> no new proposal; Pause again -> "resumed" + a new proposal |
+| d. AUTO | Partly: DEBUG locked, only UART_TX + NetD2_A released, fresh Route board, AUTO: UART_TX accepted by itself ~1 s after the click (7 tracks, `accepted_copper`). NetD2_A then came STALE ("routed before the last copper change": the board copper changed with the UART_TX accept), `auto_ok=no`, Auto waited, as specified. So Auto accepts only ONE net per Route board on this design: no time between two accepts could be measured. Ctrl+Z (clean). The STALE text stays on the card after the undo (it is written when the proposal is made) |
+| e. MANUAL | Pass: after Reject and releasing UART_TX + NetD2_A again, no proposal and no accept in 10 s |
 
-| Rule | Scope | Before | After |
-|---|---|---|---|
-| Width | All | 10 / 10 / 10 mil (min / preferred / max) | 0.15 / 0.20 / 2.00 mm (5.91 / 7.87 / 78.74 mil) |
-| 1A Routing | `+3.3V RPI`, `+VBUS`, `+VBUS_O` (only `+VBUS` exists on V1) | 10 / 10 / 10 mil | same range as above |
-| 2A Routing | six V0 net names, none on V1 | 21 / 25 / 25 mil | unchanged: it applies to nothing |
+End state: dump 0 tracks, 0 free vias, 353 unrouted; mode MANUAL; owners.json removed (back to {} as before the test);
+no proposals, no ghost; board not saved. 123 tests.
 
-Read back from the board after the change. Altium's rules now only bound the width; the width **per net class** stays
-in `routing_constraints.yaml` and is checked by the copilot (power width check). Per-class Altium rules are still to do.
-
-**Ground planes:** in the Layer Stack Manager the Type of **Layer 1** and **Layer 2** was changed from Signal to
-**Plane** (stack symmetry changed both together; pullback 20 mil), saved to the PCB, and each plane was given the
-net **GND** (double-click on the plane, "Connect to Net"). View Configuration lists them as Plane. Thickness and
-dielectric values were kept (1 oz foil on all four layers, 2.8 mil prepreg, 59 mil core).
-- Effect: Altium's unrouted count went from **369 to 353**; 119 of the remaining connections are GND. The 16 that
-  closed are GND pads with a hole (headers, jacks, the Pico). Every SMD GND pad still needs a via to the plane.
-- The HUD now shows "15 / 368", not 16 / 369: the copilot's own total moved by one. **Not explained yet**; check how
-  the total is computed before trusting the percentage.
-- A router can no longer place tracks on the inner layers, which is what `routing_constraints.yaml` already said.
-
-Learned on the way:
-- Proven calls: `eRule_MaxMinWidth`, `O.Name`, `O.Scope1Expression`, `MinWidth` / `MaxWidth` / `FavoredWidth[layer]`,
-  `O.BeginModify` / `EndModify` on a rule.
-- **No other script can run while the HUD is open** ("Another script executing now"): close the HUD first.
-- Altium reloads the script project when a file is added to the `.PrjScr`, which closes the HUD.
-- The Type column of the Layer Stack Manager is an ordinary drop-down and works through computer use; the
-  right-click menu of the View Configuration panel does not.
+**Decision needed (Bjorn):** STALE is whole-board (any copper change makes every result stale), so Auto stops after
+its first accept. Options: (1) re-run Freerouting after each Auto accept (~48 s each); (2) per-net STALE: stale only
+when the new copper comes within clearance + width of the proposed route; (3) keep it (Auto = one net per Route board).

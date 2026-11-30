@@ -280,15 +280,13 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   router.fanout.strategy=direct_first (CLI takes --router.* options; -h lists none) -> 0 new vias on SMD pads, 39 vias.
   ALTIUM JOINS collinear accepted tracks meeting end to end: bridge.merge_collinear keys go into accepted.json, else
   the net locks as a hand edit. Restart copilot.py after changing tools/route (Route board runs ses.py fresh). 115 tests.
-- STEP 5 (Nov 30, changelog #55, HITL 23; NOT yet run in Altium; branch copilot-step5): tools/route/flow.py. HUD Lock sel /
+- STEP 5 (Nov 30, changelog #55, HITL 23/23a; RUN IN ALTIUM Nov 29 evening; branch copilot-step5): tools/route/flow.py. HUD Lock sel /
   Release sel (pad nets, else part nets); `python tools/route/flow.py release CLASS|NET` (appends a command). Mode pills
   act (flow.json, default manual): assist proposes the next RELEASED net when nothing is pending; auto also accepts when
   auto_ok (pending, no warning, not STALE, all nets RELEASED, no hand class), once per current_key, 2 beats apart. Pause
-  toggles. Reject in assist/auto skips the net for this flow. 120 tests.
-- BOARD READY FOR ROUTING (Nov 29, changelog #45, HITL 15): width rules "Width" and "1A Routing" = 0.15/0.20/2.00 mm
-  (tools/altium/board_setup.pas: RunRulesProbe read-only, RunWidthRule). Layer 1 / Layer 2 are now PLANES on GND (Layer Stack
-  Manager Type drop-down, Save to PCB, double-click plane > Connect to Net). Unrouted 369 -> 353. HUD shows 15 / 368: the
-  one-off in the total is unexplained. Close the HUD before running any other script. Board saved Nov 29 13:13.
+  toggles. Reject in assist/auto skips the net for this flow. Assist skips a net for 15 s after its accept
+  (flow.just_accepted: the accept is read before the dump shows its copper). OPEN: STALE is whole-board, so Auto
+  stops after one accept per Route board (decision for Bjorn, HITL 23a). 123 tests.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
