@@ -1086,26 +1086,11 @@ object CopilotHudForm: TCopilotHudForm
       Font.Style = [fsBold]
       ParentFont = False
     end
-    object lblOwners: TLabel
-      Left = 8
-      Top = 32
-      Width = 290
-      Height = 16
-      AutoSize = False
-      Caption = 'owners: -'
-      Transparent = True
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = 9868950
-      Font.Height = -12
-      Font.Name = 'Segoe UI'
-      Font.Style = []
-      ParentFont = False
-    end
     object btnDump: TPanel
       Left = 300
-      Top = 28
+      Top = 2
       Width = 74
-      Height = 22
+      Height = 18
       BevelOuter = bvNone
       Caption = 'Dump board'
       Color = 4473924
@@ -1124,9 +1109,9 @@ object CopilotHudForm: TCopilotHudForm
     end
     object btnAuto: TPanel
       Left = 378
-      Top = 28
+      Top = 2
       Width = 74
-      Height = 22
+      Height = 18
       BevelOuter = bvNone
       Caption = 'Auto: off'
       Color = 4473924
@@ -1138,6 +1123,21 @@ object CopilotHudForm: TCopilotHudForm
       OnMouseUp = FlatUp
       Font.Charset = DEFAULT_CHARSET
       Font.Color = 14474460
+      Font.Height = -12
+      Font.Name = 'Segoe UI'
+      Font.Style = []
+      ParentFont = False
+    end
+    object lblOwners: TLabel
+      Left = 8
+      Top = 30
+      Width = 444
+      Height = 16
+      AutoSize = False
+      Caption = 'owners: -'
+      Transparent = True
+      Font.Charset = DEFAULT_CHARSET
+      Font.Color = 9868950
       Font.Height = -12
       Font.Name = 'Segoe UI'
       Font.Style = []
