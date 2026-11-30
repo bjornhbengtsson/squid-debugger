@@ -800,3 +800,15 @@ Notes:
   `ask`, `mode` and `pause` are kept. The HUD already refuses those buttons while the heartbeat is stopped, so this
   only matters for clicks in the first seconds before the guard notices. 108 tests.
 
+### 22b. Bug: Accept ignored a ghost moved by hand (found by Bjorn, Nov 30; fix NOT yet run in Altium)
+Bjorn moved ghost lines on `ROUTE_PROPOSAL` and pressed Accept: the copper went where the ORIGINAL ghost was, because
+Accept places what `apply.hud` says, not what is drawn. The ghost is only a picture of the proposal.
+- **Fix:** Accept, Accept and lock and Accept batch now compare the ghost on the layer with what Show ghost drew
+  (`preview_drawn.txt`, exact end coordinates). If a line was moved, added or deleted they refuse: "NOT accepted: the
+  ghost was changed by hand ... Accept would place the ORIGINAL route, not your edit." Not caught: a changed width only.
+- **How to change a proposed route today:** Accept the original, then move or redraw the copper. That edit is a hand
+  edit, so the net becomes `LOCKED` (yours), which is the authority model working as intended. Or Clear ghost +
+  Show ghost to go back to the proposal.
+- **Possible later feature (not built):** "Accept my edit": read the edited ghost back as the route (Top lines solid,
+  Bottom dashed, vias as octagons would have to be turned back into tracks and vias), re-check it, then place it.
+
