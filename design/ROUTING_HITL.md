@@ -1015,3 +1015,43 @@ Thermal-pad vias (eFuse 0.33 mm, TPS2121 0.25 mm): the pad's own mask opening st
 bottom is tented by the rule. Tented-only vias in pads can let solder wick down at reflow; if paste voids show up,
 the alternatives are plugged + capped vias (VIPPO, extra fab cost) or smaller paste windows on the thermal pad.
 Fab notes: say "vias tented both sides" in the order notes and check the Gerber solder-mask layers have no via openings.
+
+## 26. HUD restyle (Dec 1; NOT yet run in Altium)
+Bjorn asked for a first version that looks like Altium and has blocks that make sense. Layout is now data:
+`tools/altium/hud_dfm.py` writes `copilot_hud.dfm` (change it there and regenerate; colours mirrored as constants in
+`copilot_hud.pas`).
+- Dark theme (Altium dark grey, blue accent). Sections are TPanels with `Align = alTop`, top to bottom: mode + progress,
+  PROPOSAL, SELECTION, PARTS IN PLAY (a tab: click its header, closed by default, the header shows what is selected),
+  BOARD AND CHECKS, footer (message + heartbeat). Only heights change at run time: `FitHeight` sets the form height,
+  Collapse keeps the top section.
+- Buttons are flat TPanels (OnClick + `FlatDown` / `FlatUp` for the pressed colour; Tag = 1 = blue primary: Accept,
+  Start copilot, the active mode pill). The mode pills are coloured, no [ ] markers (they come back if colours fail).
+- Progress bar is two panels (fill width from the # share of `progress_bar`). Checks are 8 rows with coloured
+  OK / ! / X / -- markers. A 3 px strip at the very top: green running, amber heartbeat stopped, red no state.
+- The URL text box is gone; each part row has **Copy** (datasheet link to the clipboard through a TEdit placed off
+  the form at Left -1000). Message line wraps to 2 lines.
+- Unproven in this Altium: nested panels with `Align`, OnMouseDown/OnMouseUp on a TPanel (handler parameter types
+  TMouseButton / TShiftState), `Sender.Color` on a TObject, clipboard through an off-form TEdit.
+
+### 26a. Run in Altium 26.11.1 (3feaca8 + one fix; Nov 30; nothing saved)
+127 tests pass. copilot_hud.pas not open in the editor.
+- **Fix:** the form loaded, but the PROPOSAL and PARTS IN PLAY titles did not show (the Parts tab still opened when
+  its empty bar was clicked). `lblPropHdr` / `lblPartsHdr` were TLabels beside the header TPanels, and a TLabel draws
+  on its parent under every windowed control. `hud_dfm.py` now puts them inside the header panel (`header_label=`);
+  the regenerated .dfm is byte-identical to the one run. SELECTION / BOARD AND CHECKS were fine (panel caption).
+
+| Item | Result |
+|---|---|
+| Load | Pass (no error) |
+| Strip / message | Pass: copilot stopped -> 3 px amber strip, message line empty; Start copilot -> green |
+| Screenshots | Full HUD, Parts closed / open, Collapse (pills + progress only) / Expand (back to full, Parts stays open) |
+| D5 | Pass: header "v PARTS IN PLAY (D5)"; Datasheet opened Chrome on the parts.yaml link, which is a **404** (littelfuse.com/assetdocs/littelfuse-tvs-diode-smbj-datasheet, same for D4-D7); Copy put that link on the clipboard; Notes shows the guidance. The part text is cut at "Input" by the Datasheet button |
+| Press | Pass with a note: grey buttons go LIGHTER while held (RGB 68 -> 96), back on release; Accept / Start copilot go grey while held, blue again on release (released off the button, so nothing ran) |
+| Pills | Pass: ASSIST then MANUAL, the active pill turns blue |
+| Checks / bar | Pass: X red, OK green, ! amber, -- dim; blue fill at 4.3 % |
+End: copilot.py stopped, HUD open, D5 deselected, no copper added, PcbDoc not saved (its tab showed "*" before this run).
+- Changes after 26a (Dec 1, NOT yet run): pressed buttons go DARKER (RGB 48, PressColor 3158064; Bjorn); a part row
+  shows only designator and part (the use text was cut off by Datasheet) and the Parts header shows
+  `(D5 - Input TVS)` for one part. Open: the Littelfuse SMBJ datasheet link in parts.yaml (D4-D7) is a 404; the
+  cloud container cannot reach littelfuse.com to find the new one.
+

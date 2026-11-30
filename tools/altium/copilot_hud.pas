@@ -17,18 +17,26 @@
   Own code; github.com/pegacha/AltiumProgressHUD was read for ideas only (it has no license). }
 
 Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-Debugger\';
-      PillOn  = 11855540;   { light green, as a plain number (blue*65536 + green*256 + red) }
-      PillOff = 15790320;   { light grey }
-      FullHeight = 726;     { ClientHeight in the .dfm }
-      SmallHeight = 78;     { pills + progress text + bar }
+      { Colours as plain numbers (blue*65536 + green*256 + red); layout from tools/altium/hud_dfm.py (Dec 1 restyle). }
+      BtnColor = 4473924;      { flat button, RGB 68,68,68 }
+      PrimaryColor = 12480000; { Altium blue, RGB 0,110,190: Accept, Start copilot, active mode }
+      PressColor = 3158064;    { button while pressed: darker, RGB 48,48,48 (Bjorn, Dec 1) }
+      TextColor = 14474460;
+      DimColor = 9868950;
+      OkColor = 5288016;       { RGB 80,175,80 }
+      WarnColor = 2665195;     { RGB 235,170,40 }
+      FailColor = 4605148;     { RGB 220,70,70 }
+      BarWidth = 444;
+      PartsClosed = 24;        { secParts heights: header only / header + rows + notes }
+      PartsOpen = 290;
       BrX0 = 11558.4886;    { board origin in mils: the same frame as DumpV1 / pcb_dump.txt and the zone rectangles }
       BrY0 = 3895.504;
       GhostLayerName = 'ROUTE_PROPOSAL';   { name of the mechanical layer the ghost is drawn on (compared in upper case) }
       DumpEvery = 10;       { auto dump period in timer ticks (seconds) }
       FullEvery = 30;       { every 30th dump re-reads components and pads even on the timer (placement may have changed) }
 
-Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo, GSch : String;   { GSch: schematic sheet picture of the first selected part }   { GDumpInfo: last dump, shown in the status line }
-    GTicks, GStale, GSelMode, GColorOk, GMsgHold, GCollapsed, GBeatSeen : Integer;
+Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo, GSch, GPartsTxt : String;   { GSch: schematic sheet picture of the first selected part }   { GDumpInfo: last dump, shown in the status line }
+    GTicks, GStale, GSelMode, GColorOk, GMsgHold, GCollapsed, GBeatSeen, GPartsOpen, GNCk : Integer;
     GProposeWait, GAutoPropose, GAutoOk : Integer;
     GMode, GCurKey, GLastAutoKey : String;   { step 5: mode from state.hud, current proposal, last one auto-accepted }
     GLastSelKey : String;   { selection seen last tick: parts + '|' + pad nets }   { ticks left until a Propose can have reached the card (orchestrator runs every 1 s) }
@@ -39,6 +47,7 @@ Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo, GSch : String;   { GSch: schema
     GDs1, GDs2, GDs3, GDs4 : String;          { datasheet URL per row }
     GLay1, GLay2, GLay3, GLay4 : String;      { layout URL per row }
     GNote1, GNote2, GNote3, GNote4 : String;  { notes per row }
+    GUse1 : String;   { use text of the first row, shown in the Parts tab header }
 
 { ---------------------------------------------------------------- text helpers }
 Function HudParentDir(P : String) : String;   { 'a\b\c\' or 'a\b\c' -> 'a\b\' }
@@ -165,16 +174,69 @@ End;
 { ---------------------------------------------------------------- state display }
 Procedure SetPills(Mode : String);
 Begin
-  If Mode = 'manual' Then pnlManual.Caption := '[ MANUAL ]' Else pnlManual.Caption := 'MANUAL';
-  If Mode = 'assist' Then pnlAssist.Caption := '[ ASSIST ]' Else pnlAssist.Caption := 'ASSIST';
-  If Mode = 'auto'   Then pnlAuto.Caption   := '[ AUTO ]'   Else pnlAuto.Caption   := 'AUTO';
-  If GColorOk = 0 Then Exit;
+  If GColorOk = 0 Then Begin   { no colours: the [ ] markers show the mode }
+    If Mode = 'manual' Then pnlManual.Caption := '[ MANUAL ]' Else pnlManual.Caption := 'MANUAL';
+    If Mode = 'assist' Then pnlAssist.Caption := '[ ASSIST ]' Else pnlAssist.Caption := 'ASSIST';
+    If Mode = 'auto'   Then pnlAuto.Caption   := '[ AUTO ]'   Else pnlAuto.Caption   := 'AUTO';
+    Exit;
+  End;
   Try
-    If Mode = 'manual' Then pnlManual.Color := PillOn Else pnlManual.Color := PillOff;
-    If Mode = 'assist' Then pnlAssist.Color := PillOn Else pnlAssist.Color := PillOff;
-    If Mode = 'auto'   Then pnlAuto.Color   := PillOn Else pnlAuto.Color   := PillOff;
+    { Tag = 1 makes FlatUp restore the blue after a click on the active pill }
+    If Mode = 'manual' Then Begin pnlManual.Color := PrimaryColor; pnlManual.Tag := 1; End Else Begin pnlManual.Color := BtnColor; pnlManual.Tag := 0; End;
+    If Mode = 'assist' Then Begin pnlAssist.Color := PrimaryColor; pnlAssist.Tag := 1; End Else Begin pnlAssist.Color := BtnColor; pnlAssist.Tag := 0; End;
+    If Mode = 'auto'   Then Begin pnlAuto.Color   := PrimaryColor; pnlAuto.Tag   := 1; End Else Begin pnlAuto.Color   := BtnColor; pnlAuto.Tag   := 0; End;
   Except
-    GColorOk := 0;   { colours are a nicety: the [ ] markers already show the mode }
+    GColorOk := 0;
+  End;
+End;
+
+{ Progress bar: progress_bar is text like [###.....]; the fill panel gets the share of # in it. }
+Procedure SetBar(V : String);
+Var I, N, H : Integer;
+Begin
+  N := 0; H := 0;
+  For I := 1 To Length(V) Do Begin
+    If Copy(V, I, 1) = '#' Then Begin H := H + 1; N := N + 1; End
+    Else If Copy(V, I, 1) = '.' Then N := N + 1;
+  End;
+  If N > 0 Then pnlBarFill.Width := (BarWidth * H) Div N Else pnlBarFill.Width := 0;
+End;
+
+{ One check row: coloured marker + text. N = 1..8; extra checks are counted on the last row. }
+Procedure SetCheck(N : Integer; St, Tx : String);
+Var M : String; C : Integer;
+Begin
+  If St = 'OK' Then Begin M := 'OK'; C := OkColor; End
+  Else If St = 'WARN' Then Begin M := '!'; C := WarnColor; End
+  Else If St = 'FAIL' Then Begin M := 'X'; C := FailColor; End
+  Else If St = '' Then Begin M := ''; C := DimColor; End
+  Else Begin M := '--'; C := DimColor; End;
+  If N = 1 Then Begin lblCkM1.Caption := M; lblCkM1.Font.Color := C; lblCk1.Caption := Tx; End
+  Else If N = 2 Then Begin lblCkM2.Caption := M; lblCkM2.Font.Color := C; lblCk2.Caption := Tx; End
+  Else If N = 3 Then Begin lblCkM3.Caption := M; lblCkM3.Font.Color := C; lblCk3.Caption := Tx; End
+  Else If N = 4 Then Begin lblCkM4.Caption := M; lblCkM4.Font.Color := C; lblCk4.Caption := Tx; End
+  Else If N = 5 Then Begin lblCkM5.Caption := M; lblCkM5.Font.Color := C; lblCk5.Caption := Tx; End
+  Else If N = 6 Then Begin lblCkM6.Caption := M; lblCkM6.Font.Color := C; lblCk6.Caption := Tx; End
+  Else If N = 7 Then Begin lblCkM7.Caption := M; lblCkM7.Font.Color := C; lblCk7.Caption := Tx; End
+  Else If N = 8 Then Begin lblCkM8.Caption := M; lblCkM8.Font.Color := C; lblCk8.Caption := Tx; End;
+End;
+
+{ Status strip at the very top: green = copilot.py running, amber = heartbeat stopped, red = no state at all. }
+Procedure SetBeat(C : Integer);
+Begin
+  Try
+    pnlBeat.Color := C;
+  Except
+  End;
+End;
+
+{ Form height = the sections' heights; Collapse keeps only the top section. }
+Procedure FitHeight;
+Begin
+  Try
+    If GCollapsed = 1 Then CopilotHudForm.ClientHeight := secTop.Height
+    Else CopilotHudForm.ClientHeight := secTop.Height + secProp.Height + secSel.Height + secParts.Height + secBoard.Height + secFoot.Height;
+  Except
   End;
 End;
 
@@ -183,10 +245,11 @@ Var T, Ln, K, V, Checks, Beat, St, Msg : String; I, HasMsg : Integer;
 Begin
   T := LoadText(GRoot + 'route_session\state.hud');
   If T = '' Then Begin
-    lblProgress.Caption := 'no state yet - run: python tools/route/copilot.py --watch';
+    lblProgress.Caption := 'no state yet - press Start copilot';
+    SetBeat(FailColor);
     Exit;
   End;
-  Checks := ''; Beat := ''; Msg := ''; HasMsg := 0;
+  Checks := ''; Beat := ''; Msg := ''; HasMsg := 0; GNCk := 0;
   GBuf := T;
   While GBuf <> '' Do Begin
     Ln := PopLine;
@@ -200,20 +263,20 @@ Begin
       Else If K = 'paused' Then Begin If V = 'yes' Then lblPaused.Caption := 'PAUSED' Else lblPaused.Caption := ''; End
       Else If K = 'heartbeat' Then Beat := V
       Else If K = 'progress_text' Then lblProgress.Caption := V
-      Else If K = 'progress_bar' Then lblBar.Caption := V
+      Else If K = 'progress_bar' Then SetBar(V)
       Else If K = 'owners_text' Then lblOwners.Caption := 'Owners:  ' + V
       Else If K = 'proposal_text' Then lblProp.Caption := V
       Else If K = 'batch_text' Then lblBatch.Caption := V
       Else If K = 'batch_count' Then GBatchN := ParseInt(V)
       Else If K = 'message' Then Begin Msg := V; HasMsg := 1; End
       Else If K = 'check' Then Begin
-        St := Field(V, 1);
-        If St = 'OK' Then St := '[ok]   ' Else If St = 'WARN' Then St := '[ ! ]   ' Else If St = 'FAIL' Then St := '[ X ]   ' Else St := '[ -- ]   ';
-        Checks := Checks + St + Field(V, 2) + #13#10;
+        GNCk := GNCk + 1;
+        If GNCk <= 8 Then SetCheck(GNCk, Field(V, 1), Field(V, 2))
+        Else SetCheck(8, 'WARN', IntToStr(GNCk - 7) + ' more checks (see state.json)');
       End;
     End;
   End;
-  lblChecks.Caption := Checks;
+  For I := GNCk + 1 To 8 Do SetCheck(I, '', '');
   { Found in Altium on Nov 29: state.hud carries several message= lines, and the hold was counted down once per LINE, so a
     HUD-local message (ghost cleared, NOT accepted...) vanished within a second. Now once per tick; the last line is shown. }
   { Found Dec 1: a fresh HUD showed last night's message from the old state.hud. State messages are shown only once the
@@ -224,6 +287,7 @@ Begin
   If Beat = GLastBeat Then GStale := GStale + 1 Else GStale := 0;
   If (GProposeWait > 0) And (Beat <> GLastBeat) Then GProposeWait := GProposeWait - 1;   { counts orchestrator beats, not ticks }
   GLastBeat := Beat;
+  If GStale >= 5 Then SetBeat(WarnColor) Else SetBeat(OkColor);
   If GStale >= 5 Then lblStatus.Caption := 'tick ' + IntToStr(GTicks) + ' - state not updating for ' + IntToStr(GStale) + ' s (is copilot.py --watch running?)'
   Else lblStatus.Caption := 'tick ' + IntToStr(GTicks) + ' - heartbeat ' + Beat + ' - ' + TimeToStr(Now) + GDumpInfo;
 End;
@@ -237,7 +301,13 @@ Begin
   If N = 4 Then Begin GDs4 := Ds; GLay4 := Lay; GNote4 := Notes; End;
 End;
 
-Procedure FillRow(N : Integer; Lbl, BDs, BLay, BNotes : TObject; Des, Parts : String);
+{ Parts tab header: '>' closed, 'v' open, plus the selection count from UpdateParts. }
+Procedure PartsCaption;
+Begin
+  If GPartsOpen = 1 Then lblPartsHdr.Caption := 'v  ' + GPartsTxt Else lblPartsHdr.Caption := '>  ' + GPartsTxt;
+End;
+
+Procedure FillRow(N : Integer; Lbl, BDs, BCopy, BLay, BNotes : TObject; Des, Parts : String);
 Var I : Integer; Ln, Part, UseTxt, Ds, Notes : String;
 Begin
   Ln := '';
@@ -255,9 +325,10 @@ Begin
   If Des = '' Then Lbl.Caption := ''
   Else If Ln = '' Then Lbl.Caption := Des + '  -  not in parts.hud (rerun copilot.py)'
   Else If Ds = '' Then Lbl.Caption := Des + '  -  ' + Part + '  -  No datasheet'
-  Else If UseTxt = '' Then Lbl.Caption := Des + '  -  ' + Part
-  Else Lbl.Caption := Des + '  -  ' + Part + '  -  ' + UseTxt;
+  Else Lbl.Caption := Des + '  -  ' + Part;   { the use text was cut off by the buttons (Dec 1): it is in the tab header and Notes }
+  If N = 1 Then GUse1 := UseTxt;
   BDs.Visible := Ds <> '';
+  BCopy.Visible := Ds <> '';
   BLay.Visible := Ds <> '';
   BNotes.Visible := Notes <> '';
   If Ds <> '' Then BLay.Caption := Field(Ln, 6);
@@ -269,20 +340,29 @@ Begin
 End;
 
 Procedure UpdateParts(Sel : String);   { Sel = 'U6 D7 ' }
-Var Parts, D1, D2, D3, D4, Skip : String; I : Integer;
+Var Parts, D1, D2, D3, D4, Skip : String; I, K : Integer;
 Begin
   Parts := LoadText(GRoot + 'route_session\parts.hud');
   GBuf := ReplaceAll(Trim(Sel), ' ', #10);
   D1 := PopLine; D2 := PopLine; D3 := PopLine; D4 := PopLine;
-  FillRow(1, lblPart1, btnDs1, btnLay1, btnNotes1, D1, Parts);
-  FillRow(2, lblPart2, btnDs2, btnLay2, btnNotes2, D2, Parts);
-  FillRow(3, lblPart3, btnDs3, btnLay3, btnNotes3, D3, Parts);
-  FillRow(4, lblPart4, btnDs4, btnLay4, btnNotes4, D4, Parts);
+  FillRow(1, lblPart1, btnDs1, btnCopy1, btnLay1, btnNotes1, D1, Parts);
+  FillRow(2, lblPart2, btnDs2, btnCopy2, btnLay2, btnNotes2, D2, Parts);
+  FillRow(3, lblPart3, btnDs3, btnCopy3, btnLay3, btnNotes3, D3, Parts);
+  FillRow(4, lblPart4, btnDs4, btnCopy4, btnLay4, btnNotes4, D4, Parts);
   I := 0;
   While GBuf <> '' Do Begin Skip := PopLine; I := I + 1; End;
-  If I > 0 Then lblMore.Caption := '+ ' + IntToStr(I) + ' more selected (showing the first 4)' Else lblMore.Caption := '';
-  If D1 = '' Then lblPartsHdr.Caption := 'Parts in play (select a part)'
-  Else lblPartsHdr.Caption := 'Parts in play';
+  If I > 0 Then lblMore.Caption := '+ ' + IntToStr(I) + ' more (first 4 shown)' Else lblMore.Caption := '';
+  { the tab header counts the selection, so it is useful while the tab is closed }
+  K := I;
+  If D1 <> '' Then K := K + 1;
+  If D2 <> '' Then K := K + 1;
+  If D3 <> '' Then K := K + 1;
+  If D4 <> '' Then K := K + 1;
+  If K = 0 Then GPartsTxt := 'PARTS IN PLAY  (select a part)'
+  Else If (K = 1) And (GUse1 <> '') Then GPartsTxt := 'PARTS IN PLAY  (' + D1 + ' - ' + GUse1 + ')'
+  Else If K = 1 Then GPartsTxt := 'PARTS IN PLAY  (' + D1 + ')'
+  Else GPartsTxt := 'PARTS IN PLAY  (' + IntToStr(K) + ' selected)';
+  PartsCaption;
   If (D1 <> '') And (D2 = '') Then lblNotes.Caption := GNote1   { one part selected: show its routing guidance at once }
   Else lblNotes.Caption := '';
   If (D1 <> '') And (Parts = '') Then lblMore.Caption := 'parts.hud not found - run: python tools/route/copilot.py';
@@ -968,7 +1048,7 @@ Begin
   If GBatchArm > 0 Then btnBatch.Caption := 'Confirm ' + IntToStr(GBatchN) + '?  (' + IntToStr(GBatchArm) + ' s)'
   Else btnBatch.Caption := 'Accept batch (' + IntToStr(GBatchN) + ')';
   Board := PCBServer.GetCurrentPCBBoard;
-  If Board = Nil Then Begin lblPartsHdr.Caption := 'Parts in play (no PCB active)'; Exit; End;
+  If Board = Nil Then Begin GPartsTxt := 'PARTS IN PLAY  (no PCB active)'; PartsCaption; Exit; End;
   S := HudSelection(Board);
   P := '';
   Try
@@ -995,9 +1075,23 @@ End;
 Procedure OpenUrl(U : String);   { RunApplication + explorer.exe opens the default browser (tested Nov 29) }
 Begin
   If U = '' Then Exit;
-  edUrl.Text := U;   { always shown, so Copy URL is the fallback }
   RunApplication('explorer.exe "' + U + '"');
-  LocalMsg('opened in the browser (or use Copy URL)');
+  LocalMsg('opened in the browser');
+End;
+
+{ Copy a link to the clipboard. edUrl is a TEdit placed off the form (Left -1000): TEdit.CopyToClipboard is the
+  clipboard route that works in this Altium (Nov 29); the visible URL box was removed on Dec 1. }
+Procedure CopyUrl(U : String);
+Begin
+  If U = '' Then Exit;
+  Try
+    edUrl.Text := U;
+    edUrl.SelectAll;
+    edUrl.CopyToClipboard;
+    LocalMsg('datasheet link copied: ' + U);
+  Except
+    LocalMsg('could not copy: ' + U);
+  End;
 End;
 
 { ---------------------------------------------------------------- form events }
@@ -1144,12 +1238,35 @@ Begin
   OpenUrl(GSch);
 End;
 
-Procedure TCopilotHudForm.btnCopyClick(Sender : TObject);
+Procedure TCopilotHudForm.btnCopy1Click(Sender : TObject); Begin CopyUrl(GDs1); End;
+Procedure TCopilotHudForm.btnCopy2Click(Sender : TObject); Begin CopyUrl(GDs2); End;
+Procedure TCopilotHudForm.btnCopy3Click(Sender : TObject); Begin CopyUrl(GDs3); End;
+Procedure TCopilotHudForm.btnCopy4Click(Sender : TObject); Begin CopyUrl(GDs4); End;
+
+{ Flat buttons are TPanels: darker while the mouse is down, back to grey (or blue when Tag = 1) on release. }
+Procedure TCopilotHudForm.FlatDown(Sender : TObject; Button : TMouseButton; Shift : TShiftState; X, Y : Integer);
 Begin
-  If edUrl.Text = '' Then Exit;
-  edUrl.SelectAll;
-  edUrl.CopyToClipboard;
-  LocalMsg('URL copied to the clipboard');
+  Try
+    Sender.Color := PressColor;
+  Except
+  End;
+End;
+
+Procedure TCopilotHudForm.FlatUp(Sender : TObject; Button : TMouseButton; Shift : TShiftState; X, Y : Integer);
+Begin
+  Try
+    If Sender.Tag = 1 Then Sender.Color := PrimaryColor Else Sender.Color := BtnColor;
+  Except
+  End;
+End;
+
+{ Parts tab: click its header to open or close it; the sections below move up or down. }
+Procedure TCopilotHudForm.pnlPartsHdrClick(Sender : TObject);
+Begin
+  If GPartsOpen = 1 Then Begin GPartsOpen := 0; secParts.Height := PartsClosed; End
+  Else Begin GPartsOpen := 1; secParts.Height := PartsOpen; End;
+  PartsCaption;
+  FitHeight;
 End;
 
 { The pills show the mode from state.json. A click only sends a request; the orchestrator just logs it for now. }
@@ -1158,15 +1275,13 @@ Procedure TCopilotHudForm.pnlAssistClick(Sender : TObject); Begin AppendCommand(
 Procedure TCopilotHudForm.pnlAutoClick(Sender : TObject);   Begin AppendCommand('"cmd":"mode","value":"auto"'); End;
 Procedure TCopilotHudForm.btnPauseClick(Sender : TObject);  Begin AppendCommand('"cmd":"pause"'); End;
 
-{ The HUD stays on top of every window. Collapse shrinks it to the pills, progress text and bar. }
+{ The HUD stays on top of every window. Collapse shrinks it to the top section: pills, progress text and bar. }
 Procedure TCopilotHudForm.btnCollapseClick(Sender : TObject);
 Begin
   Try
-    If GCollapsed = 0 Then Begin
-      CopilotHudForm.ClientHeight := SmallHeight; GCollapsed := 1; btnCollapse.Caption := 'Expand';
-    End Else Begin
-      CopilotHudForm.ClientHeight := FullHeight; GCollapsed := 0; btnCollapse.Caption := 'Collapse';
-    End;
+    If GCollapsed = 0 Then Begin GCollapsed := 1; btnCollapse.Caption := 'Expand'; End
+    Else Begin GCollapsed := 0; btnCollapse.Caption := 'Collapse'; End;
+    FitHeight;
   Except
     LocalMsg('collapse is not available in this Altium');
   End;
@@ -1360,12 +1475,13 @@ End;
 
 Procedure RunCopilotHud;
 Begin
-  GTicks := 0; GStale := 0; GBeatSeen := 0; GProposeWait := 0; GAutoPropose := 1; GLastSelKey := '-'; GAutoOk := 0; GMode := 'manual'; GCurKey := ''; GLastAutoKey := ''; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GGhostLayer := 0; GBatchN := 0; GBatchArm := 0; GLastSel := '-'; GLastBeat := '-';
+  GTicks := 0; GStale := 0; GBeatSeen := 0; GPartsOpen := 0; GNCk := 0; GPartsTxt := 'PARTS IN PLAY'; GProposeWait := 0; GAutoPropose := 1; GLastSelKey := '-'; GAutoOk := 0; GMode := 'manual'; GCurKey := ''; GLastAutoKey := ''; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GGhostLayer := 0; GBatchN := 0; GBatchArm := 0; GLastSel := '-'; GLastBeat := '-';
   GRoot := HudRepoRoot(PCBServer.GetCurrentPCBBoard);
   lblStatus.Caption := 'repo: ' + GRoot;
   UpdateParts('');
   Try
-    CopilotHudForm.ClientHeight := FullHeight; btnCollapse.Caption := 'Collapse';   { a rerun starts expanded }
+    secParts.Height := PartsClosed; btnCollapse.Caption := 'Collapse';   { a rerun starts expanded, Parts tab closed }
+    FitHeight;
   Except
   End;
   Timer1.Enabled := True;
