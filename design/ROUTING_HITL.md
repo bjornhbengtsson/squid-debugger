@@ -753,7 +753,7 @@ Observations:
 - The message line is one line in the HUD and long skip lists are cut off; the full text is in `state.hud`.
 - The board was not saved; it has no copper.
 
-### 22a. The three follow-ups from the first run, fixed (Nov 30; unit-tested, NOT yet run in Altium)
+### 22a. The three follow-ups from the first run, fixed (Nov 30; RUN IN ALTIUM Nov 29 evening, all pass)
 - **False STALE after an undo:** STALE is now decided by copper *content*. `ses.py run` / `suggest` record the free
   copper the result was routed around in `fr/out.copper.json` / `fr/suggest.copper.json`; Propose compares it with
   `copper_snapshot.json`. Accepting a route and undoing it leaves the copper as it was, so the result is not stale.
@@ -770,3 +770,27 @@ Observations:
   (5 s), with a message to start it; and Show ghost / Accept wait two orchestrator beats after a Propose, so they
   never act on the proposal from before. Not yet run in Altium.
 
+**The real cause of the old card (found during this test):** the `copilot.py --watch` that was running had CRASHED on
+`PermissionError: [Errno 13] Permission denied: ...route_session\proposals\P-006.json` in `proposal.load_proposals`
+(Windows: the file was being replaced while it was read). Fix (73469d0): a proposal file that cannot be opened is
+skipped for that tick, and the watch loop prints `tick failed, retrying: ...` and keeps going instead of ending. 107 tests.
+
+**Run in Altium 26.11.1 (fresh Specctra export first):**
+
+| Item | Result |
+|---|---|
+| a. Stopped guard | Pass: Show ghost, Accept, Accept batch, Route board each said "copilot.py is not running (no heartbeat for N s): start python tools/route/copilot.py --watch and try again. Card and ghost are OLD."; no line added to commands.jsonl. Propose with nothing selected says "select a part first" (checked before the guard; sends nothing either way) |
+| b. Start copilot | Pass: console window "Router copilot (copilot.py --watch)" opened, heartbeat 2 within ~4 s, no Altium error. Second click: "copilot.py is already running (heartbeat 23)", still one watcher |
+| c. Route board + Propose during the run | Pass: **46 s, 48 nets routed**. R6 Propose during the run: "proposed 2 for R6: UART_TX, NetD2_A" from the previous result (marked STALE by the file-time fallback: that old result had no out.copper.json) |
+| d. Show ghost right after Propose | Pass: "the new proposal is still being made - try again in a second"; a second later Show ghost drew the R6 ghost (7 lines), no STALE (content check) |
+| e. R37 | Pass: "proposed 1 for R37: ILM_12V", card "[ANALOG_SENSE 0.25 mm, HAND-ROUTE class: suggestion only]"; GND left out |
+| f. Already has copper | Pass: test Accept of UART_TX (7 tracks), dump, Propose R6: "proposed 1 for R6: NetD2_A; skipped UART_TX: already has copper on the board"; NetD2_A STALE |
+| g. STALE by content | Pass: Ctrl+Z, dump ("accepted copper taken off again"), Propose R6: both routes, NOT stale. With copper on the board (item f) NetD2_A was STALE |
+| h. Console closed | Pass: ~5 s after the window closed the status line said "state not updating" and Show ghost refused again |
+
+Notes:
+- The Specctra export shows a "Duplicate Pins Report" (U14-U17 thermal pads) and a "Done" box: close both before
+  clicking the HUD, or the click is lost. It also drops a second `DebugBoard.cctpref` in hardware/ a few seconds later.
+- A command sent while copilot.py is down (before the guard existed) is run when it starts: the queued R37 Propose and
+  an Ask were handled at start, once each.
+- End state: dump 4 = 0 tracks, 0 arcs, 0 free vias, 353 unrouted; ghost cleared; proposals cleared; board not saved.
