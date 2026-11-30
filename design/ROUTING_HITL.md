@@ -967,3 +967,16 @@ Found on the way (not fixed):
   "accepted copper" (accepted.json keeps keys of undone accepts), so it did not lock NetD2_A. Harmless here; noted.
 - Opening hardware/Debugging Board V1.PrjPcb after the restart asked "Location of project files has changed": Cancel keeps the
   A365 link unchanged and opens the local copy.
+
+### 23c. Fixes after the 23b run (Nov 30; unit-tested, NOT yet run in Altium)
+- **Altium froze, then crashed (23b):** the HUD read `state.hud` while copilot.py was replacing it, and Altium showed
+  `EFOpenError ... being used by another process`. The read is inside Try/Except, but with `copilot_hud.pas` open in
+  Altium's script editor the script debugger stops on the exception anyway, behind a hidden dialog; Run > Stop then
+  gave an access violation in ScriptingSystem.DLL. Fixes: (1) `write_atomic` no longer rewrites a file whose content
+  did not change (most `.hud` files change rarely; before, five were replaced every second); (2) while a `.hud` file
+  is being replaced, copilot.py keeps `<name>.hudlock` beside it, and the HUD's `LoadText` skips its read when that
+  file exists. **Also: close the `copilot_hud.pas` editor tab before RunCopilotHud** (quick start updated).
+- **Undone accepts are forgotten:** `accepted.json` kept the copper of accepts that were undone, so a hand-drawn track
+  identical to an undone route counted as accepted and did not lock the net. On `accepted_copper_removed`, with no
+  copper left on the net, its entry is now removed. 127 tests.
+

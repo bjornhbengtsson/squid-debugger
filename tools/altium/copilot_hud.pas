@@ -62,6 +62,7 @@ Var L : TStringList;
 Begin
   Result := '';
   If Not FileExists(F) Then Exit;
+  If FileExists(F + '.hudlock') Then Exit;   { copilot.py is replacing it right now: skip this read (crash found Nov 30) }
   L := TStringList.Create;
   Try
     L.LoadFromFile(F);
