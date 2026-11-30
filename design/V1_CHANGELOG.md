@@ -873,6 +873,15 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   the board was not saved. Seen on the way: Freerouting still put one via on an SMD pad (SW1 pad 3) although it was told
   not to; the card's warning caught it.
 
+## 55. Router copilot step 5: lock / release, Assist and Auto modes (Nov 30; NOT yet run in Altium)
+- **What:** the engineer can now hand nets to the router (Release) or keep them (Lock), by selection or by class.
+  In Assist the copilot proposes the released nets one after another; in Auto it also accepts them when every check
+  passes and nothing is in doubt, and stops at anything else. Pause stops both. Manual stays the default.
+- **Why:** this is the step from "one click per route" to supervised routing of many nets, while keeping the rule
+  that the engineer decides what the router may touch.
+- **Tested without Altium:** 120 unit tests. **Not tested:** the buttons and Auto accepting in Altium.
+- **Not built:** retry with a hint, release by region, Ask through Claude (step 6).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

@@ -275,6 +275,11 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   {"cmd":"propose","nets":[..]}; < > step (current.txt); Auto on/off (on by default) proposes on selection change, clears
   the ghost, ~2 s to the card. Select parts for tests with Jump (J,C / J,P "SW1-3") then click at the cursor; X,A
   deselects. OPEN (22c): Freerouting put a via on SMD pad SW1-3 despite via_at_smd off. 112 tests.
+- STEP 5 (Nov 30, changelog #55, HITL 23; NOT yet run in Altium; branch copilot-step5): tools/route/flow.py. HUD Lock sel /
+  Release sel (pad nets, else part nets); `python tools/route/flow.py release CLASS|NET` (appends a command). Mode pills
+  act (flow.json, default manual): assist proposes the next RELEASED net when nothing is pending; auto also accepts when
+  auto_ok (pending, no warning, not STALE, all nets RELEASED, no hand class), once per current_key, 2 beats apart. Pause
+  toggles. Reject in assist/auto skips the net for this flow. 120 tests.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
