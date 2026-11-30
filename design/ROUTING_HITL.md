@@ -875,3 +875,30 @@ Notes:
   the control scope only sets a default. `ses.patch_dsn` now also writes `(attach off)` into every via padstack named
   in `(structure (via ...))`; pad padstacks are untouched. 113 tests. To confirm: rerun Route board, check SW1-3.
 
+## 23. Build step 5: lock / release and the Manual / Assist / Auto modes (Nov 30; NOT yet run in Altium)
+Code: `tools/route/flow.py`, wired into `copilot.py`; HUD buttons **Lock sel** / **Release sel**; the mode pills and
+**Pause** now act. Tests: `tools/route/test_flow.py` (120 in total).
+
+**Owners (section 1, now complete):**
+- **Release sel / Lock sel** act on the selected pads' nets, else on every net of the selected parts (GND left out).
+  `python tools/route/flow.py release DEBUG SIGNAL MONITOR` releases whole classes (or nets) from a console; it
+  appends a command, so copilot.py must be running. Released again = tried again by Assist.
+- LOCKED = the engineer's; nothing proposes it (proposals touching it are blocked). RELEASED = the router may route it.
+  A hand edit still locks automatically. Lock/release clicks sent while copilot.py was down expire, like Accept.
+
+**Modes** (pills at the top; stored in `route_session/flow.json`; default **manual**):
+| Mode | Proposes | Accepts |
+|---|---|---|
+| Manual | only when asked (Propose, or selecting with Auto propose on) | only your click |
+| Assist | by itself, one at a time, when nothing is pending: the next RELEASED net, class priority first (power before signals), that has no copper yet and was not rejected in this flow | only your click |
+| Auto | as Assist | the HUD accepts by itself when `auto_ok`: pending, no warning (e.g. via in pad), not STALE, every net RELEASED, no hand-routed class. Anything else waits for you |
+- **Pause** (any mode) stops everything automatic; press again to resume. The status shows PAUSED.
+- In Assist / Auto, **Reject** also means "skip this net in this flow"; choosing a mode again, or releasing the net
+  again, clears that.
+- A released net with no Freerouting result is named once ("Route board, then they are tried again") and skipped.
+- Auto accepts at most one proposal per two orchestrator beats, never the same proposal twice, never while the
+  ghost was edited by hand, and stops on any error. Each accept is its own undo step (Ctrl+Z per net).
+
+**Not built yet:** Retry with a hint (needs a router that takes hints), release by board region, Ask through Claude
+(step 6). Freerouting is not re-run between Auto accepts: later results may become STALE, and Auto then stops on them.
+

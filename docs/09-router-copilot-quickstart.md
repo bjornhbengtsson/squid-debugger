@@ -48,6 +48,17 @@ to work. The card and the ghost are then old.
 
 Ground vias: `python tools/route/gndvias.py` makes proposals for one via beside every surface-mount GND pad.
 
+## 3b. Let it work through many nets: release + Assist / Auto
+
+1. Tell it which nets it may route: select parts or pads and press **Release sel**, or release whole classes in a
+   console: `python tools/route/flow.py release DEBUG SIGNAL MONITOR POWER_LOGIC`.
+2. Pick a mode with the pills at the top:
+   - **MANUAL** (default): nothing happens unless you ask.
+   - **ASSIST**: it proposes the released nets one after another; you press Accept or Reject each time.
+   - **AUTO**: it also accepts them itself, but only when nothing is in doubt; it stops at anything blocked, STALE,
+     with a warning, or hand-routed, and waits for you.
+3. **Pause** stops it at any time. **Lock sel** makes nets yours: it will never touch them.
+
 ## 4. Rules the copilot keeps
 
 - Copper you draw or change by hand **locks** that net: the router never changes it.
