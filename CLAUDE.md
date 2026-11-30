@@ -285,8 +285,9 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   act (flow.json, default manual): assist proposes the next RELEASED net when nothing is pending; auto also accepts when
   auto_ok (pending, no warning, not STALE, all nets RELEASED, no hand class), once per current_key, 2 beats apart. Pause
   toggles. Reject in assist/auto skips the net for this flow. Assist skips a net for 15 s after its accept
-  (flow.just_accepted: the accept is read before the dump shows its copper). OPEN: STALE is whole-board, so Auto
-  stops after one accept per Route board (decision for Bjorn, HITL 23a). 123 tests.
+  (flow.just_accepted: the accept is read before the dump shows its copper). STALE is PER NET since Nov 29 (Bjorn's
+  choice, changelog #56, HITL 23b; NOT yet run in Altium): propose.stale_near = copper ADDED within clearance + 0.25 mm
+  of that net's route, not counting the same run's route for another net. 125 tests.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.

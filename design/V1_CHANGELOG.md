@@ -895,3 +895,14 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.
+
+## 56. Out of date per net, so Auto can keep going (Nov 29; NOT yet run in Altium)
+- **What:** a Freerouting route counts as out of date (STALE) only when new copper has appeared close to that net's
+  own route since the routing run. Copper that is another net's route from the same run (one Auto just accepted) does
+  not count, and neither does copper that was taken away.
+- **Why:** in the test (HITL 23a) Auto accepted one net and then stopped: any copper change made every other route
+  STALE, and Auto never accepts a STALE route. Bjorn chose the per-net rule.
+- **Alternatives:** re-run Freerouting after each Auto accept (about 48 s per net on this board); keep it as it was
+  (Auto = one net per Route board).
+- **Safety:** the live clearance check still runs on every proposal; a route close to fresh hand copper is still
+  marked STALE and waits for the engineer. 125 tests.

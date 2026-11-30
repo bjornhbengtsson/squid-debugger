@@ -928,6 +928,20 @@ Fresh Specctra export, Route board 48 s / 48 nets (again 47 s before item d). ow
 End state: dump 0 tracks, 0 free vias, 353 unrouted; mode MANUAL; owners.json removed (back to {} as before the test);
 no proposals, no ghost; board not saved. 123 tests.
 
-**Decision needed (Bjorn):** STALE is whole-board (any copper change makes every result stale), so Auto stops after
+**Decision (Bjorn, Nov 29): per-net STALE (option 2).** Was: STALE is whole-board (any copper change makes every result stale), so Auto stops after
 its first accept. Options: (1) re-run Freerouting after each Auto accept (~48 s each); (2) per-net STALE: stale only
 when the new copper comes within clearance + width of the proposed route; (3) keep it (Auto = one net per Route board).
+
+### 23b. Per-net STALE (Bjorn's choice; NOT yet run in Altium)
+`propose.stale_near`: a route is STALE only when copper was ADDED since the Route board run within
+clearance_preferred + 0.25 mm + both half widths of THAT net's route (same layer; vias on every layer; arcs by their
+circle, regions by their box). Copper that IS the same run's route for its net (an accepted neighbour: every end and
+the middle within 0.5 mil of that net's routed tracks, width not compared because of class widening; vias by position)
+does not count: Freerouting routed those nets together. Removed copper does not count (it only leaves room). The card
+names the nets: "STALE: copper added near it since routing (CAN_INT)". A pair is stale when either half is. Results
+without fr/out.copper.json keep the old whole-board / file-time rule. The live clearance check (HF-CLEAR) still runs on
+every proposal, so a route that is not STALE but clashes is still blocked.
+Not done: a pending proposal is judged when it is made; copper drawn while it is pending is caught by HF-CLEAR only.
+Tests: per-net near/far, same-run neighbour (also widened), hand-moved neighbour, via in reach, and Auto end to end
+(accept UART_TX, dump shows it, NetD2_A proposed again with auto_ok). 125 tests.
+To try in Altium: AUTO with UART_TX + NetD2_A released after a fresh Route board: both should go in one after another.
