@@ -292,6 +292,13 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   Run > Stop from that tab clears it): close copilot_hud.pas before RunCopilotHud.
 - STEP 6 DROPPED (Nov 30, changelog #57, HITL 24): Bjorn removed the chat feature. HUD has no Ask box (form 726 px);
   PR #13 / branch copilot-step6 (ask.py, Add rule, key file) closed unmerged. Do not re-add a chat to the HUD unasked.
+- VIA TENTING (Nov 30, changelog #58, HITL 25): Bjorn chose to tent ALL vias, top + bottom, by one Solder Mask Expansion
+  rule TentVias (IsVia, Tented Top/Bottom, priority 1), added by hand in Altium (NOT yet). Order notes: vias tented both sides.
+- LATER (Bjorn, Nov 30): once the debugger is DONE (routed + ordered), make a separate public GitHub repo of the router
+  copilot for the community (MIT; Freerouting GPL-3 linked, not bundled; config file instead of fixed paths/origin;
+  demo board; simple guides; Python tests in CI). Not before the debugger is done.
+- TODO Dec 1: PC test of main after PR #14 (no Ask box: compiles, layout, Collapse); add TentVias rule (HITL 25);
+  HUD stylistic design (look and layout of the panel).
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
