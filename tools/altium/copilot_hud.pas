@@ -29,6 +29,7 @@ Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-D
 
 Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo, GSch : String;   { GSch: schematic sheet picture of the first selected part }   { GDumpInfo: last dump, shown in the status line }
     GTicks, GStale, GSelMode, GColorOk, GMsgHold, GCollapsed : Integer;
+    GProposeWait : Integer;   { ticks left until a Propose can have reached the card (orchestrator runs every 1 s) }
     GBatchN, GBatchArm : Integer;   { proposals in the batch (state.hud batch_count); ticks left to confirm (0 = not armed) }
     GGhostLayer : Integer;   { layer number of the ROUTE_PROPOSAL mechanical layer, found at run time; 0 = not found }
     GGhostName : String;     { that layer's name on this board (it may have been renamed), or why it cannot be used }
@@ -213,6 +214,7 @@ Begin
   If GMsgHold > 0 Then GMsgHold := GMsgHold - 1
   Else If HasMsg = 1 Then lblMsg.Caption := Msg;
   If Beat = GLastBeat Then GStale := GStale + 1 Else GStale := 0;
+  If (GProposeWait > 0) And (Beat <> GLastBeat) Then GProposeWait := GProposeWait - 1;   { counts orchestrator beats, not ticks }
   GLastBeat := Beat;
   If GStale >= 5 Then lblStatus.Caption := 'tick ' + IntToStr(GTicks) + ' - state not updating for ' + IntToStr(GStale) + ' s (is copilot.py --watch running?)'
   Else lblStatus.Caption := 'tick ' + IntToStr(GTicks) + ' - heartbeat ' + Beat + ' - ' + TimeToStr(Now) + GDumpInfo;
@@ -271,7 +273,7 @@ Begin
   I := 0;
   While GBuf <> '' Do Begin Skip := PopLine; I := I + 1; End;
   If I > 0 Then lblMore.Caption := '+ ' + IntToStr(I) + ' more selected (showing the first 4)' Else lblMore.Caption := '';
-  If D1 = '' Then lblPartsHdr.Caption := 'Parts in play (select a component in Altium)'
+  If D1 = '' Then lblPartsHdr.Caption := 'Parts in play (select a part)'
   Else lblPartsHdr.Caption := 'Parts in play';
   If (D1 <> '') And (D2 = '') Then lblNotes.Caption := GNote1   { one part selected: show its routing guidance at once }
   Else lblNotes.Caption := '';
@@ -824,7 +826,7 @@ Begin
   If GBatchArm > 0 Then btnBatch.Caption := 'Confirm ' + IntToStr(GBatchN) + '?  (' + IntToStr(GBatchArm) + ' s)'
   Else btnBatch.Caption := 'Accept batch (' + IntToStr(GBatchN) + ')';
   Board := PCBServer.GetCurrentPCBBoard;
-  If Board = Nil Then Begin lblPartsHdr.Caption := 'Parts in play (no PCB document active)'; Exit; End;
+  If Board = Nil Then Begin lblPartsHdr.Caption := 'Parts in play (no PCB active)'; Exit; End;
   S := HudSelection(Board);
   If S <> GLastSel Then Begin
     GLastSel := S;
@@ -841,6 +843,26 @@ Begin
 End;
 
 { ---------------------------------------------------------------- form events }
+{ Bug found Nov 30: with copilot.py --watch stopped, Propose only appended a command nobody read, and Show ghost then
+  drew the PREVIOUS proposal (the card and preview.hud were never rewritten). Everything that depends on the
+  orchestrator's files now refuses while its heartbeat has stopped, and Show ghost / Accept wait 2 ticks after a
+  Propose so the new proposal has reached preview.hud and apply.hud. }
+Function OrchestratorDown : Boolean;
+Begin
+  Result := GStale >= 5;
+  If Result Then LocalMsg('copilot.py is not running (no heartbeat for ' + IntToStr(GStale) +
+    ' s): start  python tools/route/copilot.py --watch  and try again. Card and ghost are OLD.');
+End;
+
+Function ProposalNotReady : Boolean;
+Begin
+  Result := OrchestratorDown;
+  If (Not Result) And (GProposeWait > 0) Then Begin
+    Result := True;
+    LocalMsg('the new proposal is still being made - try again in a second');
+  End;
+End;
+
 Procedure TCopilotHudForm.Timer1Timer(Sender : TObject);
 Begin
   If Not CopilotHudForm.Visible Then Exit;
@@ -864,6 +886,53 @@ Procedure TCopilotHudForm.btnNotes1Click(Sender : TObject); Begin lblNotes.Capti
 Procedure TCopilotHudForm.btnNotes2Click(Sender : TObject); Begin lblNotes.Caption := GNote2; End;
 Procedure TCopilotHudForm.btnNotes3Click(Sender : TObject); Begin lblNotes.Caption := GNote3; End;
 Procedure TCopilotHudForm.btnNotes4Click(Sender : TObject); Begin lblNotes.Caption := GNote4; End;
+
+{ "Propose for selection": asks the orchestrator for the routes of the selected parts' nets (ROUTING_HITL.md 22).
+  Sends the selection (at most four parts, like the rows). Nothing on the board changes. }
+Procedure TCopilotHudForm.btnProposeClick(Sender : TObject);
+Var D, Parts : String; N : Integer;
+Begin
+  Parts := ''; N := 0;
+  GBuf := ReplaceAll(Trim(GLastSel), ' ', #10);
+  While (GBuf <> '') And (N < 4) Do Begin
+    D := PopLine;
+    If (D <> '') And (D <> '-') Then Begin
+      If Parts <> '' Then Parts := Parts + ',';
+      Parts := Parts + '"' + JsonEsc(D) + '"';
+      N := N + 1;
+    End;
+  End;
+  GBuf := '';
+  If N = 0 Then Begin LocalMsg('select a part first'); Exit; End;
+  If OrchestratorDown Then Exit;
+  AppendCommand('"cmd":"propose","parts":[' + Parts + ']');
+  GProposeWait := 2;
+  LocalMsg('asked for proposals for ' + IntToStr(N) + ' part(s)...');
+End;
+
+{ Start copilot: opens a console window that runs tools\route\start_copilot.bat (python tools\route\copilot.py --watch).
+  RunApplication is proven here (it opens the datasheets); this is the first time it starts cmd.exe. Does nothing
+  while a heartbeat is already coming in, so it never starts a second copy. }
+Procedure TCopilotHudForm.btnStartClick(Sender : TObject);
+Var Bat : String;
+Begin
+  If (GStale < 5) And (GLastBeat <> '-') And (GLastBeat <> '') Then Begin
+    LocalMsg('copilot.py is already running (heartbeat ' + GLastBeat + ')');
+    Exit;
+  End;
+  Bat := GRoot + 'tools\route\start_copilot.bat';
+  If Not FileExists(Bat) Then Begin LocalMsg('not found: ' + Bat); Exit; End;
+  RunApplication('cmd.exe /k "' + Bat + '"');
+  GStale := 0;   { give it a few seconds before the "not running" warning comes back }
+  LocalMsg('starting copilot.py in a new window - leave that window open');
+End;
+
+Procedure TCopilotHudForm.btnRouteClick(Sender : TObject);   { Freerouting runs outside Altium; the HUD keeps ticking }
+Begin
+  If OrchestratorDown Then Exit;
+  AppendCommand('"cmd":"route"');
+  LocalMsg('asked the orchestrator to run Freerouting...');
+End;
 
 Procedure TCopilotHudForm.btnSchClick(Sender : TObject);   { opens the sheet picture in the default viewer }
 Begin
@@ -916,6 +985,7 @@ End;
 Procedure TCopilotHudForm.btnGhostClick(Sender : TObject);
 Var Board : IPCB_Board;
 Begin
+  If ProposalNotReady Then Exit;
   Board := PCBServer.GetCurrentPCBBoard;
   If Board = Nil Then Begin LocalMsg('no PCB document active: nothing drawn'); Exit; End;
   Try
@@ -1029,6 +1099,7 @@ End;
 Procedure TCopilotHudForm.btnBatchClick(Sender : TObject);   { first click arms for 5 s, second click applies: no dialog }
 Var Board : IPCB_Board;
 Begin
+  If ProposalNotReady Then Begin GBatchArm := 0; Exit; End;
   If GBatchN = 0 Then Begin LocalMsg('no batch: ' + lblBatch.Caption); Exit; End;
   If GBatchArm = 0 Then Begin
     GBatchArm := 5;
@@ -1049,6 +1120,7 @@ End;
 Procedure DoAccept(Lock : Boolean);
 Var Board : IPCB_Board;
 Begin
+  If ProposalNotReady Then Exit;
   Board := PCBServer.GetCurrentPCBBoard;
   If Board = Nil Then Begin LocalMsg('no PCB document active: nothing accepted'); Exit; End;
   Try
@@ -1088,7 +1160,7 @@ End;
 
 Procedure RunCopilotHud;
 Begin
-  GTicks := 0; GStale := 0; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GGhostLayer := 0; GBatchN := 0; GBatchArm := 0; GLastSel := '-'; GLastBeat := '-';
+  GTicks := 0; GStale := 0; GProposeWait := 0; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GGhostLayer := 0; GBatchN := 0; GBatchArm := 0; GLastSel := '-'; GLastBeat := '-';
   GRoot := HudRepoRoot(PCBServer.GetCurrentPCBBoard);
   lblStatus.Caption := 'repo: ' + GRoot;
   UpdateParts('');
