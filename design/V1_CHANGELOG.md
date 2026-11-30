@@ -896,7 +896,7 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.
 
-## 56. Out of date per net, so Auto can keep going (Nov 29; NOT yet run in Altium)
+## 56. Out of date per net, so Auto can keep going (Nov 29; run in Altium Nov 29 night)
 - **What:** a Freerouting route counts as out of date (STALE) only when new copper has appeared close to that net's
   own route since the routing run. Copper that is another net's route from the same run (one Auto just accepted) does
   not count, and neither does copper that was taken away.
@@ -906,3 +906,7 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   (Auto = one net per Route board).
 - **Safety:** the live clearance check still runs on every proposal; a route close to fresh hand copper is still
   marked STALE and waits for the engineer. 125 tests.
+- **Tried in Altium:** Auto now routes one net after another (two nets 3 s apart). A track drawn 0.3 mm beside a
+  planned route still stops Auto on that net; the same track 1.6 mm away does not. Pause stops Auto between two nets.
+  All test copper undone, nothing saved. Seen on the way: the HUD can freeze when it reads its status file at the
+  moment the copilot rewrites it (once; Altium crashed later): open item.

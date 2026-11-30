@@ -932,7 +932,7 @@ no proposals, no ghost; board not saved. 123 tests.
 its first accept. Options: (1) re-run Freerouting after each Auto accept (~48 s each); (2) per-net STALE: stale only
 when the new copper comes within clearance + width of the proposed route; (3) keep it (Auto = one net per Route board).
 
-### 23b. Per-net STALE (Bjorn's choice; NOT yet run in Altium)
+### 23b. Per-net STALE (Bjorn's choice; RUN IN ALTIUM Nov 29, all pass)
 `propose.stale_near`: a route is STALE only when copper was ADDED since the Route board run within
 clearance_preferred + 0.25 mm + both half widths of THAT net's route (same layer; vias on every layer; arcs by their
 circle, regions by their box). Copper that IS the same run's route for its net (an accepted neighbour: every end and
@@ -944,4 +944,26 @@ every proposal, so a route that is not STALE but clashes is still blocked.
 Not done: a pending proposal is judged when it is made; copper drawn while it is pending is caught by HF-CLEAR only.
 Tests: per-net near/far, same-run neighbour (also widened), hand-moved neighbour, via in reach, and Auto end to end
 (accept UART_TX, dump shows it, NetD2_A proposed again with auto_ok). 125 tests.
-To try in Altium: AUTO with UART_TX + NetD2_A released after a fresh Route board: both should go in one after another.
+
+Run in Altium 26.11.1 (9dca0b7, nothing saved; Bjorn drew the test track):
+
+| Item | Result |
+|---|---|
+| a. Setup | Pass: MANUAL, only UART_TX + NetD2_A released (owners {} before), fresh Specctra export, Route board 48 s / 48 nets |
+| b. AUTO, two in a row | Pass: AUTO click 21:48:40, UART_TX accepted 21:48:42, NetD2_A 21:48:45: **3 s between the accepts** (HUD command times; log 4 s). Routed 16 -> 19 / 369 (unrouted 353 -> 350). MANUAL, Ctrl+Z x2: 0 tracks, 0 vias, "accepted copper removed again" for both, nothing locked |
+| c. STALE still works | Pass. Route board again (47 s). A no-net Top track 20.2 mil (centre) from NetD2_A's route, 0.31 mm edge gap (x -655, y -775..-715, between R6-1 and D2-A; set in Properties): AUTO accepted UART_TX 2 s after the click, then NetD2_A came as "STALE: copper added near it since routing (no-net copper)", auto_ok=no, Auto waited. Also seen: the same track 71 mil (1.6 mm) away did NOT make it stale and Auto accepted both (22:08:00 / 22:08:04, 4 s apart): the far case. Cleanup: Reject, Ctrl+Z, track deleted |
+| d. Pause during AUTO | Pass: UART_RX + UART_TX + NetD2_A released, AUTO: UART_RX accepted 22:13:50, pause sent in the same second (the HUD's own {"cmd":"pause"} line appended to commands.jsonl by a watcher script: 3-4 s between accepts is too short to click by hand), UART_TX stayed pending with auto_ok=no for 28 s+, HUD "PAUSED". MANUAL, un-pause, Reject, Ctrl+Z |
+
+End: 0 tracks, 0 vias, 353 unrouted, mode MANUAL, not paused, owners.json {}, PcbDoc not saved (disk 2:58 PM).
+
+Found on the way (not fixed):
+- **HUD froze on EFOpenError** "Cannot open file ...route_session\state.hud. The process cannot access the file because it is
+  being used by another process" (twice): the HUD read state.hud while copilot.py replaced it. LoadText already catches it, but
+  the script debugger stopped on the exception (copilot_hud.pas was open in the editor), which disabled the HUD behind two hidden
+  modal boxes; only Run > Stop (from the .pas tab) cleared it, then "Access violation at address 00000001CA0CCEDC in module
+  'ScriptingSystem.DLL'. Read of address FFFFFFFFFFFFFFFF", and Altium crashed ~20 min later. Seen once in many hours of ticks.
+  Options: close copilot_hud.pas before RunCopilotHud (no debugger break), or have the HUD skip a read while a lock file exists.
+- A hand-drawn track snapped pad centre to pad centre (R6-1 -> D2-A) is identical to Freerouting's route and was logged as
+  "accepted copper" (accepted.json keeps keys of undone accepts), so it did not lock NetD2_A. Harmless here; noted.
+- Opening hardware/Debugging Board V1.PrjPcb after the restart asked "Location of project files has changed": Cancel keeps the
+  A365 link unchanged and opens the local copy.
