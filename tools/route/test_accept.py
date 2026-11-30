@@ -236,3 +236,18 @@ def test_dsn_patch_forbids_vias_on_smd_pads():
     assert "(control (via_at_smd off))" in text and summary["_via_at_smd"] == "off"
     text, _ = ses.patch_dsn(dsn.replace("(rule", "(control (via_at_smd on)) (rule"), CONSTRAINTS)
     assert "(via_at_smd off)" in text and "(via_at_smd on)" not in text
+
+
+def test_dsn_patch_turns_attach_off_on_every_via_padstack():
+    import ses
+    dsn = ("(pcb x (structure (layer TopLayer) (rule (width 7.874) (clearance 5))\n"
+           "        (via \"Via1_TB\" Via2)\n  )"
+           " (library (padstack \"Via1_TB\" (shape (circle TopLayer 20 0 0)) (attach on))"
+           " (padstack Via2 (shape (circle TopLayer 24 0 0)))"
+           " (padstack \"pad\" (shape (rect TopLayer 0 0 9 9)) (attach on)))"
+           " (network (net A (pins U1-1 U2-1))\n  ))")
+    text, summary = ses.patch_dsn(dsn, CONSTRAINTS)
+    assert summary["_via_padstacks"] == 2
+    assert '(padstack "Via1_TB" (shape (circle TopLayer 20 0 0)) (attach off))' in text
+    assert "(padstack Via2 (shape (circle TopLayer 24 0 0)) (attach off))" in text
+    assert '(padstack "pad" (shape (rect TopLayer 0 0 9 9)) (attach on))' in text      # SMD pad padstacks untouched

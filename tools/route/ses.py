@@ -257,7 +257,51 @@ def patch_dsn(text: str, constraints: dict) -> tuple[str, dict]:
             line = chr(10) + line.rstrip(chr(10)) + " "
         text = text[:at] + line + text[at:]
     summary["_via_at_smd"] = via_at_smd
+    # Found Nov 30: with only the control scope off, Freerouting still put a via on SMD pad SW1-3. In Freerouting the
+    # permission belongs to each via type (viaInfo.attachSmdAllowed, from the padstack's (attach on|off)); the
+    # control scope only sets the default. So every via padstack named in (structure (via ...)) gets (attach off) too.
+    text, n = _set_via_attach(text, via_at_smd)
+    summary["_via_padstacks"] = n
     return text, summary
+
+
+def _block_end(text: str, start: int) -> int:
+    """Index of the ')' that closes the '(' at text[start]."""
+    depth = 0
+    for i in range(start, len(text)):
+        if text[i] == "(":
+            depth += 1
+        elif text[i] == ")":
+            depth -= 1
+            if depth == 0:
+                return i
+    raise ValueError("unbalanced parentheses in the .dsn")
+
+
+def _set_via_attach(text: str, value: str) -> tuple[str, int]:
+    """(attach value) in every via padstack listed in (structure (via ...)). Returns (text, padstacks changed)."""
+    import re
+    m = re.search(r"\(via\s+([^()]+)\)", text)
+    if not m:
+        return text, 0
+    names = [t.strip('"') for t in re.findall(r'"[^"]*"|\S+', m.group(1))]
+    changed = 0
+    for name in names:
+        for pat in (f'(padstack "{name}"', f"(padstack {name} ", f"(padstack {name}\n"):
+            at = text.find(pat)
+            if at >= 0:
+                break
+        if at < 0:
+            continue
+        end = _block_end(text, at)
+        body = text[at:end]
+        if "(attach " in body:
+            body = re.sub(r"\(attach\s+\w+\)", f"(attach {value})", body)
+        else:
+            body = body + f" (attach {value})"
+        text = text[:at] + body + text[end:]
+        changed += 1
+    return text, changed
 
 
 # ---------------------------------------------------------------- running Freerouting
