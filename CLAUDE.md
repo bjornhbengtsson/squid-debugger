@@ -286,8 +286,10 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   auto_ok (pending, no warning, not STALE, all nets RELEASED, no hand class), once per current_key, 2 beats apart. Pause
   toggles. Reject in assist/auto skips the net for this flow. Assist skips a net for 15 s after its accept
   (flow.just_accepted: the accept is read before the dump shows its copper). STALE is PER NET since Nov 29 (Bjorn's
-  choice, changelog #56, HITL 23b; NOT yet run in Altium): propose.stale_near = copper ADDED within clearance + 0.25 mm
-  of that net's route, not counting the same run's route for another net. 125 tests.
+  choice, changelog #56, HITL 23b; RUN IN ALTIUM Nov 29 night, all pass): propose.stale_near = copper ADDED within clearance + 0.25 mm
+  of that net's route, not counting the same run's route for another net. 125 tests. OPEN: HUD froze once on
+  EFOpenError reading state.hud while copilot.py replaced it (debugger break with copilot_hud.pas open in the editor;
+  Run > Stop from that tab clears it): close copilot_hud.pas before RunCopilotHud.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
