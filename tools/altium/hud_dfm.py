@@ -169,5 +169,5 @@ if __name__ == "__main__":
     OUT.write_text("\n".join(form) + "\n", encoding="ascii", newline="\n")
     print(f"wrote {OUT.name}: client {W} x {closed_h} (parts closed), parts open +{PARTS_OPEN - PARTS_CLOSED}")
     print(f"pas constants: PartsClosed = {PARTS_CLOSED}; PartsOpen = {PARTS_OPEN}; "
-          f"BtnColor = {BTN}; PrimaryColor = {PRIMARY}; PressColor = {rgb(96, 96, 96)}; "
+          f"BtnColor = {BTN}; PrimaryColor = {PRIMARY}; PressColor = {rgb(48, 48, 48)}; "
           f"TextColor = {TEXT}; DimColor = {DIM}; BarWidth = 444")

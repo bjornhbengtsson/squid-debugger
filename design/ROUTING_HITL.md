@@ -1050,3 +1050,8 @@ Bjorn asked for a first version that looks like Altium and has blocks that make 
 | Pills | Pass: ASSIST then MANUAL, the active pill turns blue |
 | Checks / bar | Pass: X red, OK green, ! amber, -- dim; blue fill at 4.3 % |
 End: copilot.py stopped, HUD open, D5 deselected, no copper added, PcbDoc not saved (its tab showed "*" before this run).
+- Changes after 26a (Dec 1, NOT yet run): pressed buttons go DARKER (RGB 48, PressColor 3158064; Bjorn); a part row
+  shows only designator and part (the use text was cut off by Datasheet) and the Parts header shows
+  `(D5 - Input TVS)` for one part. Open: the Littelfuse SMBJ datasheet link in parts.yaml (D4-D7) is a 404; the
+  cloud container cannot reach littelfuse.com to find the new one.
+
