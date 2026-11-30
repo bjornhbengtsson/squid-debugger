@@ -709,3 +709,46 @@ cache; proposals group their lines by net, so the 141 ground vias need one looku
   default for small vias; the copilot does not set the tenting property yet. Alternative: plan the vias further
   from the pads (the 0.05 mm step is the tight one).
 - The board ended with no copper and was not saved.
+
+## 22. Propose for the selection, and Route board (Nov 29; run in Altium 26.11.1 the same day)
+Select part(s) in Altium, click **Propose for selection**: the routes for their nets appear on the card. No terminal.
+
+**HUD:** button **Propose for selection** in the Parts in play row sends `{"cmd":"propose","parts":["R6","U6"]}` with the
+current selection (at most four parts, like the rows); with nothing selected it says "select a part first" and sends
+nothing. Button **Route board** beside the batch line sends `{"cmd":"route"}`.
+
+**Python (`tools/route/propose.py`, called from `copilot.act_on`):**
+- Nets of the parts come from the live pads (dump or `pads_cache.json`). GND is skipped (planes; ground vias come from
+  `gndvias.py`), and so is a net with fewer than two pads. A differential-pair partner is pulled in and proposed
+  together with its pair.
+- Auto-routed classes are taken from `fr/out.ses`, hand-routed classes from `fr/suggest.ses` (marked
+  "HAND-ROUTE class: suggestion only" on the card as before).
+- A net with no result, or no result file, is named: `UART_TX: no Freerouting result - run ses.py run`. Nothing is
+  invented, and when nothing at all can be proposed the pending proposals are left as they were.
+- A result file older than the last copper change (`copper_snapshot.json` or `accepted.json`) is still proposed, with
+  `STALE: routed before the last copper change` in its source, so it shows on the card.
+- Pending proposals are replaced, as `ses.py take` does. One message line says what was proposed and what was skipped.
+- **Route board** starts `ses.py run` as a separate process (`subprocess.Popen`); the orchestrator's 1 s loop goes on and
+  reports `Freerouting done in N s, M nets routed` when the process ends. One run at a time ("already routing").
+
+**Run in Altium (fresh Specctra export first):**
+
+| Item | Result |
+|---|---|
+| Nothing selected, Propose | Pass: "select a part first", no command |
+| Route board | Pass: **48 s**, "Freerouting done in 48 s, 48 nets routed"; the HUD kept ticking during the run (tick 14 -> 34 in 20 s) |
+| R6, Propose | Pass: "proposed 2 for R6: UART_TX, NetD2_A"; card `P-001 UART_TX Top 12.4 mm 0 vias (freerouting) [DEBUG 0.20 mm] (+1 more)`; Show ghost drew 7 lines |
+| U2 (CAN transceiver), Propose | Pass: 'proposed 6 for U2: CAN_L, CAN_H, CAN_RX, CAN_TX, +3V3_RPI, CAN_S (+1 more)'; P-001 = CAN_H + CAN_L as ONE proposal (21 tracks, 3 vias) from the suggestion run, card '[CAN_DIFF 0.25 mm, HAND-ROUTE class: suggestion only] BLOCKED: class rules: CAN_H: 11.5 mm not beside CAN_L, at most 3 mm uncoupled'. GND skipped |
+| Nets missing from the result (result file set aside) | Pass: "propose R6: nothing to propose; UART_TX: no Freerouting result - run ses.py run; NetD2_A: ..."; nothing written |
+| Stale | Pass: after one test Accept of UART_TX (7 tracks, 351 unrouted), Propose gave both routes "STALE: routed before the last copper change". Edit » Undo: 0 tracks, 353, `accepted_copper_removed`, nothing locked |
+
+Observations:
+- While a Freerouting run is in progress its result file does not exist, so Propose then reports "no Freerouting
+  result" for those nets.
+- A net whose copper is already on the board is proposed again (pending) if it is in the result: the clearance check
+  ignores the same net. A later improvement: skip or mark nets that already have accepted copper.
+- **False STALE after an undo:** the stale test compares file times. Undoing a test Accept also rewrites
+  `copper_snapshot.json`, so the auto routes for U2 were marked STALE although the board was back to the state they
+  were routed on. A content check (is the copper now the same as when the result was made) would fix it.
+- The message line is one line in the HUD and long skip lists are cut off; the full text is in `state.hud`.
+- The board was not saved; it has no copper.

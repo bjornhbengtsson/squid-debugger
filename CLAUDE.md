@@ -261,6 +261,11 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   (5 s), one undo step; command accept_batch. Test: 141 GND vias + 111 tracks in 1230 ms, unrouted 353 -> 234, DRC 0 clearance /
   0 short but 20 new solder-mask slivers (vias not tented: decide). Undone; board has NO copper. Zero-length stub tracks are
   ignored by bridge.free_copper. We are building the HUD, NOT routing: never leave accepted copper on the board. 95 tests.
+- PROPOSE / ROUTE BOARD (Nov 29, changelog #52, HITL 22; RUN IN ALTIUM): HUD "Propose for selection" -> {"cmd":"propose","parts":[..]};
+  tools/route/propose.py takes the parts' nets (no GND, no one-pad nets, pair partner added) from fr/out.ses (auto) or
+  fr/suggest.ses (hand), names missing ones, marks STALE if older than copper_snapshot/accepted.json. "Route board" =
+  ses.py run as a subprocess (48 s, HUD keeps ticking). Export the DSN first (File > Export > Specctra Design; move the
+  DebugBoard.cctpref it drops in hardware/ to route_session/). 102 tests.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
