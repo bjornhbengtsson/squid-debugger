@@ -896,6 +896,13 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   while one is being replaced. An undone accept is now forgotten, so redrawing that route by hand locks the net as
   it should. Not yet run in Altium.
 
+## 57. Router copilot: chat removed from the HUD (Nov 30)
+- **What:** the HUD's Ask box and button are gone; the planned step 6 (ask Claude, add rules through Claude) was built
+  on a side branch and then dropped. The panel is 30 px shorter.
+- **Why:** Bjorn's decision: the copilot stays a routing tool with deterministic checks; rules are edited in
+  `routing_constraints.yaml`, questions are asked in a normal Claude chat. It also avoids an API key and per-call cost on the PC.
+- **Alternative kept:** branch `copilot-step6` (PR #13, closed) has the working code if it is wanted later.
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

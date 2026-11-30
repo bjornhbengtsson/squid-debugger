@@ -19,7 +19,7 @@
 Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-Debugger\';
       PillOn  = 11855540;   { light green, as a plain number (blue*65536 + green*256 + red) }
       PillOff = 15790320;   { light grey }
-      FullHeight = 756;     { ClientHeight in the .dfm }
+      FullHeight = 726;     { ClientHeight in the .dfm }
       SmallHeight = 78;     { pills + progress text + bar }
       BrX0 = 11558.4886;    { board origin in mils: the same frame as DumpV1 / pcb_dump.txt and the zone rectangles }
       BrY0 = 3895.504;
@@ -1353,13 +1353,6 @@ Begin
   End;
   AppendCommand('"cmd":"reject","proposal":"' + JsonEsc(Id) + '"');
   LocalMsg('rejected ' + Id);
-End;
-
-Procedure TCopilotHudForm.btnAskClick(Sender : TObject);
-Begin
-  If Trim(edAsk.Text) = '' Then Exit;
-  AppendCommand('"cmd":"ask","text":"' + JsonEsc(Trim(edAsk.Text)) + '"');
-  edAsk.Text := '';
 End;
 
 Procedure RunCopilotHud;

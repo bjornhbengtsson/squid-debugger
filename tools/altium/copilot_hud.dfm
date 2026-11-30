@@ -3,7 +3,7 @@ object CopilotHudForm: TCopilotHudForm
   Top = 120
   BorderStyle = bsToolWindow
   Caption = 'Router copilot'
-  ClientHeight = 756
+  ClientHeight = 726
   ClientWidth = 470
   FormStyle = fsStayOnTop
   object pnlManual: TPanel
@@ -450,24 +450,9 @@ object CopilotHudForm: TCopilotHudForm
     Caption = 'Copy URL'
     OnClick = btnCopyClick
   end
-  object edAsk: TEdit
-    Left = 8
-    Top = 686
-    Width = 376
-    Height = 21
-    Text = ''
-  end
-  object btnAsk: TButton
-    Left = 388
-    Top = 685
-    Width = 74
-    Height = 23
-    Caption = 'Ask'
-    OnClick = btnAskClick
-  end
   object lblMsg: TLabel
     Left = 8
-    Top = 716
+    Top = 686
     Width = 454
     Height = 13
     AutoSize = False
@@ -475,7 +460,7 @@ object CopilotHudForm: TCopilotHudForm
   end
   object btnStart: TButton
     Left = 368
-    Top = 730
+    Top = 700
     Width = 94
     Height = 21
     Caption = 'Start copilot'
@@ -483,7 +468,7 @@ object CopilotHudForm: TCopilotHudForm
   end
   object lblStatus: TLabel
     Left = 8
-    Top = 734
+    Top = 704
     Width = 356
     Height = 13
     AutoSize = False
