@@ -878,7 +878,7 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   the board was not saved. Seen on the way: Freerouting still put one via on an SMD pad (SW1 pad 3) although it was told
   not to; the card's warning caught it.
 
-## 55. Router copilot step 5: lock / release, Assist and Auto modes (Nov 30; NOT yet run in Altium)
+## 55. Router copilot step 5: lock / release, Assist and Auto modes (Nov 30; run in Altium Nov 29 evening)
 - **What:** the engineer can now hand nets to the router (Release) or keep them (Lock), by selection or by class.
   In Assist the copilot proposes the released nets one after another; in Auto it also accepts them when every check
   passes and nothing is in doubt, and stops at anything else. Pause stops both. Manual stays the default.
@@ -886,22 +886,11 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   that the engineer decides what the router may touch.
 - **Tested without Altium:** 120 unit tests. **Not tested:** the buttons and Auto accepting in Altium.
 - **Not built:** retry with a hint, release by region, Ask through Claude (step 6).
-
-## 45. Board made ready for routing: width rule opened up, inner layers turned into GND planes (DONE Nov 29)
-- **Width rule:** Altium's general routing-width rule allowed exactly 10 mil for every net, a default left from V0.
-  It is now a range: 0.15 mm minimum, 0.20 mm preferred, 2.00 mm maximum. The old "1A Routing" rule, which pinned
-  +VBUS to 10 mil, got the same range. Why: the first accepted 0.2 mm track was flagged, and every power track would
-  have been. The width each kind of net should have stays in `design/routing_constraints.yaml`.
-- **Ground planes:** layers 2 and 3 were ordinary signal layers in the layer stack, although the design treats them
-  as ground. They are now internal planes connected to GND. Altium immediately counted 16 ground connections as made
-  (369 unrouted became 353): the through-hole ground pins now reach the planes by themselves. Surface-mount ground
-  pads still need a via each.
-- **Why planes and not copper pours:** a plane needs no repouring after edits, connects through-hole pads and vias
-  automatically, and no router can put a track on it. Chosen by Bjorn.
-- **Alternatives:** GND polygon pours on signal layers (must be repoured, and a router has to be told separately to
-  stay off); leaving the rule and fixing violations by hand (every track would be a violation).
-- **Not done:** Altium width rules per net class; the old "2A Routing" rule names nets that no longer exist and was
-  left alone. The server copy is not updated.
+- **Tried in Altium:** lock / release by selection and from the console (on screen in under a second), Assist
+  proposing one released net after another, Pause and Manual all work. Fixed on the way: right after an Accept, Assist
+  proposed the same net again (the board had not been read yet); it now waits for that. Auto accepted the first net
+  by itself, then stopped, because every other route counts as out of date once any copper changes. How to let Auto
+  continue is open (re-route after each accept, or judge "out of date" per net). All test copper undone, not saved.
 
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
