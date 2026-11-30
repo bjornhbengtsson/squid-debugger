@@ -800,7 +800,7 @@ Notes:
   `ask`, `mode` and `pause` are kept. The HUD already refuses those buttons while the heartbeat is stopped, so this
   only matters for clicks in the first seconds before the guard notices. 108 tests.
 
-### 22b. Bug: Accept ignored a ghost moved by hand (found by Bjorn, Nov 30; fix NOT yet run in Altium)
+### 22b. Bug: Accept ignored a ghost moved by hand (found by Bjorn, Nov 30; RUN IN ALTIUM Nov 29 evening, pass)
 Bjorn moved ghost lines on `ROUTE_PROPOSAL` and pressed Accept: the copper went where the ORIGINAL ghost was, because
 Accept places what `apply.hud` says, not what is drawn. The ghost is only a picture of the proposal.
 - **Fix:** Accept, Accept and lock and Accept batch now compare the ghost on the layer with what Show ghost drew
@@ -812,7 +812,7 @@ Accept places what `apply.hud` says, not what is drawn. The ghost is only a pict
 - **Possible later feature (not built):** "Accept my edit": read the edited ghost back as the route (Top lines solid,
   Bottom dashed, vias as octagons would have to be turned back into tracks and vias), re-check it, then place it.
 
-### 22c. No vias on SMD pads (Bjorn, Nov 30; NOT yet run with Freerouting)
+### 22c. No vias on SMD pads (Bjorn, Nov 30; RUN IN ALTIUM Nov 29 evening, pass after two fixes)
 Bjorn saw a Freerouting via placed in SW1 pad 1 (DIS_3V3) and asked to prefer vias very close to pads, not on them.
 - **Router:** `ses.patch_dsn` writes `(control (via_at_smd off))` into the `.dsn` structure (or switches an existing
   `on` to `off`). Freerouting reads that scope in `io/specctra/parser/Structure.java` (`readControlScope`,
@@ -825,6 +825,18 @@ Bjorn saw a Freerouting via placed in SW1 pad 1 (DIS_3V3) and asked to prefer vi
   "LOCKED (hand edit): DIS_3V3". Accepted copper should log `accepted_copper`, not lock. Possible causes: Altium
   changing the via-in-pad geometry on placement, or the proposal changing between Accept and the dump. Compare
   `accepted.json` with the next `board_dump.json` for DIS_3V3.
+
+**Run in Altium 26.11.1 (de6af7b + two fixes; owners.json and copper_snapshot.json deleted first, copilot.py started
+from the HUD):**
+
+| Item | Result |
+|---|---|
+| a. No via on SMD pads | FAIL first: `in.dsn` had `(control (via_at_smd off))` and `(attach off)` on both via padstacks (Via0_TB_RoutingVias, Via1_TB), yet SW1-3 still got a via in the pad centre. Freerouting's log: "The board's own vias decide: router.autorouter.via_in_pad = true." (the fixed vias in the TPS2121 pads). **Fix 1** (`ses.run_freerouting`): pass `--router.autorouter.via_in_pad=false --router.autorouter.via_touching_pad=false --router.fanout.strategy=direct_first` when via_at_smd is off. Tried with the optimizer off: via_in_pad=false alone 10 new vias in SMD pads, + via_touching_pad=false 1 (CAN_RST 3 mil inside the end of U6-17), + direct_first 0, and 42 vias instead of 68. Rerun from the HUD: **47 s, 48 nets, 39 vias, 0 new vias in SMD pads** (the 16 hits left are the board's own fixed TPS2121 vias). Cards: DIS_5VRF (SW1-3) 95.0 mm 2 vias, CAN_SPI_MISO 23.1 mm 1 via, CAN_SPI_MOSI 26.0 mm 1 via: no warning |
+| b. Ghost edit | Pass: R6 Show ghost (8 lines), Accept = 8 tracks, Ctrl+Z ("accepted copper taken off again"). Show ghost, one 202.8 mil line dragged down (its neighbours followed): Accept and Accept batch (after its confirm click) both said "NOT accepted: the ghost was changed by hand (3 of 8 lines moved or added, 3 missing)..."; the next dump had no copper and no lock. Clear ghost (8 lines removed), Show ghost, Accept = 8 tracks, Ctrl+Z |
+| c. Lock bug | FAIL first: SW1-1 (DIS_3V3) Accept, 16 tracks + 1 via, dump: "LOCKED (hand edit): DIS_3V3". Diff: Altium had JOINED two collinear accepted tracks (1024.25, 2360.8 -> 2380.55 and 2380.55 -> 2388.65, nothing else at the joint) into one track 2360.8 -> 2388.65, a key accepted.json did not have. (accepted.json also still held 17 DIS_3V3 keys from Bjorn's 17:48 accept; harmless for this check.) **Fix 2** (`bridge.merge_collinear`, used by `proposal.copper_keys`): the accepted keys now also include the copper with collinear pieces joined where exactly two track ends meet (same layer and width, no via). Rerun after restarting copilot.py: Accept -> "accepted copper on the board (accepted): DIS_3V3", owners {}; Ctrl+Z -> "accepted copper taken off again", owners {} |
+| d. Hand-written via in a small pad | Pass: via in the centre of R6-2 (UART_TX, 0805): card "WARNING: via in pad: R6-2 (prefer a via beside the pad)", not BLOCKED, counted in the batch |
+
+End state: dump 0 tracks, 0 free vias, 353 unrouted; owners {}; ghost and proposals cleared; board not saved. 115 tests.
 
 ### 22d. Propose for one pad, and stepping through proposals (Bjorn, Nov 30; RUN IN ALTIUM Nov 29 evening, all pass)
 Bjorn: "select a pad and route just that one; with a component it seems to pick a pad at random". It was not random:

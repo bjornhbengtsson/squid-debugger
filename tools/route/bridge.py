@@ -113,6 +113,39 @@ def free_copper(dump: dict) -> dict[str, list[tuple]]:
     return {n: sorted(v, key=repr) for n, v in out.items()}
 
 
+def merge_collinear(keys: list) -> list[tuple]:
+    """The same copper with collinear tracks joined where exactly two track ends meet (same layer and width, no via
+    there). Altium does this itself when an Accept places such a pair (found Nov 29, HITL 22b: DIS_3V3 1024.2,
+    2360.8 -> 2380.6 -> 2388.7 became one track), so the board then holds a key the proposal never had."""
+    tracks = [tuple(k) for k in keys if k and k[0] == "T"]
+    others = [tuple(k) for k in keys if not (k and k[0] == "T")]
+    vias = {(k[1], k[2]) for k in others if k[0] == "V"}
+    changed = True
+    while changed:
+        changed = False
+        ends = defaultdict(list)
+        for i, k in enumerate(tracks):
+            ends[(k[1], k[2], k[3])].append(i)
+            ends[(k[1], k[4], k[5])].append(i)
+        for (layer, x, y), idx in ends.items():
+            if len(idx) != 2 or idx[0] == idx[1] or (x, y) in vias:
+                continue
+            a, b = tracks[idx[0]], tracks[idx[1]]
+            if a[6] != b[6]:
+                continue
+            pa = (a[4], a[5]) if (a[2], a[3]) == (x, y) else (a[2], a[3])        # the far end of each track
+            pb = (b[4], b[5]) if (b[2], b[3]) == (x, y) else (b[2], b[3])
+            ux, uy, vx, vy = pa[0] - x, pa[1] - y, pb[0] - x, pb[1] - y
+            la, lb = math.hypot(ux, uy), math.hypot(vx, vy)
+            if la == 0 or lb == 0 or abs(ux * vy - uy * vx) > 0.15 * max(la, lb) or ux * vx + uy * vy >= 0:
+                continue                                   # not on one straight line through the joint
+            lo, hi = min(pa, pb), max(pa, pb)
+            tracks = [k for j, k in enumerate(tracks) if j not in idx] + [("T", layer, *lo, *hi, a[6])]
+            changed = True
+            break
+    return sorted(tracks + others, key=repr)
+
+
 def diff_copper(before: dict[str, list], after: dict[str, list]) -> dict[str, dict]:
     """Nets whose free copper changed: {net: {'added': n, 'removed': n}}."""
     out = {}
