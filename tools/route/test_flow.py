@@ -127,3 +127,19 @@ def test_lock_and_release_sent_while_down_expire(session):
     command(session, id="H-1", ts="t", cmd="release", nets=["UART_TX"])
     state, seen, msgs = cp.run_once(session, backlog=True)
     assert any("ignored release" in m for m in msgs) and not (session / "owners.json").exists()
+
+
+def test_assist_does_not_propose_a_net_again_right_after_its_accept(session, monkeypatch):
+    """Found Nov 29 in Altium (HITL 23 c): the accept was read in the same tick as the assist step, before the dump
+    that shows the copper, so assist proposed the just-accepted net again."""
+    write_ses(session, "out.ses", "UART_TX", "NetD2_A")
+    command(session, id="H-1", ts="t", cmd="release", nets=["UART_TX", "NetD2_A"])
+    command(session, id="H-2", ts="t", cmd="mode", value="assist")
+    state, seen, _ = run(session)
+    first = state["proposals"][0]
+    command(session, id="H-3", ts="t", cmd="accept", proposal=first["id"])   # no dump with its copper yet
+    state, seen, _ = run(session, seen)
+    assert [p["nets"] for p in state["proposals"]] != [first["nets"]] and len(state["proposals"]) == 1
+    import time as _t
+    later = _t.time() + flow.JUST_ACCEPTED_S + 1                             # an undo: no copper after the wait
+    assert first["nets"][0] not in flow.recently_accepted(flow.load_flow(session), later)
