@@ -350,6 +350,16 @@ def run_freerouting(dsn: Path = DSN, ses: Path = SES, passes: int = 20, constrai
     part = ses.with_name(ses.stem + "_new" + ses.suffix)
     cmd = [str(cli), "-de", str(work), "-do", str(part), f"--router.autorouter.max_passes={passes}",
            f"--router.autorouter.ignore_net_classes={ignore}"]
+    # Found Nov 29 (Altium run, HITL 22c): even with (via_at_smd off) and (attach off) Freerouting 2.6.0 logged "The
+    # board's own vias decide: router.autorouter.via_in_pad = true" (the fixed thermal vias in the TPS2121 pads) and
+    # put a via on SMD pad SW1-3. Setting the options explicitly stops it deciding from the board. Tried on this board
+    # (optimizer off): via_in_pad=false alone 10 new vias in SMD pads; + via_touching_pad=false 1 (CAN_RST at the end
+    # of U6-17); + fanout.strategy=direct_first 0, and 42 vias instead of 68, still 48 nets routed.
+    if summary.get("_via_at_smd") == "on":
+        cmd += ["--router.autorouter.via_in_pad=true"]
+    else:
+        cmd += ["--router.autorouter.via_in_pad=false", "--router.autorouter.via_touching_pad=false",
+                "--router.fanout.strategy=direct_first"]
     with open(ses.with_suffix(".log"), "w", encoding="utf-8") as log:
         code = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=ses.parent).returncode
     if code == 0 and part.exists():

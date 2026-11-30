@@ -251,3 +251,24 @@ def test_dsn_patch_turns_attach_off_on_every_via_padstack():
     assert '(padstack "Via1_TB" (shape (circle TopLayer 20 0 0)) (attach off))' in text
     assert "(padstack Via2 (shape (circle TopLayer 24 0 0)) (attach off))" in text
     assert '(padstack "pad" (shape (rect TopLayer 0 0 9 9)) (attach on))' in text      # SMD pad padstacks untouched
+
+
+def test_altium_joining_collinear_accepted_tracks_is_not_a_hand_edit():
+    """Found Nov 29 (HITL 22b): Altium joined two collinear accepted tracks into one; the net was LOCKED as a hand edit."""
+    import bridge
+    seg = lambda x1, y1, x2, y2: {"n": "DIS_3V3", "l": "Bottom Layer", "x1": x1, "y1": y1, "x2": x2, "y2": y2, "w": 7.88}
+    prop = {"tracks": [seg(769.75, 2106.3, 1024.25, 2360.8), seg(1024.25, 2360.8, 1024.25, 2380.55),
+                       seg(1024.25, 2388.65, 1024.25, 2380.55), seg(1024.25, 2401.58, 1024.25, 2388.65),
+                       seg(1037.18, 2401.58, 1024.25, 2388.65)], "vias": []}
+    board = {"tracks": [seg(769.75, 2106.3, 1024.25, 2360.8), seg(1024.25, 2360.8, 1024.25, 2388.65),
+                        seg(1024.25, 2401.58, 1024.25, 2388.65), seg(1037.18, 2401.58, 1024.25, 2388.65)]}
+    ours = pr.copper_keys(prop)["DIS_3V3"]
+    owners = {}
+    events = bridge.lock_hand_edits(owners, {}, bridge.free_copper(board), "t", 1, {"DIS_3V3": {"keys": ours}})
+    assert [e["action"] for e in events] == ["accepted_copper"] and owners == {}
+    # the undo takes the joined track off again: not a hand edit either
+    events = bridge.lock_hand_edits(owners, bridge.free_copper(board), {}, "t", 2, {"DIS_3V3": {"keys": ours}})
+    assert [e["action"] for e in events] == ["accepted_copper_removed"] and owners == {}
+    # a joint with a third track end, or a via, is not joined
+    three = bridge.merge_collinear(bridge.free_copper({"tracks": prop["tracks"][2:]})["DIS_3V3"])
+    assert len(three) == 3
