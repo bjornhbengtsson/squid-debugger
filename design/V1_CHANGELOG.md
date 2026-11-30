@@ -827,6 +827,18 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   new views of the current board: eFuse models, ROUTE_PROPOSAL layer and GND planes in place, no routing yet. They
   replace the pictures taken before the eFuse models were added.
 
+## 52. Copilot: "Propose for selection" and "Route board" buttons (Nov 29)
+- **What:** select one or more parts in Altium and press **Propose for selection**: the router's routes for those
+  parts' nets appear in the copilot window, ready to preview and accept. Ground is left out (it goes to the planes),
+  and the two CAN lines always come together. A net the router has no route for is named, never made up. A route made
+  before the board's copper last changed is marked STALE. **Route board** runs the router in the background from the
+  window; the window keeps working while it runs (48 seconds for this board).
+- **Why:** proposals used to need a command typed in a terminal for each net.
+- **Tried in Altium:** all items pass; one test route was accepted to check the STALE mark and then undone. The board
+  was not saved and has no copper.
+- **Alternatives:** routing only the selected nets on each click (a full Freerouting run takes about a minute, too slow
+  for a click); a terminal command per net (the old way).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.
