@@ -20,7 +20,7 @@ Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-D
       { Colours as plain numbers (blue*65536 + green*256 + red); layout from tools/altium/hud_dfm.py (Dec 1 restyle). }
       BtnColor = 4473924;      { flat button, RGB 68,68,68 }
       PrimaryColor = 12480000; { Altium blue, RGB 0,110,190: Accept, Start copilot, active mode }
-      PressColor = 6316128;    { button while pressed }
+      PressColor = 3158064;    { button while pressed: darker, RGB 48,48,48 (Bjorn, Dec 1) }
       TextColor = 14474460;
       DimColor = 9868950;
       OkColor = 5288016;       { RGB 80,175,80 }
@@ -47,6 +47,7 @@ Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo, GSch, GPartsTxt : String;   { G
     GDs1, GDs2, GDs3, GDs4 : String;          { datasheet URL per row }
     GLay1, GLay2, GLay3, GLay4 : String;      { layout URL per row }
     GNote1, GNote2, GNote3, GNote4 : String;  { notes per row }
+    GUse1 : String;   { use text of the first row, shown in the Parts tab header }
 
 { ---------------------------------------------------------------- text helpers }
 Function HudParentDir(P : String) : String;   { 'a\b\c\' or 'a\b\c' -> 'a\b\' }
@@ -324,8 +325,8 @@ Begin
   If Des = '' Then Lbl.Caption := ''
   Else If Ln = '' Then Lbl.Caption := Des + '  -  not in parts.hud (rerun copilot.py)'
   Else If Ds = '' Then Lbl.Caption := Des + '  -  ' + Part + '  -  No datasheet'
-  Else If UseTxt = '' Then Lbl.Caption := Des + '  -  ' + Part
-  Else Lbl.Caption := Des + '  -  ' + Part + '  -  ' + UseTxt;
+  Else Lbl.Caption := Des + '  -  ' + Part;   { the use text was cut off by the buttons (Dec 1): it is in the tab header and Notes }
+  If N = 1 Then GUse1 := UseTxt;
   BDs.Visible := Ds <> '';
   BCopy.Visible := Ds <> '';
   BLay.Visible := Ds <> '';
@@ -358,6 +359,7 @@ Begin
   If D3 <> '' Then K := K + 1;
   If D4 <> '' Then K := K + 1;
   If K = 0 Then GPartsTxt := 'PARTS IN PLAY  (select a part)'
+  Else If (K = 1) And (GUse1 <> '') Then GPartsTxt := 'PARTS IN PLAY  (' + D1 + ' - ' + GUse1 + ')'
   Else If K = 1 Then GPartsTxt := 'PARTS IN PLAY  (' + D1 + ')'
   Else GPartsTxt := 'PARTS IN PLAY  (' + IntToStr(K) + ' selected)';
   PartsCaption;
