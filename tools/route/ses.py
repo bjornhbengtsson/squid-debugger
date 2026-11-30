@@ -243,6 +243,20 @@ def patch_dsn(text: str, constraints: dict) -> tuple[str, dict]:
         at = text.index("        (via")                   # inside (structure ...), before the via list
         text = text[:at] + chr(10).join(keep) + chr(10) + text[at:]
     summary["_keepouts"] = len(keep)
+    # No vias on SMD pads (Bjorn, Nov 30: "prefer not on pads but very close"). Freerouting reads
+    # (control (via_at_smd on|off)) inside (structure ...) (io/specctra/parser/Structure.java, readControlScope).
+    via_at_smd = "on" if (constraints.get("freerouting") or {}).get("via_at_smd") else "off"
+    if "(via_at_smd " in text:
+        head, sep, rest = text.partition("(via_at_smd ")
+        text = head + sep + via_at_smd + rest[rest.index(")"):]
+    else:
+        at = text.find("        (via")
+        line = f"        (control (via_at_smd {via_at_smd}))" + chr(10)
+        if at < 0:                                         # no via list: put it straight after "(structure"
+            at = text.index("(structure") + len("(structure")
+            line = chr(10) + line.rstrip(chr(10)) + " "
+        text = text[:at] + line + text[at:]
+    summary["_via_at_smd"] = via_at_smd
     return text, summary
 
 
