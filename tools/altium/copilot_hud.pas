@@ -288,7 +288,8 @@ Begin
     O := Board.SelectecObject[I];
     N := '';
     If O.ObjectId = eComponentObject Then N := O.Name.Text
-    Else If (O.ObjectId = eComponentBodyObject) And O.InComponent Then N := O.Component.Name.Text;   { 3D view: a click selects the body }
+    Else If (O.ObjectId = eComponentBodyObject) And O.InComponent Then N := O.Component.Name.Text   { 3D view: a click selects the body }
+    Else If (O.ObjectId = ePadObject) And O.InComponent Then N := O.Component.Name.Text;             { a pad: show its part }
     If (N <> '') And (Pos(' ' + N + ' ', ' ' + Result) = 0) Then Result := Result + N + ' ';
   End;
 End;
@@ -932,11 +933,45 @@ Procedure TCopilotHudForm.btnNotes2Click(Sender : TObject); Begin lblNotes.Capti
 Procedure TCopilotHudForm.btnNotes3Click(Sender : TObject); Begin lblNotes.Caption := GNote3; End;
 Procedure TCopilotHudForm.btnNotes4Click(Sender : TObject); Begin lblNotes.Caption := GNote4; End;
 
-{ "Propose for selection": asks the orchestrator for the routes of the selected parts' nets (ROUTING_HITL.md 22).
-  Sends the selection (at most four parts, like the rows). Nothing on the board changes. }
-Procedure TCopilotHudForm.btnProposeClick(Sender : TObject);
-Var D, Parts : String; N : Integer;
+{ Nets of the selected PADS, as a JSON list body ('"NET1","NET2"'); '' when no pad is selected (Bjorn, Nov 30:
+  "select a pad and route just that one"; selecting the part proposes every net of it). }
+Function SelectedPadNets : String;
+Var Board : IPCB_Board; I : Integer; O : IPCB_Primitive; N : String;
 Begin
+  Result := '';
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Exit;
+  For I := 0 To Board.SelectecObjectCount - 1 Do Begin
+    O := Board.SelectecObject[I];
+    If O.ObjectId = ePadObject Then Begin
+      N := '';
+      If O.Net <> Nil Then N := O.Net.Name;
+      If (N <> '') And (Pos('"' + JsonEsc(N) + '"', Result) = 0) Then Begin
+        If Result <> '' Then Result := Result + ',';
+        Result := Result + '"' + JsonEsc(N) + '"';
+      End;
+    End;
+  End;
+End;
+
+{ "Propose for selection": asks the orchestrator for routes (ROUTING_HITL.md 22). Selected pads: exactly their nets.
+  Otherwise the selected parts (at most four, like the rows): every net of them. Nothing on the board changes. }
+Procedure TCopilotHudForm.btnProposeClick(Sender : TObject);
+Var D, Parts, PadNets : String; N : Integer;
+Begin
+  PadNets := '';
+  Try
+    PadNets := SelectedPadNets;
+  Except
+    PadNets := '';
+  End;
+  If PadNets <> '' Then Begin
+    If OrchestratorDown Then Exit;
+    AppendCommand('"cmd":"propose","nets":[' + PadNets + ']');
+    GProposeWait := 2;
+    LocalMsg('asked for the route of the selected pad net(s): ' + ReplaceAll(PadNets, '"', ''));
+    Exit;
+  End;
   Parts := ''; N := 0;
   GBuf := ReplaceAll(Trim(GLastSel), ' ', #10);
   While (GBuf <> '') And (N < 4) Do Begin
@@ -971,6 +1006,27 @@ Begin
   GStale := 0;   { give it a few seconds before the "not running" warning comes back }
   LocalMsg('starting copilot.py in a new window - leave that window open');
 End;
+
+Procedure StepProposal(Dir : String);   { < and >: which pending proposal the card, ghost and Accept work on }
+Var Board : IPCB_Board; N : Integer;
+Begin
+  If OrchestratorDown Then Exit;
+  Board := PCBServer.GetCurrentPCBBoard;
+  Try
+    If Board <> Nil Then Begin
+      If GGhostLayer = 0 Then GGhostLayer := FindGhostLayer;
+      N := GhostClear(Board);   { the old ghost belongs to the previous proposal }
+      Board.ViewManager_FullUpdate;
+    End;
+  Except
+  End;
+  AppendCommand('"cmd":"' + Dir + '"');
+  GProposeWait := 2;
+  LocalMsg('stepping to the ' + Dir + ' proposal...');
+End;
+
+Procedure TCopilotHudForm.btnPrevClick(Sender : TObject); Begin StepProposal('prev'); End;
+Procedure TCopilotHudForm.btnNextClick(Sender : TObject); Begin StepProposal('next'); End;
 
 Procedure TCopilotHudForm.btnRouteClick(Sender : TObject);   { Freerouting runs outside Altium; the HUD keeps ticking }
 Begin

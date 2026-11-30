@@ -310,7 +310,7 @@ object CopilotHudForm: TCopilotHudForm
   object lblPropHdr: TLabel
     Left = 8
     Top = 556
-    Width = 300
+    Width = 240
     Height = 13
     AutoSize = False
     Caption = 'Proposal (ghost on ROUTE_PROPOSAL)'
@@ -329,6 +329,22 @@ object CopilotHudForm: TCopilotHudForm
     AutoSize = False
     Caption = 'none'
     WordWrap = True
+  end
+  object btnPrev: TButton
+    Left = 250
+    Top = 552
+    Width = 26
+    Height = 21
+    Caption = '<'
+    OnClick = btnPrevClick
+  end
+  object btnNext: TButton
+    Left = 278
+    Top = 552
+    Width = 26
+    Height = 21
+    Caption = '>'
+    OnClick = btnNextClick
   end
   object btnGhost: TButton
     Left = 310

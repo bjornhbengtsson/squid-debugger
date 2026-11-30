@@ -863,6 +863,9 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **To change a route:** accept it, then move the copper by hand; the net then becomes yours (locked).
 - **Vias beside pads, not on them (Bjorn's preference):** Freerouting is now told not to put vias on surface-mount
   pads, and a proposal that still has one shows a warning on the card. Not yet run with Freerouting.
+- **One pad at a time, and < > to step (Bjorn's request):** selecting a pad and pressing Propose now proposes only
+  that pad's net; with a whole part selected, the card shows "1 of N" and < / > step through its routes. Before, only
+  the first of several proposals could be seen, which looked like a random pad. Not yet run in Altium.
 
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
