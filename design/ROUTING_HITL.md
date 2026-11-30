@@ -998,6 +998,8 @@ Code: `tools/route/ask.py`, wired into `copilot.py`; HUD **Ask**, **Add rule**, 
   `design/routing_requirements.yaml` (in git, reviewable, the requirements baseline), the rules version goes up, and
   every open proposal is reviewed again against the new rules in the same tick (a proposal that now fails shows
   BLOCKED). **Discard rule** drops the draft. `routing_constraints.yaml` itself is never rewritten, so its comments stay.
+- **Key file (Nov 30, after 24a):** HUD Start copilot inherits Altium's environment (no key), so ask.py also reads
+  `%USERPROFILE%\.squid\anthropic_key.txt` (one line; BOM/CRLF ok) when ANTHROPIC_API_KEY is unset.
 - **Setup on the PC (once):** `pip install anthropic`, and credentials: `ANTHROPIC_API_KEY` in the environment of the
   console that runs copilot.py, or `ant auth login`. Without them Ask answers "ask failed: ... set ANTHROPIC_API_KEY
   or run `ant auth login` on this PC" and nothing else breaks. Each Ask or Add rule is one paid API call.

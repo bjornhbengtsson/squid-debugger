@@ -17,7 +17,7 @@ Only these operations exist, so a rule can never do more than the engineer can r
   note              {text}               recorded only (a rule the checks cannot test yet)
 
 The calls run on a background thread, so the HUD and the 1 s loop keep going. Model: Claude Opus 5.5 with the
-server-side refusal fallback. Credentials: ANTHROPIC_API_KEY, or a profile from `ant auth login`.
+server-side refusal fallback. Credentials: ANTHROPIC_API_KEY, else ~/.squid/anthropic_key.txt (KEY_FILE), else a profile from `ant auth login`.
 """
 from __future__ import annotations
 
@@ -248,9 +248,27 @@ def build_context(session: Path, state: dict | None, constraints: dict, parts_ya
 
 
 # ---------------------------------------------------------------- calls (background thread)
+KEY_FILE = Path.home() / ".squid" / "anthropic_key.txt"   # outside the repo; never committed
+
+
+def key_from_file(path: Path | None = None) -> str | None:
+    """The API key from KEY_FILE, for a copilot started by the HUD (it inherits Altium's environment, which
+    has no ANTHROPIC_API_KEY). ANTHROPIC_API_KEY in the environment wins; None means let the SDK decide."""
+    import os
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        return None
+    path = path or KEY_FILE
+    try:
+        key = path.read_text(encoding="utf-8-sig").strip()
+    except OSError:
+        return None
+    return key or None
+
+
 def _client():
     import anthropic
-    return anthropic.Anthropic()
+    key = key_from_file()
+    return anthropic.Anthropic(api_key=key) if key else anthropic.Anthropic()
 
 
 def _text(response) -> str:
@@ -308,7 +326,7 @@ def start(kind: str, text: str, session: Path, context: list[dict], constraints:
                                    "problems": validate_ops(ops, constraints, board_nets)}
         except Exception as exc:                                 # noqa: BLE001 - reported to the HUD, never raised
             name = type(exc).__name__
-            hint = (" - set ANTHROPIC_API_KEY or run `ant auth login` on this PC"
+            hint = (f" - put the key in {KEY_FILE}, or set ANTHROPIC_API_KEY, or run `ant auth login` on this PC"
                     if "auth" in name.lower() or "api_key" in str(exc).lower() else "")
             _jobs["result"] = {"kind": kind, "error": f"{name}: {str(exc)[:200]}{hint}"}
 

@@ -157,3 +157,16 @@ def test_rule_with_problems_cannot_be_approved_and_discard_drops_it(session, mon
     command(session, id="H-3", ts="t", cmd="rule_discard")
     state, seen, msgs = cp.run_once(session, seen=seen)
     assert any("discarded" in m for m in msgs) and not state["rule_pending"]
+
+
+def test_key_from_file(tmp_path, monkeypatch):
+    f = tmp_path / "anthropic_key.txt"
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    assert ask.key_from_file(f) is None                    # no file
+    f.write_text("\ufeffsk-ant-test\r\n", encoding="utf-8")   # Notepad BOM + CRLF
+    assert ask.key_from_file(f) == "sk-ant-test"
+    f.write_text("  \n", encoding="utf-8")
+    assert ask.key_from_file(f) is None                    # empty file
+    f.write_text("sk-ant-test", encoding="utf-8")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "from-env")
+    assert ask.key_from_file(f) is None                    # environment wins

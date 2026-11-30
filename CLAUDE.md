@@ -295,7 +295,8 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   rules + ROUTING_RESEARCH (cached block) + proposal + selected parts + log; answer in route_session/answers/ and under
   Notes. Add rule = structured output limited to class_set / class_avoid_zone / zone_add / net_to_class / note, validated;
   Approve appends REQ-RT-nnn to design/routing_requirements.yaml (overlay merged in load_inputs; routing_constraints.yaml
-  untouched). PC needs `pip install anthropic` + ANTHROPIC_API_KEY or `ant auth login`. Tests never call the API (conftest). 135 tests.
+  untouched). PC needs `pip install anthropic` + key in %USERPROFILE%\.squid\anthropic_key.txt (HUD Start copilot
+  inherits Altium's env, so an env var set in PowerShell does not reach it; env var wins if set). Tests never call the API (conftest). 135 tests.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.

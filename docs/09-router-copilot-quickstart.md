@@ -63,7 +63,10 @@ Ground vias: `python tools/route/gndvias.py` makes proposals for one via beside 
 
 ## 3c. Ask Claude, add a rule
 
-Setup once: `pip install anthropic`, and an API key (`ANTHROPIC_API_KEY`) or `ant auth login` on the PC.
+Setup once: `pip install anthropic`, then save your API key (from console.anthropic.com) as one line in
+`%USERPROFILE%\.squid\anthropic_key.txt`. That file is outside the repo, so it is never committed. **Start copilot**
+inherits Altium's environment, so an `ANTHROPIC_API_KEY` set in a PowerShell window does not reach it; the file does.
+(`ANTHROPIC_API_KEY`, if set where copilot.py runs, wins over the file; `ant auth login` also works.)
 - **Ask:** type a question in the bottom box ("why is this on the bottom layer?", "what blocks CAN_INT?") and press
   **Ask**. Select the part first if the question is about it. The answer appears under Notes; **Answer** opens it in full.
 - **Add rule:** type a requirement ("keep ADC traces away from L1") and press **Add rule**. Read the draft under Notes,
