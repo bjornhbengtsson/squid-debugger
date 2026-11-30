@@ -250,3 +250,16 @@ def test_watch_loop_survives_a_failed_tick(monkeypatch, capsys):
     cp.main()
     out = capsys.readouterr().out
     assert calls["n"] == 4 and "tick failed, retrying: PermissionError" in out and out.rstrip().endswith("stopped")
+
+
+def test_action_commands_sent_while_down_expire_on_start(session):
+    command(session, id="H-1", ts="t", cmd="propose", parts=["R6"])
+    command(session, id="H-2", ts="t", cmd="ask", text="why this layer?")
+    state, seen, msgs = cp.run_once(session, backlog=True)
+    assert any("ignored propose: sent while copilot.py was not running" in m for m in msgs)
+    assert not (session / "proposals").exists() or not list((session / "proposals").glob("P-*.json"))
+    log = [json.loads(ln) for ln in (session / "log.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [e["action"] for e in log] == ["expired", "logged_only"]
+    command(session, id="H-3", ts="t2", cmd="propose", parts=["R6"])           # a click after the start is acted on
+    msgs = cp.run_once(session, seen=seen)[2]
+    assert not any("ignored" in m for m in msgs)

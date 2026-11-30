@@ -794,3 +794,9 @@ Notes:
 - A command sent while copilot.py is down (before the guard existed) is run when it starts: the queued R37 Propose and
   an Ask were handled at start, once each.
 - End state: dump 4 = 0 tracks, 0 arcs, 0 free vias, 353 unrouted; ghost cleared; proposals cleared; board not saved.
+- **Commands sent while copilot.py was down (decision, Nov 30):** on start, copilot.py logs `accept`, `accept_batch`,
+  `reject`, `propose` and `route` from that backlog as `expired` and does not carry them out ("ignored propose: sent
+  while copilot.py was not running - click again"); the board or the proposals may have changed since the click.
+  `ask`, `mode` and `pause` are kept. The HUD already refuses those buttons while the heartbeat is stopped, so this
+  only matters for clicks in the first seconds before the guard notices. 108 tests.
+
