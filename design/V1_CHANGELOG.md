@@ -878,6 +878,39 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   the board was not saved. Seen on the way: Freerouting still put one via on an SMD pad (SW1 pad 3) although it was told
   not to; the card's warning caught it.
 
+## 55. Router copilot step 5: lock / release, Assist and Auto modes (Nov 30; run in Altium Nov 29 evening)
+- **What:** the engineer can now hand nets to the router (Release) or keep them (Lock), by selection or by class.
+  In Assist the copilot proposes the released nets one after another; in Auto it also accepts them when every check
+  passes and nothing is in doubt, and stops at anything else. Pause stops both. Manual stays the default.
+- **Why:** this is the step from "one click per route" to supervised routing of many nets, while keeping the rule
+  that the engineer decides what the router may touch.
+- **Tested without Altium:** 120 unit tests. **Not tested:** the buttons and Auto accepting in Altium.
+- **Not built:** retry with a hint, release by region, Ask through Claude (step 6).
+- **Tried in Altium:** lock / release by selection and from the console (on screen in under a second), Assist
+  proposing one released net after another, Pause and Manual all work. Fixed on the way: right after an Accept, Assist
+  proposed the same net again (the board had not been read yet); it now waits for that. Auto accepted the first net
+  by itself, then stopped, because every other route counts as out of date once any copper changes. How to let Auto
+  continue is open (re-route after each accept, or judge "out of date" per net). All test copper undone, not saved.
+- **Fixes after the Auto test (Nov 30):** the HUD and the Python side read and wrote the same file at the same moment,
+  which froze Altium once and crashed it later. Files are now only rewritten when they change, and the HUD waits
+  while one is being replaced. An undone accept is now forgotten, so redrawing that route by hand locks the net as
+  it should. Not yet run in Altium.
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.
+
+## 56. Out of date per net, so Auto can keep going (Nov 29; run in Altium Nov 29 night)
+- **What:** a Freerouting route counts as out of date (STALE) only when new copper has appeared close to that net's
+  own route since the routing run. Copper that is another net's route from the same run (one Auto just accepted) does
+  not count, and neither does copper that was taken away.
+- **Why:** in the test (HITL 23a) Auto accepted one net and then stopped: any copper change made every other route
+  STALE, and Auto never accepts a STALE route. Bjorn chose the per-net rule.
+- **Alternatives:** re-run Freerouting after each Auto accept (about 48 s per net on this board); keep it as it was
+  (Auto = one net per Route board).
+- **Safety:** the live clearance check still runs on every proposal; a route close to fresh hand copper is still
+  marked STALE and waits for the engineer. 125 tests.
+- **Tried in Altium:** Auto now routes one net after another (two nets 3 s apart). A track drawn 0.3 mm beside a
+  planned route still stops Auto on that net; the same track 1.6 mm away does not. Pause stops Auto between two nets.
+  All test copper undone, nothing saved. Seen on the way: the HUD can freeze when it reads its status file at the
+  moment the copilot rewrites it (once; Altium crashed later): open item.

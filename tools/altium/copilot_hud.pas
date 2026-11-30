@@ -29,7 +29,8 @@ Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-D
 
 Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo, GSch : String;   { GSch: schematic sheet picture of the first selected part }   { GDumpInfo: last dump, shown in the status line }
     GTicks, GStale, GSelMode, GColorOk, GMsgHold, GCollapsed : Integer;
-    GProposeWait, GAutoPropose : Integer;
+    GProposeWait, GAutoPropose, GAutoOk : Integer;
+    GMode, GCurKey, GLastAutoKey : String;   { step 5: mode from state.hud, current proposal, last one auto-accepted }
     GLastSelKey : String;   { selection seen last tick: parts + '|' + pad nets }   { ticks left until a Propose can have reached the card (orchestrator runs every 1 s) }
     GBatchN, GBatchArm : Integer;   { proposals in the batch (state.hud batch_count); ticks left to confirm (0 = not armed) }
     GGhostLayer : Integer;   { layer number of the ROUTE_PROPOSAL mechanical layer, found at run time; 0 = not found }
@@ -61,6 +62,7 @@ Var L : TStringList;
 Begin
   Result := '';
   If Not FileExists(F) Then Exit;
+  If FileExists(F + '.hudlock') Then Exit;   { copilot.py is replacing it right now: skip this read (crash found Nov 30) }
   L := TStringList.Create;
   Try
     L.LoadFromFile(F);
@@ -192,7 +194,9 @@ Begin
     If (I > 1) And (Copy(Ln, 1, 1) <> '#') Then Begin
       K := Copy(Ln, 1, I - 1);
       V := Copy(Ln, I + 1, Length(Ln));
-      If K = 'mode' Then SetPills(V)
+      If K = 'mode' Then Begin SetPills(V); GMode := V; End
+      Else If K = 'auto_ok' Then Begin If V = 'yes' Then GAutoOk := 1 Else GAutoOk := 0; End
+      Else If K = 'current_key' Then GCurKey := V
       Else If K = 'paused' Then Begin If V = 'yes' Then lblPaused.Caption := 'PAUSED' Else lblPaused.Caption := ''; End
       Else If K = 'heartbeat' Then Beat := V
       Else If K = 'progress_text' Then lblProgress.Caption := V
@@ -935,6 +939,22 @@ Begin
   Result := True;
 End;
 
+{ Auto mode (build step 5): the orchestrator says auto_ok=yes only for a pending proposal on RELEASED nets with no
+  warning, not STALE, no hand-routed class, mode auto and not paused. The HUD then accepts it, once per proposal
+  (current_key), never while the ghost was edited by hand, never while the orchestrator is silent, and waits two
+  beats so the orchestrator has recorded the accept before the next one. Each accept is its own undo step. }
+Procedure AutoAcceptTick(Board : IPCB_Board);
+Var R : String;
+Begin
+  If (GMode <> 'auto') Or (GAutoOk <> 1) Or (GStale >= 5) Or (GProposeWait > 0) Then Exit;
+  If (GCurKey = '') Or (GCurKey = GLastAutoKey) Then Exit;
+  GLastAutoKey := GCurKey;
+  If GhostEditRefusal(Board) <> '' Then Begin LocalMsg('AUTO stopped: ' + GhostEditRefusal(Board)); Exit; End;
+  R := AcceptApply(Board, False);
+  GProposeWait := 2;
+  LocalMsg('AUTO: ' + R);
+End;
+
 Procedure HudTick;
 Var Board : IPCB_Board; S, P : String;
 Begin
@@ -956,6 +976,12 @@ Begin
   If S <> GLastSel Then Begin
     GLastSel := S;
     UpdateParts(S);
+  End;
+  Try
+    AutoAcceptTick(Board);
+  Except
+    GMode := 'manual';   { an error stops Auto in the HUD until the mode is chosen again }
+    LocalMsg('AUTO stopped by an error - choose the mode again to restart');
   End;
   If (S + '|' + P) <> GLastSelKey Then Begin   { a new part or pad selected: propose it at once (Auto on) }
     GLastSelKey := S + '|' + P;
@@ -1022,6 +1048,42 @@ Procedure TCopilotHudForm.btnProposeClick(Sender : TObject);
 Begin
   DoPropose(False);
 End;
+
+{ Lock / Release (build step 5): the selected pads' nets, else every net of the selected parts. LOCKED = the engineer's,
+  the router never touches it; RELEASED = the router may route it (Assist proposes it, Auto may accept it). }
+Procedure OwnerCommand(Kind : String);
+Var D, Parts, PadNets : String; N : Integer;
+Begin
+  If OrchestratorDown Then Exit;
+  PadNets := '';
+  Try
+    PadNets := SelectedPadNets;
+  Except
+    PadNets := '';
+  End;
+  If PadNets <> '' Then Begin
+    AppendCommand('"cmd":"' + Kind + '","nets":[' + PadNets + ']');
+    LocalMsg(Kind + ' ' + ReplaceAll(PadNets, '"', '') + '...');
+    Exit;
+  End;
+  Parts := ''; N := 0;
+  GBuf := ReplaceAll(Trim(GLastSel), ' ', #10);
+  While (GBuf <> '') And (N < 4) Do Begin
+    D := PopLine;
+    If (D <> '') And (D <> '-') Then Begin
+      If Parts <> '' Then Parts := Parts + ',';
+      Parts := Parts + '"' + JsonEsc(D) + '"';
+      N := N + 1;
+    End;
+  End;
+  GBuf := '';
+  If N = 0 Then Begin LocalMsg('select a part or a pad first (or: python tools/route/flow.py ' + Kind + ' CLASS)'); Exit; End;
+  AppendCommand('"cmd":"' + Kind + '","parts":[' + Parts + ']');
+  LocalMsg(Kind + ' the nets of ' + IntToStr(N) + ' part(s)...');
+End;
+
+Procedure TCopilotHudForm.btnLockClick(Sender : TObject);    Begin OwnerCommand('lock'); End;
+Procedure TCopilotHudForm.btnReleaseClick(Sender : TObject); Begin OwnerCommand('release'); End;
 
 Procedure TCopilotHudForm.btnAutoPropClick(Sender : TObject);   { auto propose on selection: on by default }
 Begin
@@ -1302,7 +1364,7 @@ End;
 
 Procedure RunCopilotHud;
 Begin
-  GTicks := 0; GStale := 0; GProposeWait := 0; GAutoPropose := 1; GLastSelKey := '-'; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GGhostLayer := 0; GBatchN := 0; GBatchArm := 0; GLastSel := '-'; GLastBeat := '-';
+  GTicks := 0; GStale := 0; GProposeWait := 0; GAutoPropose := 1; GLastSelKey := '-'; GAutoOk := 0; GMode := 'manual'; GCurKey := ''; GLastAutoKey := ''; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GGhostLayer := 0; GBatchN := 0; GBatchArm := 0; GLastSel := '-'; GLastBeat := '-';
   GRoot := HudRepoRoot(PCBServer.GetCurrentPCBBoard);
   lblStatus.Caption := 'repo: ' + GRoot;
   UpdateParts('');

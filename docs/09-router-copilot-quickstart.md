@@ -15,6 +15,8 @@ to work. The card and the ghost are then old.
 
 1. Altium: open `hardware/Debugging Board V1.PrjPcb` and make `DebugBoard.PcbDoc` the active tab.
 2. **File » Run Script » `RouterCopilot.PrjScr` » `copilot_hud.pas` » `RunCopilotHud`**.
+   **Close the `copilot_hud.pas` editor tab first** if it is open: with the source open, Altium's script debugger
+   can stop the HUD behind a hidden dialog.
    (If File » Run Script says "Another script executing now", close the HUD first, or Run » Stop.)
 3. In the HUD, click **Start copilot** (bottom right). A console window opens; **leave it open**.
    Or start it yourself: in the repository folder run `python tools/route/copilot.py --watch`,
@@ -48,6 +50,17 @@ to work. The card and the ghost are then old.
 
 Ground vias: `python tools/route/gndvias.py` makes proposals for one via beside every surface-mount GND pad.
 
+## 3b. Let it work through many nets: release + Assist / Auto
+
+1. Tell it which nets it may route: select parts or pads and press **Release sel**, or release whole classes in a
+   console: `python tools/route/flow.py release DEBUG SIGNAL MONITOR POWER_LOGIC`.
+2. Pick a mode with the pills at the top:
+   - **MANUAL** (default): nothing happens unless you ask.
+   - **ASSIST**: it proposes the released nets one after another; you press Accept or Reject each time.
+   - **AUTO**: it also accepts them itself, but only when nothing is in doubt; it stops at anything blocked, STALE,
+     with a warning, or hand-routed, and waits for you.
+3. **Pause** stops it at any time. **Lock sel** makes nets yours: it will never touch them.
+
 ## 4. Rules the copilot keeps
 
 - Copper you draw or change by hand **locks** that net: the router never changes it.
@@ -62,6 +75,7 @@ Ground vias: `python tools/route/gndvias.py` makes proposals for one via beside 
 | Show ghost draws the previous route | clicked before the new proposal arrived | wait a second, click again |
 | "no Freerouting result - run ses.py run" | the board was not routed yet, or that net is not in the result | step 2 |
 | "Another script executing now" | the HUD is open | close the HUD first |
+| HUD frozen, Altium shows `EFOpenError ... state.hud` | `copilot_hud.pas` was open in the editor | Run » Stop, close that tab, RunCopilotHud again |
 | Card says `none` | no proposals | select a part, **Propose for selection** |
 
 More detail: `design/ROUTING_HITL.md` (design, sections 10 to 22 record what works in Altium 26.11.1).

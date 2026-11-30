@@ -887,3 +887,96 @@ Notes:
   the control scope only sets a default. `ses.patch_dsn` now also writes `(attach off)` into every via padstack named
   in `(structure (via ...))`; pad padstacks are untouched. 113 tests. To confirm: rerun Route board, check SW1-3.
 
+## 23. Build step 5: lock / release and the Manual / Assist / Auto modes (Nov 30; RUN IN ALTIUM Nov 29 evening)
+Code: `tools/route/flow.py`, wired into `copilot.py`; HUD buttons **Lock sel** / **Release sel**; the mode pills and
+**Pause** now act. Tests: `tools/route/test_flow.py` (120 in total).
+
+**Owners (section 1, now complete):**
+- **Release sel / Lock sel** act on the selected pads' nets, else on every net of the selected parts (GND left out).
+  `python tools/route/flow.py release DEBUG SIGNAL MONITOR` releases whole classes (or nets) from a console; it
+  appends a command, so copilot.py must be running. Released again = tried again by Assist.
+- LOCKED = the engineer's; nothing proposes it (proposals touching it are blocked). RELEASED = the router may route it.
+  A hand edit still locks automatically. Lock/release clicks sent while copilot.py was down expire, like Accept.
+
+**Modes** (pills at the top; stored in `route_session/flow.json`; default **manual**):
+| Mode | Proposes | Accepts |
+|---|---|---|
+| Manual | only when asked (Propose, or selecting with Auto propose on) | only your click |
+| Assist | by itself, one at a time, when nothing is pending: the next RELEASED net, class priority first (power before signals), that has no copper yet and was not rejected in this flow | only your click |
+| Auto | as Assist | the HUD accepts by itself when `auto_ok`: pending, no warning (e.g. via in pad), not STALE, every net RELEASED, no hand-routed class. Anything else waits for you |
+- **Pause** (any mode) stops everything automatic; press again to resume. The status shows PAUSED.
+- In Assist / Auto, **Reject** also means "skip this net in this flow"; choosing a mode again, or releasing the net
+  again, clears that.
+- A released net with no Freerouting result is named once ("Route board, then they are tried again") and skipped.
+- Auto accepts at most one proposal per two orchestrator beats, never the same proposal twice, never while the
+  ghost was edited by hand, and stops on any error. Each accept is its own undo step (Ctrl+Z per net).
+
+**Not built yet:** Retry with a hint (needs a router that takes hints), release by board region, Ask through Claude
+(step 6). Freerouting is not re-run between Auto accepts: later results may become STALE, and Auto then stops on them.
+
+### 23a. Run in Altium 26.11.1 (4880f83 + one fix; Bjorn away, run without stops; nothing saved)
+Fresh Specctra export, Route board 48 s / 48 nets (again 47 s before item d). owners.json was {} at the start.
+
+| Item | Result |
+|---|---|
+| a. Release sel / Lock sel | Pass: R6 selected, Release sel -> "RELEASED: UART_TX, NetD2_A", owners.json RELEASED x2. The Owners line read "released 0 pending 2" while the two auto-proposed R6 proposals were pending (a net with a pending proposal shows as pending, by design); with the proposals cleared it read "released 2". Pad R6-1 + Lock sel -> "LOCKED: NetD2_A" (locked 1, released 1); Release sel -> "RELEASED: NetD2_A" |
+| b. `flow.py release DEBUG` | Pass: "RELEASED: MCU_RESET, PICO_MCU_RESET, PICO_SWCLK, PICO_SWDIO, PICO_SWO (+7 more)" in state.hud **0.89 s** after the command, shown in the HUD; 13 nets released |
+| c. ASSIST | Pass after one fix. Reject -> the next released net comes by itself ("assist: proposed 1 for pad MCU_RESET (11 released nets left)", then PICO_MCU_RESET, 10 left): DEBUG class first, then by name (no power net was released, so power-first was not seen). **Bug:** Accept of PICO_MCU_RESET (19 tracks, 1 via) -> assist proposed PICO_MCU_RESET AGAIN in the same second: the accept is read in the same tick as the assist step, before the dump that shows the new copper. **Fix:** `flow.mark_accepted` / `recently_accepted` (15 s) via `copilot._mark_accepted` on accept and accept_batch. Rerun: Accept -> "assist: proposed 1 for pad PICO_SWCLK (9 left)". Ctrl+Z each time ("accepted copper taken off again", nothing locked). Pause -> "PAUSED", Reject -> no new proposal; Pause again -> "resumed" + a new proposal |
+| d. AUTO | Partly: DEBUG locked, only UART_TX + NetD2_A released, fresh Route board, AUTO: UART_TX accepted by itself ~1 s after the click (7 tracks, `accepted_copper`). NetD2_A then came STALE ("routed before the last copper change": the board copper changed with the UART_TX accept), `auto_ok=no`, Auto waited, as specified. So Auto accepts only ONE net per Route board on this design: no time between two accepts could be measured. Ctrl+Z (clean). The STALE text stays on the card after the undo (it is written when the proposal is made) |
+| e. MANUAL | Pass: after Reject and releasing UART_TX + NetD2_A again, no proposal and no accept in 10 s |
+
+End state: dump 0 tracks, 0 free vias, 353 unrouted; mode MANUAL; owners.json removed (back to {} as before the test);
+no proposals, no ghost; board not saved. 123 tests.
+
+**Decision (Bjorn, Nov 29): per-net STALE (option 2).** Was: STALE is whole-board (any copper change makes every result stale), so Auto stops after
+its first accept. Options: (1) re-run Freerouting after each Auto accept (~48 s each); (2) per-net STALE: stale only
+when the new copper comes within clearance + width of the proposed route; (3) keep it (Auto = one net per Route board).
+
+### 23b. Per-net STALE (Bjorn's choice; RUN IN ALTIUM Nov 29, all pass)
+`propose.stale_near`: a route is STALE only when copper was ADDED since the Route board run within
+clearance_preferred + 0.25 mm + both half widths of THAT net's route (same layer; vias on every layer; arcs by their
+circle, regions by their box). Copper that IS the same run's route for its net (an accepted neighbour: every end and
+the middle within 0.5 mil of that net's routed tracks, width not compared because of class widening; vias by position)
+does not count: Freerouting routed those nets together. Removed copper does not count (it only leaves room). The card
+names the nets: "STALE: copper added near it since routing (CAN_INT)". A pair is stale when either half is. Results
+without fr/out.copper.json keep the old whole-board / file-time rule. The live clearance check (HF-CLEAR) still runs on
+every proposal, so a route that is not STALE but clashes is still blocked.
+Not done: a pending proposal is judged when it is made; copper drawn while it is pending is caught by HF-CLEAR only.
+Tests: per-net near/far, same-run neighbour (also widened), hand-moved neighbour, via in reach, and Auto end to end
+(accept UART_TX, dump shows it, NetD2_A proposed again with auto_ok). 125 tests.
+
+Run in Altium 26.11.1 (9dca0b7, nothing saved; Bjorn drew the test track):
+
+| Item | Result |
+|---|---|
+| a. Setup | Pass: MANUAL, only UART_TX + NetD2_A released (owners {} before), fresh Specctra export, Route board 48 s / 48 nets |
+| b. AUTO, two in a row | Pass: AUTO click 21:48:40, UART_TX accepted 21:48:42, NetD2_A 21:48:45: **3 s between the accepts** (HUD command times; log 4 s). Routed 16 -> 19 / 369 (unrouted 353 -> 350). MANUAL, Ctrl+Z x2: 0 tracks, 0 vias, "accepted copper removed again" for both, nothing locked |
+| c. STALE still works | Pass. Route board again (47 s). A no-net Top track 20.2 mil (centre) from NetD2_A's route, 0.31 mm edge gap (x -655, y -775..-715, between R6-1 and D2-A; set in Properties): AUTO accepted UART_TX 2 s after the click, then NetD2_A came as "STALE: copper added near it since routing (no-net copper)", auto_ok=no, Auto waited. Also seen: the same track 71 mil (1.6 mm) away did NOT make it stale and Auto accepted both (22:08:00 / 22:08:04, 4 s apart): the far case. Cleanup: Reject, Ctrl+Z, track deleted |
+| d. Pause during AUTO | Pass: UART_RX + UART_TX + NetD2_A released, AUTO: UART_RX accepted 22:13:50, pause sent in the same second (the HUD's own {"cmd":"pause"} line appended to commands.jsonl by a watcher script: 3-4 s between accepts is too short to click by hand), UART_TX stayed pending with auto_ok=no for 28 s+, HUD "PAUSED". MANUAL, un-pause, Reject, Ctrl+Z |
+
+End: 0 tracks, 0 vias, 353 unrouted, mode MANUAL, not paused, owners.json {}, PcbDoc not saved (disk 2:58 PM).
+
+Found on the way (not fixed):
+- **HUD froze on EFOpenError** "Cannot open file ...route_session\state.hud. The process cannot access the file because it is
+  being used by another process" (twice): the HUD read state.hud while copilot.py replaced it. LoadText already catches it, but
+  the script debugger stopped on the exception (copilot_hud.pas was open in the editor), which disabled the HUD behind two hidden
+  modal boxes; only Run > Stop (from the .pas tab) cleared it, then "Access violation at address 00000001CA0CCEDC in module
+  'ScriptingSystem.DLL'. Read of address FFFFFFFFFFFFFFFF", and Altium crashed ~20 min later. Seen once in many hours of ticks.
+  Options: close copilot_hud.pas before RunCopilotHud (no debugger break), or have the HUD skip a read while a lock file exists.
+- A hand-drawn track snapped pad centre to pad centre (R6-1 -> D2-A) is identical to Freerouting's route and was logged as
+  "accepted copper" (accepted.json keeps keys of undone accepts), so it did not lock NetD2_A. Harmless here; noted.
+- Opening hardware/Debugging Board V1.PrjPcb after the restart asked "Location of project files has changed": Cancel keeps the
+  A365 link unchanged and opens the local copy.
+
+### 23c. Fixes after the 23b run (Nov 30; unit-tested, NOT yet run in Altium)
+- **Altium froze, then crashed (23b):** the HUD read `state.hud` while copilot.py was replacing it, and Altium showed
+  `EFOpenError ... being used by another process`. The read is inside Try/Except, but with `copilot_hud.pas` open in
+  Altium's script editor the script debugger stops on the exception anyway, behind a hidden dialog; Run > Stop then
+  gave an access violation in ScriptingSystem.DLL. Fixes: (1) `write_atomic` no longer rewrites a file whose content
+  did not change (most `.hud` files change rarely; before, five were replaced every second); (2) while a `.hud` file
+  is being replaced, copilot.py keeps `<name>.hudlock` beside it, and the HUD's `LoadText` skips its read when that
+  file exists. **Also: close the `copilot_hud.pas` editor tab before RunCopilotHud** (quick start updated).
+- **Undone accepts are forgotten:** `accepted.json` kept the copper of accepts that were undone, so a hand-drawn track
+  identical to an undone route counted as accepted and did not lock the net. On `accepted_copper_removed`, with no
+  copper left on the net, its entry is now removed. 127 tests.
+
