@@ -5,6 +5,8 @@ and puts copper on the board **only when you click Accept**. Two halves must bot
 **copilot.py** in a console window (it reads the board, checks the rules and writes the proposals).
 The thin strip at the top of the HUD shows which: **green** = running, **amber** = copilot.py stopped, **red** = never started.
 
+![Router copilot HUD in Altium, numbered by section](img/copilot_hud.png)
+
 ## Start (every session)
 1. Open `hardware/Debugging Board V1.PrjPcb`, make `DebugBoard.PcbDoc` the active tab. Close `copilot_hud.pas` if it is open in the editor.
 2. **File » Run Script » RouterCopilot.PrjScr » RunCopilotHud.**
@@ -12,7 +14,7 @@ The thin strip at the top of the HUD shows which: **green** = running, **amber**
 4. Before the first route of the day (or after moving parts): **File » Export » Specctra Design** to
    `route_session\DebugBoard.dsn`, then **Route board** (about 50 s; the HUD keeps working).
 
-## The window, top to bottom
+## The window, top to bottom (numbers = the picture above)
 | Section | What it is for |
 |---|---|
 | **Mode** | MANUAL (nothing happens unless you ask) · ASSIST (proposes released nets one by one) · AUTO (also accepts the ones with no doubt) · **Pause** · **Collapse** (only this row and the progress bar) |
