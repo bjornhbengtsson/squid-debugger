@@ -28,7 +28,7 @@ Const HudFallbackRoot = 'C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-D
       FullEvery = 30;       { every 30th dump re-reads components and pads even on the timer (placement may have changed) }
 
 Var GRoot, GLastSel, GLastBeat, GBuf, GDumpInfo, GSch : String;   { GSch: schematic sheet picture of the first selected part }   { GDumpInfo: last dump, shown in the status line }
-    GTicks, GStale, GSelMode, GColorOk, GMsgHold, GCollapsed : Integer;
+    GTicks, GStale, GSelMode, GColorOk, GMsgHold, GCollapsed, GBeatSeen : Integer;
     GProposeWait, GAutoPropose, GAutoOk : Integer;
     GMode, GCurKey, GLastAutoKey : String;   { step 5: mode from state.hud, current proposal, last one auto-accepted }
     GLastSelKey : String;   { selection seen last tick: parts + '|' + pad nets }   { ticks left until a Propose can have reached the card (orchestrator runs every 1 s) }
@@ -216,8 +216,11 @@ Begin
   lblChecks.Caption := Checks;
   { Found in Altium on Nov 29: state.hud carries several message= lines, and the hold was counted down once per LINE, so a
     HUD-local message (ghost cleared, NOT accepted...) vanished within a second. Now once per tick; the last line is shown. }
+  { Found Dec 1: a fresh HUD showed last night's message from the old state.hud. State messages are shown only once the
+    heartbeat has moved since this HUD started, i.e. copilot.py is really running now. }
+  If (GLastBeat <> '-') And (Beat <> GLastBeat) Then GBeatSeen := 1;
   If GMsgHold > 0 Then GMsgHold := GMsgHold - 1
-  Else If HasMsg = 1 Then lblMsg.Caption := Msg;
+  Else If (HasMsg = 1) And (GBeatSeen = 1) Then lblMsg.Caption := Msg;
   If Beat = GLastBeat Then GStale := GStale + 1 Else GStale := 0;
   If (GProposeWait > 0) And (Beat <> GLastBeat) Then GProposeWait := GProposeWait - 1;   { counts orchestrator beats, not ticks }
   GLastBeat := Beat;
@@ -1357,7 +1360,7 @@ End;
 
 Procedure RunCopilotHud;
 Begin
-  GTicks := 0; GStale := 0; GProposeWait := 0; GAutoPropose := 1; GLastSelKey := '-'; GAutoOk := 0; GMode := 'manual'; GCurKey := ''; GLastAutoKey := ''; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GGhostLayer := 0; GBatchN := 0; GBatchArm := 0; GLastSel := '-'; GLastBeat := '-';
+  GTicks := 0; GStale := 0; GBeatSeen := 0; GProposeWait := 0; GAutoPropose := 1; GLastSelKey := '-'; GAutoOk := 0; GMode := 'manual'; GCurKey := ''; GLastAutoKey := ''; GSelMode := 0; GColorOk := 1; GMsgHold := 0; GCollapsed := 0; GDumpSeq := 0; GAutoDump := 0; GDumpInfo := ''; GGhostLayer := 0; GBatchN := 0; GBatchArm := 0; GLastSel := '-'; GLastBeat := '-';
   GRoot := HudRepoRoot(PCBServer.GetCurrentPCBBoard);
   lblStatus.Caption := 'repo: ' + GRoot;
   UpdateParts('');
