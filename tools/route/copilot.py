@@ -480,9 +480,16 @@ def act_on(cmd: dict, session: Path) -> tuple[str, str]:
     return "reject", f"rejected {pid}{why}"
 
 
-def log_commands(commands: list[dict], session: Path, now: dt.datetime | None = None) -> list[str]:
-    """Act on each new command (accept / reject; the rest is only logged) and append it to log.jsonl.
-    Returns one HUD message per command. A command already in log.jsonl is skipped."""
+# Commands that change something. Sent while copilot.py was not running, they are NOT carried out when it starts:
+# the board and the proposals may have changed since the click (decision Bjorn, Nov 30). Ask, mode and pause are kept.
+ACTION_COMMANDS = ("accept", "accept_batch", "reject", "propose", "route")
+
+
+def log_commands(commands: list[dict], session: Path, now: dt.datetime | None = None,
+                 backlog: bool = False) -> list[str]:
+    """Act on each new command and append it to log.jsonl. Returns one HUD message per command.
+    A command already in log.jsonl is skipped. backlog=True (the first read after copilot.py starts): action
+    commands are logged as expired instead of carried out."""
     if not commands:
         return []
     commands = fresh_commands(commands, session)
@@ -492,7 +499,10 @@ def log_commands(commands: list[dict], session: Path, now: dt.datetime | None = 
     session.mkdir(parents=True, exist_ok=True)
     msgs = []
     for cmd in commands:
-        action, text = act_on(cmd, session)
+        if backlog and cmd.get("cmd") in ACTION_COMMANDS:
+            action, text = "expired", f"ignored {cmd.get('cmd')}: sent while copilot.py was not running - click again"
+        else:
+            action, text = act_on(cmd, session)
         with open(session / "log.jsonl", "a", encoding="utf-8") as fh:
             fh.write(json.dumps({"received": stamp, "who": "engineer", "action": action, "command": cmd}) + "\n")
         msgs.append(f"{stamp[11:]} {text}")
@@ -536,10 +546,11 @@ def load_inputs(dump: Path = DUMP, constraints: Path = CONSTRAINTS, parts: Path 
             yaml.safe_load(parts.read_text(encoding="utf-8")) or {})
 
 
-def run_once(session: Path = SESSION, heartbeat: int = 0, seen: int = 0, messages: list[str] | None = None):
+def run_once(session: Path = SESSION, heartbeat: int = 0, seen: int = 0, messages: list[str] | None = None,
+             backlog: bool = False):
     board, constraints, parts_yaml = load_inputs()
     commands, seen = read_commands(session, seen)
-    messages = (messages or []) + log_commands(commands, session)
+    messages = (messages or []) + log_commands(commands, session, backlog=backlog)
     done = propose_mod.poll_route(session)
     if done:
         messages.append(dt.datetime.now().isoformat(timespec="seconds")[11:] + " " + done)
@@ -570,7 +581,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--watch", action="store_true", help="keep running: heartbeat every second, log HUD commands")
     args = ap.parse_args()
-    state, seen, messages = run_once()
+    state, seen, messages = run_once(backlog=True)
     p = state["progress"]
     b = state["bridge"]
     print("bridge dump: " + (f"seq {b['seq']}, {b['tracks']} tracks, {b['vias']} vias, {b['ms']} ms" if b else "none yet"))
