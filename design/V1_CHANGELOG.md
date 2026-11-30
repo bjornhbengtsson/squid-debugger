@@ -868,6 +868,11 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   the first of several proposals could be seen, which looked like a random pad. Not yet run in Altium.
 - **Auto propose:** selecting a part or a pad proposes its routes at once; the ghost is still drawn only on request.
   An Auto on/off button turns it off (needed while working through a batch, which a new proposal would replace).
+- **Tried in Altium (moved ghost, vias off pads, the lock after Accept):** a moved ghost is refused as planned. Two
+  fixes were needed: (1) Freerouting decided from the board's own vias that vias in pads were fine; it is now told
+  explicitly not to put vias in or touching pads and to try a direct connection first. Result: no new vias on pads
+  and fewer vias (39 instead of about 70). (2) Altium joins two straight accepted pieces into one track, which looked
+  like a hand edit and locked the net; such joined pieces now count as the accepted route. All test copper undone.
 - **Tried in Altium (pads, stepping, auto):** all pass. A plain click on a pad selects just that pad. The card
   follows the selection about 2 seconds after the click; < and > step and clear the old ghost. Nothing was accepted;
   the board was not saved. Seen on the way: Freerouting still put one via on an SMD pad (SW1 pad 3) although it was told

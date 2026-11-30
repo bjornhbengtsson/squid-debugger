@@ -324,8 +324,14 @@ def apply_batch_text(batch: dict) -> str:
 
 
 def copper_keys(p: dict) -> dict[str, list]:
-    """net -> copper keys of this proposal, in the form bridge.free_copper gives for a dump (to recognise it later)."""
-    return bridge.free_copper({"tracks": p["tracks"], "vias": p["vias"]})
+    """net -> copper keys of this proposal, in the form bridge.free_copper gives for a dump (to recognise it later).
+    Also the keys of the same copper with collinear pieces joined, which is how Altium may hold it after the Accept."""
+    raw = bridge.free_copper({"tracks": p["tracks"], "vias": p["vias"]})
+    out = {}
+    for net, keys in raw.items():
+        merged = [k for k in bridge.merge_collinear(keys) if k not in set(keys)]
+        out[net] = keys + merged
+    return out
 
 
 def _units(mils: float, origin: float = 0.0) -> int:
