@@ -186,7 +186,7 @@ def test_commands_are_read_once_and_logged(tmp_path):
     msgs = cp.log_commands(cmds, tmp_path, now=dt.datetime(2026, 11, 29, 12, 0, 0))
     assert len(msgs) == 2 and "mode auto" in msgs[1]
     log = [json.loads(ln) for ln in (tmp_path / "log.jsonl").read_text(encoding="utf-8").splitlines()]
-    assert log[1]["command"]["value"] == "auto" and log[0]["action"] == "logged_only"
+    assert log[1]["command"]["value"] == "auto" and log[0]["action"] == "pause" and log[1]["action"] == "mode"
     with open(f, "a", encoding="utf-8") as fh:
         fh.write('{"id":"H-3","cmd":"ask","text":"why this layer?"}\nnot json\n')
     cmds, seen = cp.read_commands(tmp_path, seen)

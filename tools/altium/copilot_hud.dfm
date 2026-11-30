@@ -402,10 +402,26 @@ object CopilotHudForm: TCopilotHudForm
     Caption = 'Accept batch (0)'
     OnClick = btnBatchClick
   end
+  object btnLock: TButton
+    Left = 208
+    Top = 630
+    Width = 76
+    Height = 21
+    Caption = 'Lock sel'
+    OnClick = btnLockClick
+  end
+  object btnRelease: TButton
+    Left = 288
+    Top = 630
+    Width = 76
+    Height = 21
+    Caption = 'Release sel'
+    OnClick = btnReleaseClick
+  end
   object lblBatch: TLabel
     Left = 8
     Top = 634
-    Width = 356
+    Width = 196
     Height = 13
     AutoSize = False
     Caption = 'batch: none'

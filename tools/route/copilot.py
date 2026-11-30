@@ -34,6 +34,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bridge  # noqa: E402
 import guide  # noqa: E402
+import flow as flow_mod  # noqa: E402
 import propose as propose_mod  # noqa: E402
 import proposal  # noqa: E402
 
@@ -265,9 +266,36 @@ def build_state(board: dict, constraints: dict, parts_yaml: dict, *, mode: str =
 
 
 # ---------------------------------------------------------------- writers
+HUD_LOCK = ".hudlock"        # route_session/<name>.hudlock exists while a .hud file is being replaced (see below)
+
+
 def write_atomic(path: Path, text: str, *, encoding: str = "utf-8", retries: int = 25) -> None:
-    """Write beside `path`, then rename over it, so a reader never sees a half-written file."""
+    """Write beside `path`, then rename over it, so a reader never sees a half-written file.
+    Unchanged content is not rewritten (found Nov 30: the HUD reads state.hud every second, and a read that met the
+    rename failed with EFOpenError; with copilot_hud.pas open in Altium's editor the script debugger then stopped
+    behind a hidden dialog and Altium later crashed). For .hud files a lock file marks the replace, and the HUD skips
+    its read while it exists."""
     path.parent.mkdir(parents=True, exist_ok=True)
+    data = text.encode("utf-8-sig" if encoding == "utf-8-sig" else encoding)
+    try:
+        if path.read_bytes() == data:
+            return
+    except OSError:
+        pass
+    lock = path.with_name(path.name + HUD_LOCK) if path.suffix == ".hud" else None
+    if lock:
+        lock.write_bytes(b"")
+    try:
+        _replace(path, text, encoding, retries)
+    finally:
+        if lock:
+            try:
+                lock.unlink()
+            except OSError:
+                pass
+
+
+def _replace(path: Path, text: str, encoding: str, retries: int) -> None:
     tmp = path.with_name(path.name + ".tmp")
     with open(tmp, "w", encoding=encoding, newline="") as fh:
         fh.write(text)
@@ -304,6 +332,8 @@ def hud_state_text(state: dict) -> str:
         f"progress_bar=[{'#' * cells}{'.' * (BAR_CELLS - cells)}]",
         f"owners_text=locked {c['LOCKED']}   released {c['RELEASED']}   pending {c['PROPOSED']}   unassigned {c['UNASSIGNED']}",
     ]
+    lines.append(f"auto_ok={'yes' if state.get('auto_ok') else 'no'}")
+    lines.append(f"current_key={_flat(state.get('current_key', ''))}")
     props = state.get("proposals") or []
     card = proposal.card_text(props[0]) if props else "none"
     if len(props) > 1:
@@ -430,6 +460,15 @@ def _record_accept(pid: str, lock: bool, session: Path) -> str:
     return ""
 
 
+def _mark_accepted(session: Path, nets: list[str]) -> None:
+    """Assist / Auto must not propose these nets again before the dump that shows their copper (flow.mark_accepted)."""
+    if not nets:
+        return
+    flow = flow_mod.load_flow(session)
+    flow_mod.mark_accepted(flow, nets, time.time())
+    flow_mod.save_flow(session, flow, write_atomic)
+
+
 def _live_board(session: Path) -> tuple[dict, dict]:
     """(board with the live pads when there is a dump or a pads cache, constraints)."""
     board, constraints, _ = load_inputs()
@@ -467,6 +506,7 @@ def act_on(cmd: dict, session: Path) -> tuple[str, str]:
     kind = cmd.get("cmd")
     if kind == "accept_batch":
         ids = [str(i) for i in cmd.get("proposals") or []]
+        nets_of = {p["id"]: p.get("nets") or [] for p in proposal.load_proposals(session) if not p.get("error")}
         done, failed = [], []
         stamp = dt.datetime.now().isoformat(timespec="seconds")
         with open(session / "log.jsonl", "a", encoding="utf-8") as fh:
@@ -475,6 +515,7 @@ def act_on(cmd: dict, session: Path) -> tuple[str, str]:
                 (failed if why else done).append(pid)
                 fh.write(json.dumps({"received": stamp, "who": "engineer", "action": "accept" if not why else "accept_unknown",
                                      "proposal": pid, "batch": cmd.get("id"), **({"why": why} if why else {})}) + "\n")
+        _mark_accepted(session, [n for pid in done for n in nets_of.get(pid, [])])
         text = f"accepted batch of {len(done)}: " + ", ".join(done[:6]) + (f" (+{len(done) - 6} more)" if len(done) > 6 else "")
         if failed:
             text += f"; NOT recorded: {', '.join(failed)}"
@@ -497,17 +538,60 @@ def act_on(cmd: dict, session: Path) -> tuple[str, str]:
         return kind, f"showing {ids[i]} ({i + 1} of {len(ids)}) - press Show ghost to draw it"
     if kind == "route":                               # "Route board": Freerouting in the background
         return "route", propose_mod.start_route(session)
+    if kind == "mode":                                # build step 5: manual / assist / auto
+        value = str(cmd.get("value") or "")
+        if value not in flow_mod.MODES:
+            return "mode_unknown", f"mode: no such mode {value!r}"
+        flow = flow_mod.load_flow(session)
+        flow["mode"] = value
+        flow["skip"] = []                             # a new mode starts over with every released net
+        flow_mod.save_flow(session, flow, write_atomic)
+        return "mode", f"mode {value}" + {"manual": ": proposals only when you ask",
+                                          "assist": ": proposes the released nets one by one; you accept",
+                                          "auto": ": proposes AND accepts released nets that pass every check"}[value]
+    if kind == "pause":
+        flow = flow_mod.load_flow(session)
+        flow["paused"] = not flow["paused"]
+        flow_mod.save_flow(session, flow, write_atomic)
+        return "pause", "PAUSED: nothing happens by itself" if flow["paused"] else "resumed"
+    if kind in ("lock", "release"):                   # owner decisions of the engineer (authority model, section 1)
+        board, constraints = _live_board(session)
+        classes = net_classes(constraints, sorted(board["pads"]))
+        nets, notes = flow_mod.resolve_nets(cmd, board, constraints, classes)
+        if not nets:
+            return f"{kind}_none", f"{kind}: nothing to {kind}" + ("; " + "; ".join(notes[:3]) if notes else "")
+        owners = bridge.load_owners(session)
+        stamp = dt.datetime.now().isoformat(timespec="seconds")
+        events = flow_mod.set_owner(owners, nets, "LOCKED" if kind == "lock" else "RELEASED", stamp)
+        write_atomic(session / "owners.json", json.dumps(owners, indent=1, sort_keys=True) + "\n")
+        if kind == "release":
+            flow = flow_mod.load_flow(session)
+            flow["skip"] = [n for n in flow["skip"] if n not in nets]     # released again: try it again
+            flow_mod.save_flow(session, flow, write_atomic)
+        with open(session / "log.jsonl", "a", encoding="utf-8") as fh:
+            for ev in events:
+                fh.write(json.dumps(ev) + "\n")
+        shown = ", ".join(nets[:5]) + (f" (+{len(nets) - 5} more)" if len(nets) > 5 else "")
+        return kind, ("LOCKED: " if kind == "lock" else "RELEASED: ") + shown + ("; " + "; ".join(notes[:2]) if notes else "")
     if kind not in ("accept", "reject"):
         detail = cmd.get("value") or cmd.get("text") or ""
         return "logged_only", f"logged: {kind or '?'} {detail}".strip() + " (not acted on yet)"
     pid = str(cmd.get("proposal") or "")              # "id" is the command's own id (H-12), added by the HUD
     if kind == "accept":
+        nets = next((p["nets"] for p in proposal.load_proposals(session) if p["id"] == pid and not p.get("error")), [])
         why = _record_accept(pid, bool(cmd.get("lock")), session)
+        if not why and nets:
+            _mark_accepted(session, nets)
         if why:
             return ("accept_unknown" if why.startswith("no proposal") else "accept_unreadable"), f"accept: {why}"
         return ("accept_lock" if cmd.get("lock") else "accept"), f"accepted {pid}" + (" and locked" if cmd.get("lock") else "")
     if not pid or not (session / "proposals" / f"{pid}.json").exists():
         return "reject_unknown", f"reject: no proposal {pid or '(no id)'}"
+    flow = flow_mod.load_flow(session)
+    if flow["mode"] != "manual":                      # assist / auto: do not propose the same net again in this flow
+        nets = next((p["nets"] for p in proposal.load_proposals(session) if p["id"] == pid), [])
+        flow["skip"] = sorted(set(flow["skip"]) | set(nets))
+        flow_mod.save_flow(session, flow, write_atomic)
     _file_proposal(pid, session, "rejected")
     why = f": {cmd['why']}" if cmd.get("why") else ""
     return "reject", f"rejected {pid}{why}"
@@ -515,7 +599,7 @@ def act_on(cmd: dict, session: Path) -> tuple[str, str]:
 
 # Commands that change something. Sent while copilot.py was not running, they are NOT carried out when it starts:
 # the board and the proposals may have changed since the click (decision Bjorn, Nov 30). Ask, mode and pause are kept.
-ACTION_COMMANDS = ("accept", "accept_batch", "reject", "propose", "route", "next", "prev")
+ACTION_COMMANDS = ("accept", "accept_batch", "reject", "propose", "route", "next", "prev", "lock", "release")
 
 
 def log_commands(commands: list[dict], session: Path, now: dt.datetime | None = None,
@@ -561,6 +645,11 @@ def track_hand_edits(dump: dict, owner_records: dict[str, dict], session: Path,
     with open(session / "log.jsonl", "a", encoding="utf-8") as fh:
         for ev in events:
             fh.write(json.dumps(ev) + "\n")
+    gone = {ev["net"] for ev in events if ev["action"] == "accepted_copper_removed" and not copper.get(ev["net"])}
+    if gone:                                       # an undone Accept: forget its copper, so the same track drawn by
+        accepted = load_accepted(session)          # hand later is a hand edit again (found Nov 30)
+        if any(n in accepted for n in gone):
+            write_atomic(session / "accepted.json", json.dumps({n: r for n, r in accepted.items() if n not in gone}) + "\n")
     out = []
     for action, label in (("accepted_copper", "accepted copper on the board"),
                           ("accepted_copper_removed", "accepted copper taken off again"), ("hand_edit_lock", "LOCKED")):
@@ -595,14 +684,30 @@ def run_once(session: Path = SESSION, heartbeat: int = 0, seen: int = 0, message
             write_atomic(session / "pads_cache.json", json.dumps(live) + "\n")
         board = live or bridge.load_pads_cache(session) or board
         messages += track_hand_edits(dump, owner_records, session)
+    flow = flow_mod.load_flow(session)
+    classes_now = net_classes(constraints, sorted(board["pads"]))
+    pending = len(list((session / "proposals").glob("P-*.json"))) if (session / "proposals").exists() else 0
+    owner_states = {n: r.get("state", "UNASSIGNED") for n, r in owner_records.items()}
+    skip_before = list(flow["skip"])
+    step = flow_mod.assist_step(flow, owner_states, pending, session, board, constraints, classes_now)
+    if flow["skip"] != skip_before:
+        flow_mod.save_flow(session, flow, write_atomic)
+    if step and step != flow.get("last_message"):
+        messages.append(dt.datetime.now().isoformat(timespec="seconds")[11:] + " " + step)
+        flow["last_message"] = step
+        flow_mod.save_flow(session, flow, write_atomic)
     proposals = proposal.load_proposals(session)
-    state = build_state(board, constraints, parts_yaml, heartbeat=heartbeat, messages=messages[-10:],
+    state = build_state(board, constraints, parts_yaml, mode=flow["mode"], heartbeat=heartbeat, messages=messages[-10:],
                         dump=dump, owner_records=owner_records, proposals=proposals)
+    state["paused"] = flow["paused"]
     if state["proposals"]:
         ids = sorted(r["id"] for r in state["proposals"])
         state["proposals"] = order_current_first(state["proposals"], get_current(session))
         state["proposal_pos"] = (ids.index(state["proposals"][0]["id"]) + 1, len(ids))
     current = state["proposals"][0]["id"] if state["proposals"] else None
+    state["auto_ok"] = bool(state["proposals"]) and flow["mode"] == "auto" and not flow["paused"] and \
+        flow_mod.auto_ok(state["proposals"][0], owner_records, classes_now, constraints)
+    state["current_key"] = (current + ":" + "+".join(state["proposals"][0]["nets"])) if current else ""
     shown = next((p for p in proposals if p["id"] == current and not p.get("error")), None)
     write_atomic(session / "preview.hud", proposal.preview_text(shown))
     write_atomic(session / "apply.hud", proposal.apply_text(shown, state["proposals"][0]["status"] if shown else ""))

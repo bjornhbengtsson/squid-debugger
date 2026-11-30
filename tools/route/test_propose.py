@@ -174,9 +174,67 @@ def test_stale_by_content_not_file_time(tmp_path):
         os.utime(tmp_path / f, (future, future))
     propose.propose(["R6"], tmp_path, BOARD, C, CLS)
     assert pr.load_proposals(tmp_path)[0]["source"] == "freerouting"           # ...but the copper is the same: not stale
-    snapshot(tmp_path, t)                                                      # real copper change elsewhere
+    snapshot(tmp_path, t)                                                      # real copper change, 100 mil away
     propose.propose(["R6"], tmp_path, BOARD, C, CLS)
-    assert pr.load_proposals(tmp_path)[0]["source"] == "freerouting, " + propose.STALE
+    assert pr.load_proposals(tmp_path)[0]["source"] == "freerouting"           # per net: too far to matter
+    snapshot(tmp_path, bridge.free_copper({"tracks": [track("CAN_INT", 0, 108, 50, 108)]}))   # 8 mil from the route
+    propose.propose(["R6"], tmp_path, BOARD, C, CLS)
+    assert pr.load_proposals(tmp_path)[0]["source"] == "freerouting, " + propose.STALE_NEAR.format("CAN_INT")
+
+
+def test_stale_is_per_net_and_an_accepted_neighbour_from_the_same_run_does_not_count(tmp_path):
+    """Bjorn's choice Nov 29 (HITL 23a): with whole-board STALE, Auto stopped after its first accept."""
+    write_ses(tmp_path, "out.ses", "NetD2_A", "UART_TX", "CAN_TX")             # x 0-50, 1-51, 2-52 at y = 100
+    (tmp_path / "fr" / "out.copper.json").write_text(json.dumps({"copper": {}}), encoding="utf-8")
+    result = __import__("ses").read_session(ses_text("NetD2_A", "UART_TX", "CAN_TX"))
+    accepted = result["UART_TX"]["tracks"][0]
+    wide = dict(accepted, w=0.3 / bridge.MIL)                                  # widened by its class: still the same route
+    snapshot(tmp_path, bridge.free_copper({"tracks": [wide]}))
+    msg = propose.propose([], tmp_path, BOARD, C, CLS, pad_nets=["NetD2_A"])
+    assert msg.startswith("proposed 1") and pr.load_proposals(tmp_path)[0]["source"] == "freerouting"
+    moved = dict(accepted, y1=accepted["y1"] + 3, y2=accepted["y2"] + 3)       # the same net, drawn 3 mil off by hand
+    snapshot(tmp_path, bridge.free_copper({"tracks": [moved]}))
+    propose.propose([], tmp_path, BOARD, C, CLS, pad_nets=["NetD2_A"])
+    assert pr.load_proposals(tmp_path)[0]["source"] == "freerouting, " + propose.STALE_NEAR.format("UART_TX")
+    via = {"n": "NetD2_A", "x": 25, "y": 115, "d": 20, "h": 10}             # a via of the proposed net's NEIGHBOUR...
+    snapshot(tmp_path, bridge.free_copper({"vias": [dict(via, n="CAN_INT")]}))
+    propose.propose([], tmp_path, BOARD, C, CLS, pad_nets=["CAN_TX"])
+    assert "STALE" in pr.load_proposals(tmp_path)[0]["source"]                 # ...within reach of the route: stale
+    snapshot(tmp_path, bridge.free_copper({"vias": [dict(via, n="CAN_INT", y=160)]}))
+    propose.propose([], tmp_path, BOARD, C, CLS, pad_nets=["CAN_TX"])
+    assert pr.load_proposals(tmp_path)[0]["source"] == "freerouting"           # 60 mil away: not stale
+
+
+def test_auto_accepts_a_second_net_after_the_first_accept(tmp_path, monkeypatch):
+    """End to end in auto mode: accept UART_TX, the dump shows its copper, NetD2_A comes with auto_ok."""
+    import flow
+    from test_accept import put as put_dump
+    monkeypatch.setattr(cp, "SESSION", tmp_path)
+    put_dump(tmp_path)
+    write_ses(tmp_path, "out.ses", "UART_TX", "NetD2_A")
+    text = (tmp_path / "fr" / "out.ses").read_text(encoding="utf-8")         # move NetD2_A 30 mil up: no clash
+    y, y2 = str(int((OY + 100) * 10000)), str(int((OY + 130) * 10000))
+    head, tail = text.split("(net NetD2_A")
+    (tmp_path / "fr" / "out.ses").write_text(head + "(net NetD2_A" + tail.replace(y, y2), encoding="utf-8")
+    (tmp_path / "fr" / "out.copper.json").write_text(json.dumps({"copper": {}}), encoding="utf-8")
+    command(tmp_path, id="H-1", ts="t", cmd="release", nets=["UART_TX", "NetD2_A"])
+    command(tmp_path, id="H-2", ts="t", cmd="mode", value="auto")
+    state, seen, _ = cp.run_once(tmp_path)
+    first = state["proposals"][0]
+    assert state["auto_ok"]
+    command(tmp_path, id="H-3", ts="t", cmd="accept", proposal=first["id"])
+    state, seen, _ = cp.run_once(tmp_path, seen=seen)
+    assert state["proposals"][0]["nets"] != first["nets"]
+    keys = json.loads((tmp_path / "accepted.json").read_text(encoding="utf-8"))[first["nets"][0]]["keys"]
+    tracks = [{"n": first["nets"][0], "l": k[1], "x1": k[2], "y1": k[3], "x2": k[4], "y2": k[5], "w": k[6], "c": 0}
+              for k in keys if k[0] == "T"]
+    put_dump(tmp_path, tracks=tracks)                                          # the next dump shows the accepted copper
+    for f in (tmp_path / "proposals").glob("P-*.json"):                        # propose again AFTER that dump
+        f.unlink()
+    state, seen, _ = cp.run_once(tmp_path, seen=seen)
+    assert bridge.load_owners(tmp_path)[first["nets"][0]]["state"] != "LOCKED"   # the accept is not a hand edit
+    assert state["proposals"] and state["proposals"][0]["nets"] != first["nets"]
+    assert "STALE" not in state["proposals"][0]["source"] and state["auto_ok"]
 
 
 def test_net_with_copper_on_the_board_is_skipped(tmp_path):
