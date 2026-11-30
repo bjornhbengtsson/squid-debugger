@@ -846,6 +846,8 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - Propose keeps working while Freerouting is running: the new result replaces the old one only when it is complete.
 - Bug found by Bjorn: with the Python side stopped, Propose did nothing and Show ghost drew the previous proposal
   (the CAN pair). The HUD now refuses those buttons while the Python side is not running, and says so.
+- **Start copilot** button in the HUD (opens the Python side in its own window, `tools/route/start_copilot.bat`; does
+  nothing if it is already running) and a one-page how-to: `docs/09-router-copilot-quickstart.md`. Not yet run in Altium.
 
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).

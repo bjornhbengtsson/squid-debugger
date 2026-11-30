@@ -910,6 +910,23 @@ Begin
   LocalMsg('asked for proposals for ' + IntToStr(N) + ' part(s)...');
 End;
 
+{ Start copilot: opens a console window that runs tools\route\start_copilot.bat (python tools\route\copilot.py --watch).
+  RunApplication is proven here (it opens the datasheets); this is the first time it starts cmd.exe. Does nothing
+  while a heartbeat is already coming in, so it never starts a second copy. }
+Procedure TCopilotHudForm.btnStartClick(Sender : TObject);
+Var Bat : String;
+Begin
+  If (GStale < 5) And (GLastBeat <> '-') And (GLastBeat <> '') Then Begin
+    LocalMsg('copilot.py is already running (heartbeat ' + GLastBeat + ')');
+    Exit;
+  End;
+  Bat := GRoot + 'tools\route\start_copilot.bat';
+  If Not FileExists(Bat) Then Begin LocalMsg('not found: ' + Bat); Exit; End;
+  RunApplication('cmd.exe /k "' + Bat + '"');
+  GStale := 0;   { give it a few seconds before the "not running" warning comes back }
+  LocalMsg('starting copilot.py in a new window - leave that window open');
+End;
+
 Procedure TCopilotHudForm.btnRouteClick(Sender : TObject);   { Freerouting runs outside Altium; the HUD keeps ticking }
 Begin
   If OrchestratorDown Then Exit;
