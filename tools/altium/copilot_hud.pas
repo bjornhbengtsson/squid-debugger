@@ -230,12 +230,23 @@ Begin
   End;
 End;
 
-{ Form height = the sections' heights; Collapse keeps only the top section. }
+{ Form height = the sections' heights; Collapse keeps only the top section. Then, if the form now runs off the bottom
+  of its monitor (Parts opened with the HUD low on the screen, Dec 1), it moves up just enough; never above the
+  monitor's top. TForm.Monitor: checked in copilot_spike.pas SpikeMonitor first. }
 Procedure FitHeight;
+Var B, T : Integer;
 Begin
   Try
     If GCollapsed = 1 Then CopilotHudForm.ClientHeight := secTop.Height
     Else CopilotHudForm.ClientHeight := secTop.Height + secProp.Height + secSel.Height + secParts.Height + secBoard.Height + secFoot.Height;
+  Except
+  End;
+  Try
+    B := CopilotHudForm.Monitor.Top + CopilotHudForm.Monitor.Height - 48;   { 48: room for the taskbar }
+    T := CopilotHudForm.Top;
+    If T + CopilotHudForm.Height > B Then T := B - CopilotHudForm.Height;
+    If T < CopilotHudForm.Monitor.Top Then T := CopilotHudForm.Monitor.Top;
+    If T <> CopilotHudForm.Top Then CopilotHudForm.Top := T;
   Except
   End;
 End;
