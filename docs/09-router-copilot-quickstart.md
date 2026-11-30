@@ -41,7 +41,7 @@ The thin strip at the top of the HUD shows which: **green** = running, **amber**
 | Amber strip, "state not updating", buttons refuse | **Start copilot** |
 | Ghost shows the previous route | wait a second, click **Show ghost** again |
 | "no Freerouting result" | export the DSN, **Route board** |
-| "Another script executing now" | close the HUD first |
+| "Another script executing now" (File » Run Script, or **Test Queries** in the rules editor) | Altium runs one script at a time and the HUD is one: close the HUD, do the other thing, reopen it |
 | HUD frozen, `EFOpenError ... state.hud` | Run » Stop, close `copilot_hud.pas` in the editor, run the HUD again |
 
 Details and test records: `design/ROUTING_HITL.md`. Layout of the window: `tools/altium/hud_dfm.py` writes `copilot_hud.dfm`.
