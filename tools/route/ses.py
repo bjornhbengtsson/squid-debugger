@@ -243,7 +243,65 @@ def patch_dsn(text: str, constraints: dict) -> tuple[str, dict]:
         at = text.index("        (via")                   # inside (structure ...), before the via list
         text = text[:at] + chr(10).join(keep) + chr(10) + text[at:]
     summary["_keepouts"] = len(keep)
+    # No vias on SMD pads (Bjorn, Nov 30: "prefer not on pads but very close"). Freerouting reads
+    # (control (via_at_smd on|off)) inside (structure ...) (io/specctra/parser/Structure.java, readControlScope).
+    via_at_smd = "on" if (constraints.get("freerouting") or {}).get("via_at_smd") else "off"
+    if "(via_at_smd " in text:
+        head, sep, rest = text.partition("(via_at_smd ")
+        text = head + sep + via_at_smd + rest[rest.index(")"):]
+    else:
+        at = text.find("        (via")
+        line = f"        (control (via_at_smd {via_at_smd}))" + chr(10)
+        if at < 0:                                         # no via list: put it straight after "(structure"
+            at = text.index("(structure") + len("(structure")
+            line = chr(10) + line.rstrip(chr(10)) + " "
+        text = text[:at] + line + text[at:]
+    summary["_via_at_smd"] = via_at_smd
+    # Found Nov 30: with only the control scope off, Freerouting still put a via on SMD pad SW1-3. In Freerouting the
+    # permission belongs to each via type (viaInfo.attachSmdAllowed, from the padstack's (attach on|off)); the
+    # control scope only sets the default. So every via padstack named in (structure (via ...)) gets (attach off) too.
+    text, n = _set_via_attach(text, via_at_smd)
+    summary["_via_padstacks"] = n
     return text, summary
+
+
+def _block_end(text: str, start: int) -> int:
+    """Index of the ')' that closes the '(' at text[start]."""
+    depth = 0
+    for i in range(start, len(text)):
+        if text[i] == "(":
+            depth += 1
+        elif text[i] == ")":
+            depth -= 1
+            if depth == 0:
+                return i
+    raise ValueError("unbalanced parentheses in the .dsn")
+
+
+def _set_via_attach(text: str, value: str) -> tuple[str, int]:
+    """(attach value) in every via padstack listed in (structure (via ...)). Returns (text, padstacks changed)."""
+    import re
+    m = re.search(r"\(via\s+([^()]+)\)", text)
+    if not m:
+        return text, 0
+    names = [t.strip('"') for t in re.findall(r'"[^"]*"|\S+', m.group(1))]
+    changed = 0
+    for name in names:
+        for pat in (f'(padstack "{name}"', f"(padstack {name} ", f"(padstack {name}\n"):
+            at = text.find(pat)
+            if at >= 0:
+                break
+        if at < 0:
+            continue
+        end = _block_end(text, at)
+        body = text[at:end]
+        if "(attach " in body:
+            body = re.sub(r"\(attach\s+\w+\)", f"(attach {value})", body)
+        else:
+            body = body + f" (attach {value})"
+        text = text[:at] + body + text[end:]
+        changed += 1
+    return text, changed
 
 
 # ---------------------------------------------------------------- running Freerouting
@@ -292,6 +350,16 @@ def run_freerouting(dsn: Path = DSN, ses: Path = SES, passes: int = 20, constrai
     part = ses.with_name(ses.stem + "_new" + ses.suffix)
     cmd = [str(cli), "-de", str(work), "-do", str(part), f"--router.autorouter.max_passes={passes}",
            f"--router.autorouter.ignore_net_classes={ignore}"]
+    # Found Nov 29 (Altium run, HITL 22c): even with (via_at_smd off) and (attach off) Freerouting 2.6.0 logged "The
+    # board's own vias decide: router.autorouter.via_in_pad = true" (the fixed thermal vias in the TPS2121 pads) and
+    # put a via on SMD pad SW1-3. Setting the options explicitly stops it deciding from the board. Tried on this board
+    # (optimizer off): via_in_pad=false alone 10 new vias in SMD pads; + via_touching_pad=false 1 (CAN_RST at the end
+    # of U6-17); + fanout.strategy=direct_first 0, and 42 vias instead of 68, still 48 nets routed.
+    if summary.get("_via_at_smd") == "on":
+        cmd += ["--router.autorouter.via_in_pad=true"]
+    else:
+        cmd += ["--router.autorouter.via_in_pad=false", "--router.autorouter.via_touching_pad=false",
+                "--router.fanout.strategy=direct_first"]
     with open(ses.with_suffix(".log"), "w", encoding="utf-8") as log:
         code = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=ses.parent).returncode
     if code == 0 and part.exists():

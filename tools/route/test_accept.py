@@ -212,3 +212,63 @@ def test_undo_of_accept_and_lock_keeps_the_lock_and_its_reason():
     ev = bridge.lock_hand_edits(owners, keys(t), {}, "s2", 3, acc)
     assert ev[0]["action"] == "accepted_copper_removed" and ev[0]["locked"] is True
     assert owners["A"]["state"] == "LOCKED" and owners["A"]["reason"] == "accepted and locked"
+
+
+# ------------------------------------------------------------ vias on pads (Bjorn, Nov 30)
+def test_via_in_a_small_pad_of_its_own_net_warns_but_does_not_block():
+    p = prop([track("A", 0, 0, 100, 0)], [{"n": "A", "x": 50, "y": 0, "d": 20, "h": 10}], nets=["A"])
+    small = pad("A", 40, -15, 60, 15)
+    assert bridge.via_in_pad_check(p, [small])[0] == "warn"
+    thermal = pad("A", 0, -60, 100, 60)                          # 2.54 x 3.05 mm: thermal pad, vias wanted there
+    assert bridge.via_in_pad_check(p, [thermal]) is None
+    beside = pad("A", 70, 20, 90, 40)
+    assert bridge.via_in_pad_check(p, [beside]) is None
+    r = pr.review(p, {"A"}, {}, CONSTRAINTS, {"A": "SIGNAL"}, [small], None)
+    assert r["status"] == "pending" and "via in pad: U9-1" in r["warnings"][0]
+    assert "WARNING: via in pad" in pr.card_text(r)
+
+
+def test_dsn_patch_forbids_vias_on_smd_pads():
+    import ses
+    dsn = ("(pcb x (structure (layer TopLayer) (rule (width 7.874) (clearance 5))\n        (via \"v\")\n  )"
+           " (network (net A (pins U1-1 U2-1))\n  ))")
+    text, summary = ses.patch_dsn(dsn, CONSTRAINTS)
+    assert "(control (via_at_smd off))" in text and summary["_via_at_smd"] == "off"
+    text, _ = ses.patch_dsn(dsn.replace("(rule", "(control (via_at_smd on)) (rule"), CONSTRAINTS)
+    assert "(via_at_smd off)" in text and "(via_at_smd on)" not in text
+
+
+def test_dsn_patch_turns_attach_off_on_every_via_padstack():
+    import ses
+    dsn = ("(pcb x (structure (layer TopLayer) (rule (width 7.874) (clearance 5))\n"
+           "        (via \"Via1_TB\" Via2)\n  )"
+           " (library (padstack \"Via1_TB\" (shape (circle TopLayer 20 0 0)) (attach on))"
+           " (padstack Via2 (shape (circle TopLayer 24 0 0)))"
+           " (padstack \"pad\" (shape (rect TopLayer 0 0 9 9)) (attach on)))"
+           " (network (net A (pins U1-1 U2-1))\n  ))")
+    text, summary = ses.patch_dsn(dsn, CONSTRAINTS)
+    assert summary["_via_padstacks"] == 2
+    assert '(padstack "Via1_TB" (shape (circle TopLayer 20 0 0)) (attach off))' in text
+    assert "(padstack Via2 (shape (circle TopLayer 24 0 0)) (attach off))" in text
+    assert '(padstack "pad" (shape (rect TopLayer 0 0 9 9)) (attach on))' in text      # SMD pad padstacks untouched
+
+
+def test_altium_joining_collinear_accepted_tracks_is_not_a_hand_edit():
+    """Found Nov 29 (HITL 22b): Altium joined two collinear accepted tracks into one; the net was LOCKED as a hand edit."""
+    import bridge
+    seg = lambda x1, y1, x2, y2: {"n": "DIS_3V3", "l": "Bottom Layer", "x1": x1, "y1": y1, "x2": x2, "y2": y2, "w": 7.88}
+    prop = {"tracks": [seg(769.75, 2106.3, 1024.25, 2360.8), seg(1024.25, 2360.8, 1024.25, 2380.55),
+                       seg(1024.25, 2388.65, 1024.25, 2380.55), seg(1024.25, 2401.58, 1024.25, 2388.65),
+                       seg(1037.18, 2401.58, 1024.25, 2388.65)], "vias": []}
+    board = {"tracks": [seg(769.75, 2106.3, 1024.25, 2360.8), seg(1024.25, 2360.8, 1024.25, 2388.65),
+                        seg(1024.25, 2401.58, 1024.25, 2388.65), seg(1037.18, 2401.58, 1024.25, 2388.65)]}
+    ours = pr.copper_keys(prop)["DIS_3V3"]
+    owners = {}
+    events = bridge.lock_hand_edits(owners, {}, bridge.free_copper(board), "t", 1, {"DIS_3V3": {"keys": ours}})
+    assert [e["action"] for e in events] == ["accepted_copper"] and owners == {}
+    # the undo takes the joined track off again: not a hand edit either
+    events = bridge.lock_hand_edits(owners, bridge.free_copper(board), {}, "t", 2, {"DIS_3V3": {"keys": ours}})
+    assert [e["action"] for e in events] == ["accepted_copper_removed"] and owners == {}
+    # a joint with a third track end, or a via, is not joined
+    three = bridge.merge_collinear(bridge.free_copper({"tracks": prop["tracks"][2:]})["DIS_3V3"])
+    assert len(three) == 3
