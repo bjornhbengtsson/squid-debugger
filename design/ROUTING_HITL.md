@@ -988,3 +988,11 @@ REQ-RT overlay `design/routing_requirements.yaml`). On main the old Ask text box
 text) are removed too; the form is 30 px shorter (ClientHeight / FullHeight 726). copilot.py still accepts and logs an
 `ask` line in an old commands.jsonl. Rules are still changed by hand in `routing_constraints.yaml`.
 
+### 24a. Run in Altium 26.11.1 (dc1cdbd; Nov 30 morning; nothing saved)
+127 tests pass. Altium was started fresh with the project; copilot_hud.pas was not open in the editor.
+| Item | Result |
+|---|---|
+| Compile | Pass: RunCopilotHud compiled and opened |
+| Layout | Pass: no Ask box or button; the layout-link box + Copy URL, the message line, the status line and Start copilot all show in full. Collapse shrinks to the pills + progress bar; Expand restores the full form |
+| Card | Pass: Start copilot, heartbeat ticking; clicking D5 on the board filled the card (SMBJ5.0A/SMBJ13A, Schematic: Sheet 2, Datasheet / Layout / Notes, guidance text) and Auto: on proposed P-001 for +5V_PSU |
+Note: the message line still showed last night's long "ask failed" text from the old state.hud until the first new message; it is cut at the form edge (one line), not wrapped. End: copilot.py stopped, HUD open, no copper added, PcbDoc not saved.
