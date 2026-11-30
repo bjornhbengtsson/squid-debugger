@@ -839,7 +839,7 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** routing only the selected nets on each click (a full Freerouting run takes about a minute, too slow
   for a click); a terminal command per net (the old way).
 
-## 53. Propose: three fixes after the first run (Nov 30; NOT yet run in Altium)
+## 53. Propose: three fixes after the first run (Nov 30; run in Altium, all pass)
 - A route is called out of date (STALE) only when the copper on the board really differs from what it was routed
   around. Before, undoing a test route was enough to mark every result stale.
 - A net that already has copper on the board is no longer proposed a second time.
@@ -847,7 +847,14 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - Bug found by Bjorn: with the Python side stopped, Propose did nothing and Show ghost drew the previous proposal
   (the CAN pair). The HUD now refuses those buttons while the Python side is not running, and says so.
 - **Start copilot** button in the HUD (opens the Python side in its own window, `tools/route/start_copilot.bat`; does
-  nothing if it is already running) and a one-page how-to: `docs/09-router-copilot-quickstart.md`. Not yet run in Altium.
+  nothing if it is already running) and a one-page how-to: `docs/09-router-copilot-quickstart.md`.
+- **The real cause of Bjorn's old card:** the Python side had stopped by itself on a Windows file lock (a proposal
+  file being replaced while it was read). It now skips that file for one second and keeps running.
+- **Tried in Altium:** all eight checks pass (refusing while stopped, Start copilot, Propose during a 46 s routing run,
+  waiting for a fresh proposal, suggestion-only nets, skipping nets with copper, STALE only on real copper changes,
+  refusing again after the window is closed). The one test route was undone; the board was not saved.
+- **Alternatives:** queueing the clicks until the Python side comes back (a click acting minutes later is surprising);
+  retrying the locked file inside the same tick (one second later is simpler and enough).
 
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).

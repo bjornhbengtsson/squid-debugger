@@ -217,3 +217,49 @@ def test_run_keeps_the_old_result_until_the_new_one_is_complete(tmp_path, monkey
     monkeypatch.setattr(ses.subprocess, "run", failing)
     ses.run_freerouting(dsn=dsn, ses=fr / "out.ses")
     assert "UART_TX" in (fr / "out.ses").read_text(encoding="utf-8")         # a failed run does not replace it
+
+
+def test_a_proposal_file_that_cannot_be_opened_is_skipped(tmp_path, monkeypatch):
+    """Found Nov 30: PermissionError on a proposal file being replaced ended copilot.py --watch."""
+    (tmp_path / "proposals").mkdir()
+    for pid in ("P-001", "P-002"):
+        (tmp_path / "proposals" / f"{pid}.json").write_text(json.dumps({"id": pid, "tracks": [], "vias": []}), encoding="utf-8")
+    real = Path.read_text
+
+    def locked(self, *a, **kw):
+        if self.name == "P-001.json":
+            raise PermissionError(13, "Permission denied", str(self))
+        return real(self, *a, **kw)
+    monkeypatch.setattr(Path, "read_text", locked)
+    assert [p["id"] for p in pr.load_proposals(tmp_path)] == ["P-002"]
+
+
+def test_watch_loop_survives_a_failed_tick(monkeypatch, capsys):
+    calls = {"n": 0}
+
+    def flaky(**kw):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise PermissionError(13, "Permission denied", "P-006.json")
+        if calls["n"] == 4:
+            raise KeyboardInterrupt
+        return {"progress": {"routed": 0, "total": 1}, "bridge": None, "owners": {}, "components": 0, "checks": []}, 0, []
+    monkeypatch.setattr(cp, "run_once", flaky)
+    monkeypatch.setattr(cp.time, "sleep", lambda s: None)
+    monkeypatch.setattr(sys, "argv", ["copilot.py", "--watch"])
+    cp.main()
+    out = capsys.readouterr().out
+    assert calls["n"] == 4 and "tick failed, retrying: PermissionError" in out and out.rstrip().endswith("stopped")
+
+
+def test_action_commands_sent_while_down_expire_on_start(session):
+    command(session, id="H-1", ts="t", cmd="propose", parts=["R6"])
+    command(session, id="H-2", ts="t", cmd="ask", text="why this layer?")
+    state, seen, msgs = cp.run_once(session, backlog=True)
+    assert any("ignored propose: sent while copilot.py was not running" in m for m in msgs)
+    assert not (session / "proposals").exists() or not list((session / "proposals").glob("P-*.json"))
+    log = [json.loads(ln) for ln in (session / "log.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [e["action"] for e in log] == ["expired", "logged_only"]
+    command(session, id="H-3", ts="t2", cmd="propose", parts=["R6"])           # a click after the start is acted on
+    msgs = cp.run_once(session, seen=seen)[2]
+    assert not any("ignored" in m for m in msgs)
