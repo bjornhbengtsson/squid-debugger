@@ -903,6 +903,14 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   `routing_constraints.yaml`, questions are asked in a normal Claude chat. It also avoids an API key and per-call cost on the PC.
 - **Alternative kept:** branch `copilot-step6` (PR #13, closed) has the working code if it is wanted later.
 
+## 58. Vias tented (Nov 30)
+- **What:** every via is covered by solder mask on both sides (one Altium rule, `TentVias`, scope IsVia).
+- **Why:** the ground vias placed beside pads made 20 solder-mask sliver errors (thin mask strips between a via
+  opening and a pad that can flake off at the fab). Tented vias have no opening, so no sliver, and solder cannot run
+  from a pad into a nearby via.
+- **Alternatives:** keep the vias further from the pads (longer ground path, more inductance); per-via tenting in the
+  copilot (misses vias made any other way); plugged and capped vias (costs more, only worth it for vias inside pads).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

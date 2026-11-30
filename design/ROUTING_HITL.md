@@ -630,7 +630,7 @@ said: those are hand routes.
 | 2 Bridge dump, hand-edit lock | Done, run in Altium |
 | 3 Ghost preview | Done, run in Altium |
 | 4 Accept one proposal as copper | Done with demo proposals; **no Freerouting route accepted yet** |
-| 5 Release / lock / retry commands; Assist; Auto | **Not built.** Buttons log only. No batch accept: 47 routes means 47 Accepts |
+| 5 Release / lock / retry commands; Assist; Auto | Done Nov 29-30 (sections 21, 23); retry with a hint not built |
 | 6 Ask / add-rule through Claude | **Dropped** Nov 30 (Bjorn): Ask box removed from the HUD, see section 24 |
 | 7 Parts strip, datasheets, guidance | Done; layout page verified for 1 of 19 part types |
 | Proposal source | Freerouting round trip works for the 48 auto nets; nets are routed one result at a time and **not re-routed around copper accepted since**, so later accepts can collide (the clearance check catches it, the fix is a rerun with the accepted copper exported as fixed) |
@@ -704,7 +704,7 @@ cache; proposals group their lines by net, so the 141 ground vias need one looku
 - **Defect found and fixed:** after the first batch the GND net was locked as a hand edit. Altium had added one track
   0.01 mil long where it joined a new track end to a pad centre. `bridge.free_copper` now ignores a track whose two
   ends are the same at 0.1 mil. Second run: `accepted_copper`, locked 0.
-- **To decide before the vias are used for real: solder mask.** The 20 new sliver violations come from the vias'
+- **DECIDED Nov 30 (Bjorn): tent all vias** (board rule, section 25). Was: **To decide before the vias are used for real: solder mask.** The 20 new sliver violations come from the vias'
   mask openings next to pads. The usual answer is to tent the vias (no mask opening), which the fab does by
   default for small vias; the copilot does not set the tenting property yet. Alternative: plan the vias further
   from the pads (the 0.05 mm step is the tight one).
@@ -987,4 +987,20 @@ closed unmerged; the branch stays on GitHub if it is ever wanted back (ask.py, k
 REQ-RT overlay `design/routing_requirements.yaml`). On main the old Ask text box and button (they only logged the
 text) are removed too; the form is 30 px shorter (ClientHeight / FullHeight 726). copilot.py still accepts and logs an
 `ask` line in an old commands.jsonl. Rules are still changed by hand in `routing_constraints.yaml`.
+
+## 25. Via tenting (decision Bjorn, Nov 30; rule NOT yet added in Altium)
+All vias are tented top and bottom (solder mask covers them). This removes the 20 solder-mask slivers the GND vias
+made in the batch test (section 21) and keeps solder from wicking into vias next to pads.
+
+How: one board rule, not a per-via property, so it covers the copilot's vias, Freerouting's vias and the TPS2121 fixed
+vias alike (the copilot does not set any tenting property on the vias it creates).
+- Design » Rules » Manufacturing » **Solder Mask Expansion**, right-click » New Rule. Name `TentVias`.
+- Where the object matches: Custom Query `IsVia`. Constraints: tick **Tented Top** and **Tented Bottom**.
+- Priority: above the default SolderMaskExpansion rule (Priorities button, move TentVias to 1).
+- Check: Tools » Design Rule Check: the Minimum Solder Mask Sliver count must not rise when GND vias are added.
+
+Thermal-pad vias (eFuse 0.33 mm, TPS2121 0.25 mm): the pad's own mask opening still exposes the top side; the
+bottom is tented by the rule. Tented-only vias in pads can let solder wick down at reflow; if paste voids show up,
+the alternatives are plugged + capped vias (VIPPO, extra fab cost) or smaller paste windows on the thermal pad.
+Fab notes: say "vias tented both sides" in the order notes and check the Gerber solder-mask layers have no via openings.
 
