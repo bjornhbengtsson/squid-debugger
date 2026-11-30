@@ -304,7 +304,8 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   there, regenerate; colour consts in copilot_hud.pas must match). Dark Altium style, alTop sections, flat TPanel buttons
   (FlatDown/FlatUp, Tag 1 = blue), Parts tab (secParts height 24/290), checks lblCk1..8, off-form edUrl for Copy.
   docs/09 = one-page user guide with docs/img/copilot_hud.png (annotated PC screenshot). RUN IN ALTIUM Dec 1: all pass
-  (HITL 26a); merged (PR #16, #17). Open: Littelfuse SMBJ datasheet link (D4-D7) is a 404; old V0 net names in the
+  (HITL 26a); merged (PR #16, #17). SMBJ link fixed (parts.yaml, datasheets.md, gen_sheet2.py; PR #19). Dec 1 late, NOT yet run: Dump/Auto in
+  the board header, FitHeight keeps the HUD on its monitor (TForm.Monitor: run SpikeMonitor first). Open: old V0 net names in the
   Altium width rules 2A Routing / 1A Routing scopes (match nothing); default solder mask expansion 10 mil (fab: ~2 mil).
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
