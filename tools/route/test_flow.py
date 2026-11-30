@@ -143,3 +143,33 @@ def test_assist_does_not_propose_a_net_again_right_after_its_accept(session, mon
     import time as _t
     later = _t.time() + flow.JUST_ACCEPTED_S + 1                             # an undo: no copper after the wait
     assert first["nets"][0] not in flow.recently_accepted(flow.load_flow(session), later)
+
+
+def test_unchanged_files_are_not_rewritten_and_hud_lock_is_removed(tmp_path):
+    f = tmp_path / "state.hud"
+    cp.write_atomic(f, "a=1\r\n", encoding="utf-8-sig")
+    t0 = f.stat().st_mtime_ns
+    cp.write_atomic(f, "a=1\r\n", encoding="utf-8-sig")              # same content: file untouched
+    assert f.stat().st_mtime_ns == t0
+    cp.write_atomic(f, "a=2\r\n", encoding="utf-8-sig")
+    assert f.read_bytes() == "a=2\r\n".encode("utf-8-sig") and not (tmp_path / "state.hud.hudlock").exists()
+
+
+def test_undone_accept_is_forgotten_so_the_same_hand_track_locks(session):
+    from test_propose import write_ses as _w
+    _w(session, "out.ses", "UART_TX")
+    (session / "fr" / "out.copper.json").write_text('{"copper": {}}', encoding="utf-8")
+    command(session, id="H-1", ts="t", cmd="propose", nets=["UART_TX"])
+    state, seen, _ = run(session)
+    p = pr.load_proposals(session)[0]
+    tracks = [dict(t, c=0) for t in p["tracks"]]
+    put(session, seq=2, tracks=tracks)                                 # what the HUD's Accept puts on the board
+    command(session, id="H-2", ts="t", cmd="accept", proposal=p["id"], lock=False)
+    state, seen, _ = run(session, seen)
+    assert "UART_TX" in json.loads((session / "accepted.json").read_text(encoding="utf-8"))
+    put(session, seq=3)                                                # Ctrl+Z
+    state, seen, _ = run(session, seen)
+    assert "UART_TX" not in json.loads((session / "accepted.json").read_text(encoding="utf-8"))
+    put(session, seq=4, tracks=tracks)                                 # the same track, now drawn by hand
+    state, seen, _ = run(session, seen)
+    assert state["owners"]["UART_TX"] == "LOCKED"

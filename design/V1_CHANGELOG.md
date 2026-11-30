@@ -891,6 +891,10 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   proposed the same net again (the board had not been read yet); it now waits for that. Auto accepted the first net
   by itself, then stopped, because every other route counts as out of date once any copper changes. How to let Auto
   continue is open (re-route after each accept, or judge "out of date" per net). All test copper undone, not saved.
+- **Fixes after the Auto test (Nov 30):** the HUD and the Python side read and wrote the same file at the same moment,
+  which froze Altium once and crashed it later. Files are now only rewritten when they change, and the HUD waits
+  while one is being replaced. An undone accept is now forgotten, so redrawing that route by hand locks the net as
+  it should. Not yet run in Altium.
 
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).

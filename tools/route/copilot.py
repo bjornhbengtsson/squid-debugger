@@ -266,9 +266,36 @@ def build_state(board: dict, constraints: dict, parts_yaml: dict, *, mode: str =
 
 
 # ---------------------------------------------------------------- writers
+HUD_LOCK = ".hudlock"        # route_session/<name>.hudlock exists while a .hud file is being replaced (see below)
+
+
 def write_atomic(path: Path, text: str, *, encoding: str = "utf-8", retries: int = 25) -> None:
-    """Write beside `path`, then rename over it, so a reader never sees a half-written file."""
+    """Write beside `path`, then rename over it, so a reader never sees a half-written file.
+    Unchanged content is not rewritten (found Nov 30: the HUD reads state.hud every second, and a read that met the
+    rename failed with EFOpenError; with copilot_hud.pas open in Altium's editor the script debugger then stopped
+    behind a hidden dialog and Altium later crashed). For .hud files a lock file marks the replace, and the HUD skips
+    its read while it exists."""
     path.parent.mkdir(parents=True, exist_ok=True)
+    data = text.encode("utf-8-sig" if encoding == "utf-8-sig" else encoding)
+    try:
+        if path.read_bytes() == data:
+            return
+    except OSError:
+        pass
+    lock = path.with_name(path.name + HUD_LOCK) if path.suffix == ".hud" else None
+    if lock:
+        lock.write_bytes(b"")
+    try:
+        _replace(path, text, encoding, retries)
+    finally:
+        if lock:
+            try:
+                lock.unlink()
+            except OSError:
+                pass
+
+
+def _replace(path: Path, text: str, encoding: str, retries: int) -> None:
     tmp = path.with_name(path.name + ".tmp")
     with open(tmp, "w", encoding=encoding, newline="") as fh:
         fh.write(text)
@@ -618,6 +645,11 @@ def track_hand_edits(dump: dict, owner_records: dict[str, dict], session: Path,
     with open(session / "log.jsonl", "a", encoding="utf-8") as fh:
         for ev in events:
             fh.write(json.dumps(ev) + "\n")
+    gone = {ev["net"] for ev in events if ev["action"] == "accepted_copper_removed" and not copper.get(ev["net"])}
+    if gone:                                       # an undone Accept: forget its copper, so the same track drawn by
+        accepted = load_accepted(session)          # hand later is a hand edit again (found Nov 30)
+        if any(n in accepted for n in gone):
+            write_atomic(session / "accepted.json", json.dumps({n: r for n, r in accepted.items() if n not in gone}) + "\n")
     out = []
     for action, label in (("accepted_copper", "accepted copper on the board"),
                           ("accepted_copper_removed", "accepted copper taken off again"), ("hand_edit_lock", "LOCKED")):
