@@ -200,7 +200,7 @@ Begin
         If (V <> '') And (V <> GAnswerId) Then Begin GAnswerId := V; lblNotes.Caption := LoadText(GRoot + 'route_session\answers\last.txt'); End;
       End
       Else If K = 'rule_pending' Then GRulePending := V
-      Else If K = 'auto_ok' Begin If V = 'yes' Then GAutoOk := 1 Else GAutoOk := 0; End
+      Else If K = 'auto_ok' Then Begin If V = 'yes' Then GAutoOk := 1 Else GAutoOk := 0; End
       Else If K = 'current_key' Then GCurKey := V
       Else If K = 'paused' Then Begin If V = 'yes' Then lblPaused.Caption := 'PAUSED' Else lblPaused.Caption := ''; End
       Else If K = 'heartbeat' Then Beat := V

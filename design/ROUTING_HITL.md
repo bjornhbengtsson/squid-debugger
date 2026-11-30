@@ -1004,3 +1004,14 @@ Code: `tools/route/ask.py`, wired into `copilot.py`; HUD **Ask**, **Add rule**, 
 - Not built: answers that change the board (Claude only explains and drafts rules), multi-turn conversation in the
   HUD (each question stands alone, with the board state of that moment), datasheet PDF text in the context.
 
+### 24a. First run in Altium 26.11.1 (bfd31e3 + one fix; Nov 29 night; stopped by Bjorn after b)
+`pip install anthropic` (2.14.0), 135 tests pass. copilot_hud.pas was closed in the editor before RunCopilotHud.
+- **Compile error:** RunCopilotHud failed with "Then expected" at copilot_hud.pas line 203, column 34: step 6 re-typed
+  `Else If K = 'auto_ok' Then Begin` without `Then`. Fixed (the step 5 line restored, CRLF kept). The tests cannot catch
+  this: DelphiScript only compiles in Altium.
+
+| Item | Result |
+|---|---|
+| a. No key | Pass: copilot.py started with no ANTHROPIC_API_KEY (and no `ant` CLI on this PC); Ask "test without a key" -> HUD "asking Claude...", then "ask failed: TypeError: "Could not resolve authentication method. Expected one of api_key, auth_token, or credentials to be set. Or for the `Authorization` header to be explicitly omitted" - set ANTHROPIC_API_KEY or run `ant auth login` on this PC" under Notes and as the message; HUD kept ticking |
+| b. Empty box + Ask | Pass: "type a question or a rule in the box first", commands.jsonl unchanged (115 lines) |
+| c-g | NOT RUN (Bjorn stopped here). Needs copilot.py in a console with the key: the HUD's Start copilot console inherits Altium's environment, which has no key; run it from a PowerShell where `$env:ANTHROPIC_API_KEY` is set |
