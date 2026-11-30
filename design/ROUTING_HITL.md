@@ -826,7 +826,7 @@ Bjorn saw a Freerouting via placed in SW1 pad 1 (DIS_3V3) and asked to prefer vi
   changing the via-in-pad geometry on placement, or the proposal changing between Accept and the dump. Compare
   `accepted.json` with the next `board_dump.json` for DIS_3V3.
 
-### 22d. Propose for one pad, and stepping through proposals (Bjorn, Nov 30; NOT yet run in Altium)
+### 22d. Propose for one pad, and stepping through proposals (Bjorn, Nov 30; RUN IN ALTIUM Nov 29 evening, all pass)
 Bjorn: "select a pad and route just that one; with a component it seems to pick a pad at random". It was not random:
 Propose for a part writes one proposal per net of that part, and the card always showed the first by id
 ("(+1 more)"), with no way to reach the others.
@@ -841,7 +841,7 @@ Propose for a part writes one proposal per net of that part, and the card always
 - New calls: selecting a pad and reading `O.Net` of a selected pad (`O.Net` is proven on board objects; pad selection
   is not). If Altium selects the whole component on a pad click, select the pad with Shift+click or from the PCB panel.
 
-### 22e. Auto propose on selection (Bjorn, Nov 30; NOT yet run in Altium)
+### 22e. Auto propose on selection (Bjorn, Nov 30; RUN IN ALTIUM Nov 29 evening, all pass)
 "Selecting a part or pad should propose it; then I decide whether to show the ghost."
 - The HUD timer watches the selection (parts and selected pad nets). When it changes to something non-empty, it
   proposes at once, exactly as the Propose button does (pads: their nets; parts: every net), and clears the
@@ -852,3 +852,20 @@ Propose for a part writes one proposal per net of that part, and the card always
   clicking a part therefore drops pending proposals such as the ground-via batches from `gndvias.py`. Turn Auto off
   before working through a batch.
 
+**Run in Altium 26.11.1 (22d + 22e, 000cfaf; fresh Specctra export, Route board 45 s / 48 nets; copilot.py started
+with the HUD's Start copilot):**
+
+| Item | Result |
+|---|---|
+| a. Auto propose | Pass: clicking R6 sent `propose R6` and the card showed `[1 of 2, < > to step] P-001 UART_TX` about 2 s after the click; nothing drawn. Ghost drawn, then R37 clicked: card ILM_12V, `preview_drawn.txt` "none at the moment" (old ghost cleared). Deselect (X, A): no command. (A click on a dark spot of the board did not deselect R37 in Altium, so it sent nothing either.) |
+| b. One pad | Pass with a **plain click**: Jump > Pad SW1-3, click -> `{"cmd":"propose","nets":["DIS_5VRF"]}`, card shows only DIS_5VRF; the Parts row shows SW1. GND pad (C48-2): "propose pad GND: nothing to propose; GND: ground pads join the planes through a via - python tools/route/gndvias.py" |
+| c. Stepping | Pass: R6 card `[1 of 2, < > to step]`; Show ghost 7 lines (P-001); > -> `[2 of 2] P-002 NetD2_A`, ghost cleared, `current.txt` P-002; Show ghost drew P-002 (1 line); < -> back to 1 of 2, ghost cleared |
+| d. Auto: off | Pass: with Auto off, selecting R37 sent no command; Propose then sent `propose R37` -> ILM_12V |
+
+Notes:
+- UART_TX was BLOCKED ("touches LOCKED net") during this run: Bjorn's hand edit earlier in the evening locked it and an
+  undo does not release a lock (by design). Release comes with step 5.
+- **22c finding:** the new DSN has `(control (via_at_smd off))`, yet Freerouting's DIS_5VRF route has a via on SW1-3
+  (an SMD pad on Top); the card warned "via in pad: SW1-3 (prefer a via beside the pad)". The warning works; the
+  Freerouting setting did not stop it here. Not yet looked into.
+- Nothing accepted. End state: dump 0 tracks, 0 vias, 353 unrouted; ghost and proposals cleared; board not saved.
