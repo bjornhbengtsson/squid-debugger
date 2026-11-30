@@ -14,7 +14,7 @@ The thin strip at the top of the HUD shows which: **green** = running, **amber**
 4. Before the first route of the day (or after moving parts): **File » Export » Specctra Design** to
    `route_session\DebugBoard.dsn`, then **Route board** (about 50 s; the HUD keeps working).
 
-## The window, top to bottom (numbers = the picture above)
+## The window, top to bottom (the picture above numbers every part)
 | Section | What it is for |
 |---|---|
 | **Mode** | MANUAL (nothing happens unless you ask) · ASSIST (proposes released nets one by one) · AUTO (also accepts the ones with no doubt) · **Pause** · **Collapse** (only this row and the progress bar) |
