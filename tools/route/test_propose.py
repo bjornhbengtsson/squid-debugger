@@ -84,7 +84,7 @@ def test_pair_partner_is_pulled_in_as_one_proposal(tmp_path):
 
 
 def test_missing_net_missing_file_and_nothing_selected(tmp_path):
-    assert propose.propose([], tmp_path, BOARD, C, CLS) == "propose: select a part first"
+    assert propose.propose([], tmp_path, BOARD, C, CLS) == "propose: select a part or a pad first"
     msg = propose.propose(["R6"], tmp_path, BOARD, C, CLS)                            # no .ses at all
     assert msg.startswith("propose R6: nothing to propose; NetD2_A: no Freerouting result - run ses.py run")
     assert not (tmp_path / "proposals").exists()                                      # nothing invented, nothing written
@@ -132,7 +132,7 @@ def test_propose_command_end_to_end(session):
     log = [json.loads(ln) for ln in (session / "log.jsonl").read_text(encoding="utf-8").splitlines()]
     assert log[-1]["action"] == "propose" and log[-1]["command"]["parts"] == ["R6"]
     command(session, id="H-2", ts="t", cmd="propose", parts=[])
-    assert any("select a part first" in m for m in cp.run_once(session)[2])
+    assert any("select a part or a pad first" in m for m in cp.run_once(session)[2])
 
 
 # ------------------------------------------------------------ Route board
@@ -263,3 +263,39 @@ def test_action_commands_sent_while_down_expire_on_start(session):
     command(session, id="H-3", ts="t2", cmd="propose", parts=["R6"])           # a click after the start is acted on
     msgs = cp.run_once(session, seen=seen)[2]
     assert not any("ignored" in m for m in msgs)
+
+
+# ------------------------------------------------------------ pads and stepping (Bjorn, Nov 30)
+def test_selected_pad_proposes_only_its_net(tmp_path):
+    write_ses(tmp_path, "out.ses", "NetD2_A", "UART_TX")
+    msg = propose.propose([], tmp_path, BOARD, C, CLS, pad_nets=["UART_TX"])
+    assert msg.startswith("proposed 1 for pad UART_TX: UART_TX")
+    assert [p["nets"] for p in pr.load_proposals(tmp_path)] == [["UART_TX"]]
+    msg = propose.propose([], tmp_path, BOARD, C, CLS, pad_nets=["GND"])
+    assert "GND: ground pads join the planes through a via" in msg
+    assert propose.propose([], tmp_path, BOARD, C, CLS) == "propose: select a part or a pad first"
+
+
+def test_next_and_prev_step_through_the_proposals(session):
+    put(session)
+    write_ses(session, "out.ses", "UART_TX", "NetD2_A")
+    cp.run_once(session)
+    command(session, id="H-1", ts="t", cmd="propose", parts=["R6"])
+    state, seen, _ = cp.run_once(session)
+    first = state["proposals"][0]["id"]
+    assert state["proposal_pos"] == (1, 2)
+    assert "[1 of 2, < > to step]" in (session / "state.hud").read_text(encoding="utf-8-sig")
+    command(session, id="H-2", ts="t", cmd="next")
+    state, seen, msgs = cp.run_once(session, seen=seen)
+    assert state["proposals"][0]["id"] != first and state["proposal_pos"] == (2, 2)
+    assert "(2 of 2)" in msgs[-1]
+    assert f"id={state['proposals'][0]['id']}" in (session / "apply.hud").read_text(encoding="utf-8")
+    command(session, id="H-3", ts="t", cmd="next")                          # wraps round
+    state, seen, _ = cp.run_once(session, seen=seen)
+    assert state["proposals"][0]["id"] == first
+    command(session, id="H-4", ts="t", cmd="prev")
+    state, seen, _ = cp.run_once(session, seen=seen)
+    assert state["proposal_pos"] == (2, 2)
+    command(session, id="H-5", ts="t", cmd="propose", parts=["R6"])          # a new Propose starts at the first again
+    state, seen, _ = cp.run_once(session, seen=seen)
+    assert state["proposal_pos"] == (1, 2)

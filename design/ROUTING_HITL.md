@@ -826,3 +826,18 @@ Bjorn saw a Freerouting via placed in SW1 pad 1 (DIS_3V3) and asked to prefer vi
   changing the via-in-pad geometry on placement, or the proposal changing between Accept and the dump. Compare
   `accepted.json` with the next `board_dump.json` for DIS_3V3.
 
+### 22d. Propose for one pad, and stepping through proposals (Bjorn, Nov 30; NOT yet run in Altium)
+Bjorn: "select a pad and route just that one; with a component it seems to pick a pad at random". It was not random:
+Propose for a part writes one proposal per net of that part, and the card always showed the first by id
+("(+1 more)"), with no way to reach the others.
+- **Pad selected:** Propose sends `{"cmd":"propose","nets":[...]}` with the nets of the selected pads only
+  (`Board.SelectecObject`, `ePadObject`, `O.Net`). A GND pad gets "ground pads join the planes through a via -
+  gndvias.py". A part (or its 3D body) selected: every net of the part, as before. The parts rows now also show the
+  part of a selected pad.
+- **< and > buttons** next to Show ghost step through the pending proposals (`{"cmd":"next"}` / `prev`). The
+  orchestrator keeps the current one in `route_session/current.txt`; the card says `[2 of 3, < > to step]`, and the
+  ghost, Accept and `apply.hud` follow the current proposal. Stepping clears the old ghost. A new Propose starts at
+  the first again. 112 tests.
+- New calls: selecting a pad and reading `O.Net` of a selected pad (`O.Net` is proven on board objects; pad selection
+  is not). If Altium selects the whole component on a pad click, select the pad with Shift+click or from the PCB panel.
+

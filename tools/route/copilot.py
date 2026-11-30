@@ -307,7 +307,8 @@ def hud_state_text(state: dict) -> str:
     props = state.get("proposals") or []
     card = proposal.card_text(props[0]) if props else "none"
     if len(props) > 1:
-        card += f"   (+{len(props) - 1} more)"
+        n, of = state.get("proposal_pos") or (1, len(props))
+        card = f"[{n} of {of}, < > to step]  " + card
     lines.append(f"proposal_text={_flat(card)}")
     b = state.get("batch") or {}
     lines.append(f"batch_text={_flat(b.get('text', 'batch: none'))}")
@@ -437,6 +438,26 @@ def _live_board(session: Path) -> tuple[dict, dict]:
     return (live or board), constraints
 
 
+def get_current(session: Path) -> str | None:
+    """The proposal the card, the ghost and Accept work on (route_session/current.txt); None = the first one."""
+    try:
+        return (session / "current.txt").read_text(encoding="utf-8").strip() or None
+    except OSError:
+        return None
+
+
+def set_current(session: Path, pid: str | None) -> None:
+    session.mkdir(parents=True, exist_ok=True)
+    write_atomic(session / "current.txt", (pid or "") + "\n")
+
+
+def order_current_first(proposals: list[dict], current: str | None) -> list[dict]:
+    """The same list turned so the current proposal comes first (everything downstream uses the first one)."""
+    ids = [p["id"] for p in proposals]
+    i = ids.index(current) if current in ids else 0
+    return proposals[i:] + proposals[:i]
+
+
 def act_on(cmd: dict, session: Path) -> tuple[str, str]:
     """Carry out one HUD command. Returns (action for the log, text for the HUD).
     accept: the HUD has ALREADY put the proposal's copper on the board; here it is recorded as accepted copper
@@ -458,10 +479,22 @@ def act_on(cmd: dict, session: Path) -> tuple[str, str]:
         if failed:
             text += f"; NOT recorded: {', '.join(failed)}"
         return "accept_batch", text
-    if kind == "propose":                             # nets of the selected parts -> proposals from the Freerouting results
+    if kind == "propose":                             # nets of the selected parts (or pads) -> proposals from Freerouting
         parts = [str(x) for x in cmd.get("parts") or []]
+        pad_nets = [str(x) for x in cmd.get("nets") or []]
         board, constraints = _live_board(session)
-        return "propose", propose_mod.propose(parts, session, board, constraints, net_classes(constraints, sorted(board["pads"])))
+        set_current(session, None)                    # new proposals: start at the first one
+        return "propose", propose_mod.propose(parts, session, board, constraints,
+                                              net_classes(constraints, sorted(board["pads"])), pad_nets)
+    if kind in ("next", "prev"):                      # step through the pending proposals
+        ids = [p["id"] for p in proposal.load_proposals(session)]
+        if not ids:
+            return kind, "no proposals to step through"
+        cur = get_current(session)
+        i = ids.index(cur) if cur in ids else 0
+        i = (i + (1 if kind == "next" else -1)) % len(ids)
+        set_current(session, ids[i])
+        return kind, f"showing {ids[i]} ({i + 1} of {len(ids)}) - press Show ghost to draw it"
     if kind == "route":                               # "Route board": Freerouting in the background
         return "route", propose_mod.start_route(session)
     if kind not in ("accept", "reject"):
@@ -482,7 +515,7 @@ def act_on(cmd: dict, session: Path) -> tuple[str, str]:
 
 # Commands that change something. Sent while copilot.py was not running, they are NOT carried out when it starts:
 # the board and the proposals may have changed since the click (decision Bjorn, Nov 30). Ask, mode and pause are kept.
-ACTION_COMMANDS = ("accept", "accept_batch", "reject", "propose", "route")
+ACTION_COMMANDS = ("accept", "accept_batch", "reject", "propose", "route", "next", "prev")
 
 
 def log_commands(commands: list[dict], session: Path, now: dt.datetime | None = None,
@@ -565,6 +598,10 @@ def run_once(session: Path = SESSION, heartbeat: int = 0, seen: int = 0, message
     proposals = proposal.load_proposals(session)
     state = build_state(board, constraints, parts_yaml, heartbeat=heartbeat, messages=messages[-10:],
                         dump=dump, owner_records=owner_records, proposals=proposals)
+    if state["proposals"]:
+        ids = sorted(r["id"] for r in state["proposals"])
+        state["proposals"] = order_current_first(state["proposals"], get_current(session))
+        state["proposal_pos"] = (ids.index(state["proposals"][0]["id"]) + 1, len(ids))
     current = state["proposals"][0]["id"] if state["proposals"] else None
     shown = next((p for p in proposals if p["id"] == current and not p.get("error")), None)
     write_atomic(session / "preview.hud", proposal.preview_text(shown))
