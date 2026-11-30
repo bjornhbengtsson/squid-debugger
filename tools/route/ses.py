@@ -158,7 +158,7 @@ def pairs_of(constraints: dict) -> dict[str, str]:
 
 
 def write_proposals(nets: dict[str, dict], names: list[str], session: Path = SESSION,
-                    pairs: dict[str, str] | None = None) -> list[str]:
+                    pairs: dict[str, str] | None = None, sources: dict[str, str] | None = None) -> list[str]:
     """One proposal file per named net, replacing the pending ones (accepted/ and rejected/ are left alone).
     A net of a differential pair brings its partner into the SAME proposal: the pair is judged and accepted as one."""
     pairs = pairs or {}
@@ -180,7 +180,7 @@ def write_proposals(nets: dict[str, dict], names: list[str], session: Path = SES
     for k, group in enumerate(groups, start=1):
         pid = f"P-{k:03d}"
         route = {"tracks": [o for n in group for o in nets[n]["tracks"]], "vias": [o for n in group for o in nets[n]["vias"]]}
-        (folder / f"{pid}.json").write_text(json.dumps(to_proposal(pid, " + ".join(group), route), indent=1) + "\n", encoding="utf-8")
+        (folder / f"{pid}.json").write_text(json.dumps(to_proposal(pid, " + ".join(group), route, (sources or {}).get(group[0], "freerouting")), indent=1) + "\n", encoding="utf-8")
         written.append(pid)
     return written
 
