@@ -1015,3 +1015,21 @@ Thermal-pad vias (eFuse 0.33 mm, TPS2121 0.25 mm): the pad's own mask opening st
 bottom is tented by the rule. Tented-only vias in pads can let solder wick down at reflow; if paste voids show up,
 the alternatives are plugged + capped vias (VIPPO, extra fab cost) or smaller paste windows on the thermal pad.
 Fab notes: say "vias tented both sides" in the order notes and check the Gerber solder-mask layers have no via openings.
+
+## 26. HUD restyle (Dec 1; NOT yet run in Altium)
+Bjorn asked for a first version that looks like Altium and has blocks that make sense. Layout is now data:
+`tools/altium/hud_dfm.py` writes `copilot_hud.dfm` (change it there and regenerate; colours mirrored as constants in
+`copilot_hud.pas`).
+- Dark theme (Altium dark grey, blue accent). Sections are TPanels with `Align = alTop`, top to bottom: mode + progress,
+  PROPOSAL, SELECTION, PARTS IN PLAY (a tab: click its header, closed by default, the header shows what is selected),
+  BOARD AND CHECKS, footer (message + heartbeat). Only heights change at run time: `FitHeight` sets the form height,
+  Collapse keeps the top section.
+- Buttons are flat TPanels (OnClick + `FlatDown` / `FlatUp` for the pressed colour; Tag = 1 = blue primary: Accept,
+  Start copilot, the active mode pill). The mode pills are coloured, no [ ] markers (they come back if colours fail).
+- Progress bar is two panels (fill width from the # share of `progress_bar`). Checks are 8 rows with coloured
+  OK / ! / X / -- markers. A 3 px strip at the very top: green running, amber heartbeat stopped, red no state.
+- The URL text box is gone; each part row has **Copy** (datasheet link to the clipboard through a TEdit placed off
+  the form at Left -1000). Message line wraps to 2 lines.
+- Unproven in this Altium: nested panels with `Align`, OnMouseDown/OnMouseUp on a TPanel (handler parameter types
+  TMouseButton / TShiftState), `Sender.Color` on a TObject, clipboard through an off-form TEdit.
+
