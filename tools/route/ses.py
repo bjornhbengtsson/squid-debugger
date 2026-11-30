@@ -257,6 +257,11 @@ def find_cli() -> Path | None:
     return None
 
 
+def copper_file(ses_path: Path) -> Path:
+    """The free copper a .ses result was routed around (written by run_freerouting next to it)."""
+    return ses_path.with_name(ses_path.stem + ".copper.json")
+
+
 def run_freerouting(dsn: Path = DSN, ses: Path = SES, passes: int = 20, constraints_path: Path = cp.CONSTRAINTS,
                     suggest: bool = False) -> dict:
     """Patch the exported .dsn with the class rules, run Freerouting on the patched copy, return what was done.
@@ -278,10 +283,20 @@ def run_freerouting(dsn: Path = DSN, ses: Path = SES, passes: int = 20, constrai
     work = ses.parent / ("in_suggest.dsn" if suggest else "in.dsn")
     work.write_text(patched, encoding="utf-8")
     ignore = ",".join((constraints.get("freerouting") or {}).get("ignore_net_classes") or ["GND"])
-    cmd = [str(cli), "-de", str(work), "-do", str(ses), f"--router.autorouter.max_passes={passes}",
+    # The board's free copper as the copilot last saw it: what this result was routed around. propose.py compares
+    # it with the copper at Propose time to mark a result STALE (content, not file times: an undo rewrites files).
+    snap = bridge.load_snapshot(ses.parent.parent)
+    copper_now = json.dumps({"copper": snap if snap is not None else {}})
+    # Freerouting writes to a side file that replaces the old result only when the run succeeded, so the previous
+    # result stays usable (and Propose keeps working) while a run is going on, or after a failed run.
+    part = ses.with_name(ses.stem + "_new" + ses.suffix)
+    cmd = [str(cli), "-de", str(work), "-do", str(part), f"--router.autorouter.max_passes={passes}",
            f"--router.autorouter.ignore_net_classes={ignore}"]
     with open(ses.with_suffix(".log"), "w", encoding="utf-8") as log:
         code = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=ses.parent).returncode
+    if code == 0 and part.exists():
+        os.replace(part, ses)
+        cp.write_atomic(copper_file(ses), copper_now + "\n")
     return {"exit_code": code, "ignored": ignore, "classes": summary, "log": str(ses.with_suffix(".log"))}
 
 
