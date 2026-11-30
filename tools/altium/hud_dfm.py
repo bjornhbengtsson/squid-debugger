@@ -70,13 +70,16 @@ def button(name, l, t, w, caption, click, h=22, primary=False, bold=False):
     return panel(name, l, t, w, h, PRIMARY if primary else BTN, caption, extra)
 
 
-def section(name, top, height, color, children, header=None, header_click=None):
+def section(name, top, height, color, children, header=None, header_click=None, header_label=None):
+    # header_label goes INSIDE the header panel: a TLabel next to it on the section would be painted over by the
+    # panel (a TLabel draws on its parent, under every windowed child). Seen in Altium on the first restyle run.
     kids = []
     if header is not None:
         hdr_extra = ["Alignment = taLeftJustify"] + font(TEXT, True, -11)
         if header_click:
             hdr_extra += ["Cursor = crHandPoint", f"OnClick = {header_click}"]
-        kids.append(panel(name + "Hdr", 0, 0, W, 22, HDR, header, hdr_extra))
+        kids.append(panel(name + "Hdr", 0, 0, W, 22, HDR, header, hdr_extra,
+                          [header_label] if header_label else None))
     kids += children
     return panel(name, 0, top, W, height, color, "", ["Align = alTop"], kids)
 
@@ -99,7 +102,6 @@ top = section("secTop", 0, TOP_H, BG, [
 ])
 
 prop = section("secProp", TOP_H, PROP_H, BG, [
-    label("lblPropHdr", 8, 4, 300, 15, "PROPOSAL", TEXT, True, size=-11),
     button("btnPrev", 386, 2, 32, "<", "btnPrevClick", h=18),
     button("btnNext", 420, 2, 32, ">", "btnNextClick", h=18),
     label("lblProp", 8, 28, 444, 48, "none", TEXT, wrap=True),
@@ -111,7 +113,7 @@ prop = section("secProp", TOP_H, PROP_H, BG, [
     label("lblBatch", 8, 112, 210, 16, "batch: none", DIM),
     button("btnBatch", 224, 108, 130, "Accept batch (0)", "btnBatchClick"),
     button("btnRoute", 358, 108, 94, "Route board", "btnRouteClick"),
-], header="")
+], header="", header_label=label("lblPropHdr", 8, 4, 300, 15, "PROPOSAL", TEXT, True, size=-11))
 
 sel = section("secSel", TOP_H + PROP_H, SEL_H, BG, [
     button("btnPropose", 8, 28, 100, "Propose", "btnProposeClick"),
@@ -129,12 +131,12 @@ for i in range(1, 5):
              button(f"btnLay{i}", 310, y, 90, "Layout", f"btnLay{i}Click"),
              button(f"btnNotes{i}", 404, y, 48, "Notes", f"btnNotes{i}Click")]
 parts = section("secParts", TOP_H + PROP_H + SEL_H, PARTS_CLOSED, BG, [
-    label("lblPartsHdr", 8, 4, 444, 15, "> PARTS IN PLAY", TEXT, True, click="pnlPartsHdrClick", size=-11),
     button("btnSch", 8, 28, 200, "Schematic", "btnSchClick"),
     label("lblMore", 216, 32, 236, 16, "", DIM),
     *rows,
     label("lblNotes", 8, 162, 444, 122, "", TEXT, wrap=True),
-], header="", header_click="pnlPartsHdrClick")
+], header="", header_click="pnlPartsHdrClick",
+   header_label=label("lblPartsHdr", 8, 4, 444, 15, "> PARTS IN PLAY", TEXT, True, click="pnlPartsHdrClick", size=-11))
 
 checks = []
 for i in range(1, N_CHECKS + 1):

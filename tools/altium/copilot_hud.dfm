@@ -215,21 +215,21 @@ object CopilotHudForm: TCopilotHudForm
       Font.Name = 'Segoe UI'
       Font.Style = [fsBold]
       ParentFont = False
-    end
-    object lblPropHdr: TLabel
-      Left = 8
-      Top = 4
-      Width = 300
-      Height = 15
-      AutoSize = False
-      Caption = 'PROPOSAL'
-      Transparent = True
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = 14474460
-      Font.Height = -11
-      Font.Name = 'Segoe UI'
-      Font.Style = [fsBold]
-      ParentFont = False
+      object lblPropHdr: TLabel
+        Left = 8
+        Top = 4
+        Width = 300
+        Height = 15
+        AutoSize = False
+        Caption = 'PROPOSAL'
+        Transparent = True
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = 14474460
+        Font.Height = -11
+        Font.Name = 'Segoe UI'
+        Font.Style = [fsBold]
+        ParentFont = False
+      end
     end
     object btnPrev: TPanel
       Left = 386
@@ -592,23 +592,23 @@ object CopilotHudForm: TCopilotHudForm
       ParentFont = False
       Cursor = crHandPoint
       OnClick = pnlPartsHdrClick
-    end
-    object lblPartsHdr: TLabel
-      Left = 8
-      Top = 4
-      Width = 444
-      Height = 15
-      AutoSize = False
-      Caption = '> PARTS IN PLAY'
-      Transparent = True
-      Font.Charset = DEFAULT_CHARSET
-      Font.Color = 14474460
-      Font.Height = -11
-      Font.Name = 'Segoe UI'
-      Font.Style = [fsBold]
-      ParentFont = False
-      Cursor = crHandPoint
-      OnClick = pnlPartsHdrClick
+      object lblPartsHdr: TLabel
+        Left = 8
+        Top = 4
+        Width = 444
+        Height = 15
+        AutoSize = False
+        Caption = '> PARTS IN PLAY'
+        Transparent = True
+        Font.Charset = DEFAULT_CHARSET
+        Font.Color = 14474460
+        Font.Height = -11
+        Font.Name = 'Segoe UI'
+        Font.Style = [fsBold]
+        ParentFont = False
+        Cursor = crHandPoint
+        OnClick = pnlPartsHdrClick
+      end
     end
     object btnSch: TPanel
       Left = 8
