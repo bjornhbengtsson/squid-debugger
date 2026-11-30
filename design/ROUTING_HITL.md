@@ -752,3 +752,15 @@ Observations:
   were routed on. A content check (is the copper now the same as when the result was made) would fix it.
 - The message line is one line in the HUD and long skip lists are cut off; the full text is in `state.hud`.
 - The board was not saved; it has no copper.
+
+### 22a. The three follow-ups from the first run, fixed (Nov 30; unit-tested, NOT yet run in Altium)
+- **False STALE after an undo:** STALE is now decided by copper *content*. `ses.py run` / `suggest` record the free
+  copper the result was routed around in `fr/out.copper.json` / `fr/suggest.copper.json`; Propose compares it with
+  `copper_snapshot.json`. Accepting a route and undoing it leaves the copper as it was, so the result is not stale.
+  A result without that file (made before this change) still falls back to file times.
+- **Nets that already have copper are skipped**, accepted or drawn by hand: "UART_TX: already has copper on the
+  board". Proposing them again would put a second route on top of the first.
+- **Propose during a Route board run:** Freerouting now writes to `fr/out_new.ses`, which replaces `fr/out.ses` only
+  when the run succeeded. The previous result stays usable during a run and after a failed one.
+- 105 tests.
+

@@ -839,6 +839,12 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** routing only the selected nets on each click (a full Freerouting run takes about a minute, too slow
   for a click); a terminal command per net (the old way).
 
+## 53. Propose: three fixes after the first run (Nov 30; NOT yet run in Altium)
+- A route is called out of date (STALE) only when the copper on the board really differs from what it was routed
+  around. Before, undoing a test route was enough to mark every result stale.
+- A net that already has copper on the board is no longer proposed a second time.
+- Propose keeps working while Freerouting is running: the new result replaces the old one only when it is complete.
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

@@ -1,6 +1,7 @@
 """The HUD's Propose and Route board buttons (design/ROUTING_HITL.md section 22)."""
 import json
 import os
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -8,10 +9,12 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bridge  # noqa: E402
 import copilot as cp  # noqa: E402
 import propose  # noqa: E402
 import proposal as pr  # noqa: E402
 from test_accept import command, put  # noqa: E402
+from test_bridge import track  # noqa: E402
 
 OX, OY = pr.ORIGIN_MILS
 C = {"fab": {"clearance_preferred": 0.15},
@@ -153,3 +156,64 @@ def test_route_runs_in_the_background_one_at_a_time(tmp_path):
     propose.start_route(tmp_path, [sys.executable, "-c", "raise SystemExit(3)"])
     time.sleep(1.0)
     assert "FAILED (exit code 3)" in (propose.poll_route(tmp_path) or "")
+
+
+# ------------------------------------------------------------ follow-ups from the first Altium run (Nov 29)
+def snapshot(session, copper):
+    (session / "copper_snapshot.json").write_text(bridge.snapshot_text(copper, 1), encoding="utf-8")
+
+
+def test_stale_by_content_not_file_time(tmp_path):
+    write_ses(tmp_path, "out.ses", "NetD2_A", "UART_TX")
+    t = bridge.free_copper({"tracks": [track("CAN_INT", 0, 0, 50, 0)]})
+    (tmp_path / "fr" / "out.copper.json").write_text(json.dumps({"copper": {}}), encoding="utf-8")
+    snapshot(tmp_path, {})
+    future = time.time() + 60
+    for f in ("copper_snapshot.json", "accepted.json"):                       # an undo rewrote these files...
+        (tmp_path / f).write_text((tmp_path / f).read_text(encoding="utf-8") if (tmp_path / f).exists() else "{}", encoding="utf-8")
+        os.utime(tmp_path / f, (future, future))
+    propose.propose(["R6"], tmp_path, BOARD, C, CLS)
+    assert pr.load_proposals(tmp_path)[0]["source"] == "freerouting"           # ...but the copper is the same: not stale
+    snapshot(tmp_path, t)                                                      # real copper change elsewhere
+    propose.propose(["R6"], tmp_path, BOARD, C, CLS)
+    assert pr.load_proposals(tmp_path)[0]["source"] == "freerouting, " + propose.STALE
+
+
+def test_net_with_copper_on_the_board_is_skipped(tmp_path):
+    write_ses(tmp_path, "out.ses", "NetD2_A", "UART_TX")
+    snapshot(tmp_path, bridge.free_copper({"tracks": [track("UART_TX", 0, 0, 50, 0)]}))
+    msg = propose.propose(["R6"], tmp_path, BOARD, C, CLS)
+    assert msg == "proposed 1 for R6: NetD2_A; skipped UART_TX: already has copper on the board"
+    assert pr.load_proposals(tmp_path)[0]["nets"] == ["NetD2_A"]
+
+
+def test_run_keeps_the_old_result_until_the_new_one_is_complete(tmp_path, monkeypatch):
+    import ses
+    fr = tmp_path / "fr"
+    write_ses(tmp_path, "out.ses", "NetD2_A")
+    old = (fr / "out.ses").read_text(encoding="utf-8")
+    snapshot(tmp_path, {})
+    dsn = tmp_path / "DebugBoard.dsn"
+    dsn.write_text("(pcb x (structure (rule (width 7.874) (clearance 5))) (network))", encoding="utf-8")
+    monkeypatch.setattr(ses, "find_cli", lambda: Path("freerouting"))
+    monkeypatch.setattr(ses, "patch_dsn", lambda text, c: (text, {"_clearance_mil": 5.9}))
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        out = Path(cmd[cmd.index("-do") + 1])
+        seen["during"] = (fr / "out.ses").read_text(encoding="utf-8")      # the old result is still there mid-run
+        seen["target"] = out.name
+        out.write_text(old.replace("NetD2_A", "UART_TX"), encoding="utf-8")
+        return subprocess.CompletedProcess(cmd, 0)
+    monkeypatch.setattr(ses.subprocess, "run", fake_run)
+    ses.run_freerouting(dsn=dsn, ses=fr / "out.ses")
+    assert seen == {"during": old, "target": "out_new.ses"}
+    assert "UART_TX" in (fr / "out.ses").read_text(encoding="utf-8") and not (fr / "out_new.ses").exists()
+    assert json.loads((fr / "out.copper.json").read_text(encoding="utf-8")) == {"copper": {}}
+
+    def failing(cmd, **kw):
+        Path(cmd[cmd.index("-do") + 1]).write_text("(session half", encoding="utf-8")
+        return subprocess.CompletedProcess(cmd, 1)
+    monkeypatch.setattr(ses.subprocess, "run", failing)
+    ses.run_freerouting(dsn=dsn, ses=fr / "out.ses")
+    assert "UART_TX" in (fr / "out.ses").read_text(encoding="utf-8")         # a failed run does not replace it

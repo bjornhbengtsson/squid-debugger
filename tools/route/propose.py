@@ -7,7 +7,10 @@ pads, and the routes Freerouting already produced for them are written as propos
     them "suggestion only" through their net class, as before
   - GND is skipped (planes; ground vias come from gndvias.py), and so is a net with fewer than two pads
   - a net that is not in the result file, or a missing result file, is named in the message. Nothing is invented.
-  - a result older than the last copper change on the board is still proposed, marked STALE on the card.
+  - a net that already has free copper on the board (accepted or drawn by hand) is skipped and named
+  - a result routed around different copper than the board has now is still proposed, marked STALE on the card.
+    The copper is compared by content (fr/out.copper.json, written by ses.py run, against copper_snapshot.json), so
+    accepting and then undoing a route does not make a result stale. Results without that file: file times.
 Pending proposals are replaced, as `ses.py take` does.
 
 Route board: {"cmd":"route"} starts `ses.py run` as a separate process, so the orchestrator's 1 s loop keeps going.
@@ -15,12 +18,14 @@ One run at a time. poll_route() reports when it has finished.
 """
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bridge  # noqa: E402
 import guide  # noqa: E402
 
 STALE = "STALE: routed before the last copper change"
@@ -46,6 +51,23 @@ def nets_of_parts(board: dict, parts: list[str]) -> tuple[list[str], list[str]]:
     return nets, notes
 
 
+def _routed_around(ses_path: Path) -> dict | None:
+    """The free copper a result was routed around, or None when the result has no record of it."""
+    path = ses_path.with_name(ses_path.stem + ".copper.json")
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))["copper"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def is_stale(ses_path: Path, session: Path, copper_now: dict | None) -> bool:
+    """True when the board's free copper differs from what the result was routed around."""
+    before = _routed_around(ses_path)
+    if before is not None:
+        return bool(bridge.diff_copper(before, copper_now or {}))
+    return ses_path.stat().st_mtime < _last_copper_change(session)      # older results: fall back to file times
+
+
 def _last_copper_change(session: Path) -> float:
     times = [p.stat().st_mtime for p in (session / "copper_snapshot.json", session / "accepted.json") if p.exists()]
     return max(times) if times else 0.0
@@ -65,9 +87,12 @@ def propose(parts: list[str], session: Path, board: dict, constraints: dict, net
     files = {False: session / "fr" / "out.ses", True: session / "fr" / "suggest.ses"}
     hints = {False: "run ses.py run", True: "run ses.py suggest"}
     loaded: dict[bool, dict | None] = {}
-    changed = _last_copper_change(session)
+    copper_now = bridge.load_snapshot(session)
     routes, sources, skipped = {}, {}, list(notes)
     for net in nets:
+        if (copper_now or {}).get(net):
+            skipped.append(f"{net}: already has copper on the board")
+            continue
         hand = str((classes.get(net_class.get(net, "")) or {}).get("route_mode", "")).startswith("hand")
         if hand not in loaded:
             path = files[hand]
@@ -80,7 +105,7 @@ def propose(parts: list[str], session: Path, board: dict, constraints: dict, net
             skipped.append(f"{net}: no Freerouting result - {hints[hand]}")
             continue
         routes[net] = result[net]
-        stale = files[hand].stat().st_mtime < changed
+        stale = is_stale(files[hand], session, copper_now)
         sources[net] = "freerouting, " + STALE if stale else "freerouting"
     names = [n for n in nets if n in routes]
     if not names:
