@@ -308,6 +308,9 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   FitHeight (TForm.Monitor works: top 0, height 1080) RUN IN ALTIUM Dec 1, all pass (HITL 26b). TentVias VERIFIED (priority 1,
   16 vias). copilot_spike.pas is Document3 of RouterCopilot.PrjScr. Test Queries / other scripts need the HUD closed. Open: old V0 net names in the
   Altium width rules 2A Routing / 1A Routing scopes (match nothing); default solder mask expansion 10 mil (fab: ~2 mil).
+- VIAS REMOVED (Dec 1, changelog #60): Bjorn had all 16 vias deleted (the TPS2121 U3/U5/U7/U8 via-in-pad stubs; no others)
+  with board_setup.pas RunRemoveVias (one undo step). Board NOT saved at that point. TPS2121 datasheet wants vias under
+  the power pins: they come back at routing. A footprint update from the library would restore the stubs.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.

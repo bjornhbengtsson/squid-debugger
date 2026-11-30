@@ -1,6 +1,6 @@
 { Board setup for routing (design/ROUTING_HITL.md section 15). Run once each, by hand, from File > Run Script.
   RunRulesProbe is READ-ONLY. RunWidthRule CHANGES ONE DESIGN RULE (the catch-all routing width) and nothing else.
-  Neither touches copper, parts, text or layers.
+  Neither touches copper, parts, text or layers. RunRemoveVias (end of file) DELETES every via (Bjorn, Dec 1).
   Calls already run in this Altium (place_v1.pas NoRooms): board iterator over eRuleObject, O.RuleKind,
   eRule_ConfinementConstraint. NEW here: eRule_MaxMinWidth, O.Name, O.Scope1Expression, O.Enabled,
   MinWidth / MaxWidth / FavoredWidth [layer]. An undeclared identifier stops the script: Run > Stop. }
@@ -78,4 +78,43 @@ Begin
   Board.BoardIterator_Destroy(It);
   PCBServer.PostProcess;
   ShowMessage('RunWidthRule: ' + IntToStr(N) + ' rule(s) set to 0.15 / 0.20 / 2.00 mm. Run RunRulesProbe to read it back.');
+End;
+
+{ DELETES EVERY VIA ON THE BOARD (Bjorn, Dec 1): the 16 via-in-pad stubs inside the TPS2121 footprints U3/U5/U7/U8
+  (vendor footprint; PlaceV1 Vias() only resizes them, it never adds any) and any free via. Only calls already run in
+  this Altium: component group iterator on eViaObject (place_v1.pas Vias), C.RemovePCBObject + Board.RemovePCBObject
+  (place_v1.pas SeatModel), O.InComponent. One undo step (Ctrl+Z brings them back). Updating the TPS2121 footprint
+  from the library would bring them back too. Does not save the board. }
+Procedure RunRemoveVias;
+Var Board : IPCB_Board; It : IPCB_BoardIterator; G : IPCB_GroupIterator; C : IPCB_Component; Vi : IPCB_Via;
+    CL, VL, FL : TInterfaceList; I : Integer; Owners : String;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin ShowMessage('Open DebugBoard.PcbDoc first'); Exit; End;
+  CL := TInterfaceList.Create; VL := TInterfaceList.Create; FL := TInterfaceList.Create; Owners := '';
+  It := Board.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(eComponentObject)); It.AddFilter_LayerSet(AllLayers); It.AddFilter_Method(eProcessAll);
+  C := It.FirstPCBObject;
+  While C <> Nil Do Begin
+    G := C.GroupIterator_Create; G.AddFilter_ObjectSet(MkSet(eViaObject));
+    Vi := G.FirstPCBObject;
+    If Vi <> Nil Then Owners := Owners + ' ' + C.Name.Text;
+    While Vi <> Nil Do Begin CL.Add(C); VL.Add(Vi); Vi := G.NextPCBObject; End;
+    C.GroupIterator_Destroy(G);
+    C := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+  It := Board.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(eViaObject)); It.AddFilter_LayerSet(AllLayers); It.AddFilter_Method(eProcessAll);
+  Vi := It.FirstPCBObject;
+  While Vi <> Nil Do Begin If Not Vi.InComponent Then FL.Add(Vi); Vi := It.NextPCBObject; End;
+  Board.BoardIterator_Destroy(It);
+  PCBServer.PreProcess;
+  For I := 0 To VL.Count - 1 Do Begin C := CL.Items[I]; C.RemovePCBObject(VL.Items[I]); Board.RemovePCBObject(VL.Items[I]); End;
+  For I := 0 To FL.Count - 1 Do Board.RemovePCBObject(FL.Items[I]);
+  PCBServer.PostProcess;
+  Board.ViewManager_FullUpdate;
+  ShowMessage('RunRemoveVias: ' + IntToStr(VL.Count) + ' vias removed from parts (' + Trim(Owners) + '), ' + IntToStr(FL.Count)
+    + ' free vias removed. Ctrl+Z undoes it. Board not saved.');
+  CL.Free; VL.Free; FL.Free;
 End;

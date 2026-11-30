@@ -925,6 +925,17 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   titles now sit inside their header bars (generator fixed too). Seen: the D4-D7 datasheet link in parts.yaml gives a
   404 on littelfuse.com.
 
+## 60. Vias removed from the board (Dec 1; run in Altium)
+- **What:** all 16 vias on the board were deleted: the 4 via-in-pad stubs in each TPS2121 footprint (U3, U5, U7, U8).
+  There were no other vias. New script `RunRemoveVias` in `tools/altium/board_setup.pas` (RouterCopilot.PrjScr), one
+  undo step. The board is not saved yet.
+- **Why:** Bjorn asked to clear the current vias off the board before routing.
+- **Watch:** the TPS2121 datasheet (§12 Layout, parts.yaml notes) asks for vias under the power pins for current and
+  heat, so these need to come back at routing in some form. Updating the TPS2121 footprint from the library brings the
+  stubs back; PlaceV1 only resizes vias, it never adds them. The TentVias rule now matches nothing until vias return.
+- **Alternatives:** keep the vendor stubs (0.25 / 0.52 mm, tented); vias next to the pads (dog-bone) placed while
+  routing; filled and capped via-in-pad (extra fab cost); a library footprint without vias so they cannot come back.
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.
