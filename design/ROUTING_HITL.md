@@ -1061,3 +1061,27 @@ End: copilot.py stopped, HUD open, D5 deselected, no copper added, PcbDoc not sa
   Known: the first click on the board after using the HUD only activates the PCB window (the HUD took focus);
   not fixed (needs a non-activating window, no API for it found yet).
 
+### 26b. Run in Altium 26.11.1 (main 1ab637a: PRs #19 + #20; Nov 30; nothing saved)
+127 tests pass. HUD closed and copilot_hud.pas not open before the run.
+- **Setup note:** at the start Altium asked to reload DebugBoard.PcbDoc ("modified at 9:04:40 AM"): only the file time
+  had changed (a git stash/pop during a rebase; same bytes). Answered No, so the open board stayed as it was.
+
+| Item | Result |
+|---|---|
+| a. SpikeMonitor | Pass: "Monitor top 0, height 1080, form top 130, form height 265". copilot_spike.pas is not in RouterCopilot.PrjScr (removed in 9eb72a9) and Browse only opens .PrjScr files, so it was added for the run (Add Existing to Project) and excluded again (Exclude from project, file kept); the .PrjScr on disk is unchanged. Monitor.Height is the full screen (taskbar included) |
+| b. RunCopilotHud | Pass: loads, no error |
+| c. Board header | Pass: Dump board and Auto: off sit in the dark BOARD AND CHECKS bar on the right; "Owners: locked 0 released 0 pending 0 unassigned 98" in full on its own row. Dump board -> "full dump 1: 0 tracks, 0 arcs, 0 vias, 0 areas, 353 unrouted, 1413 ms"; Auto: off -> on -> off |
+| d. Stay on screen | Pass: HUD dragged so its bottom was near the screen bottom (taskbar auto-hidden on this PC); opening PARTS IN PLAY moved it up (top about 470 -> 190 px), bottom stayed on screen, top on screen. Closing the tab left it in place. Collapse / Expand work |
+| e. D5 links | Pass: header "(D5 - Input TVS)"; Datasheet -> HUD "opened in the browser", Chrome shows TVS-Diode-SMBJ-Datasheet.pdf (that tab was also open from the last run); Copy -> clipboard has https://www.littelfuse.com/assetdocs/tvs-diodes-smbj-series-datasheet?assetguid=ba555e99-a12d-4f72-a0b6-86b06c67171e (read with Get-Clipboard, not Notepad) |
+| f. TentVias | Pass: Mask > Solder Mask Expansion: TentVias, scope IsVia, Tented ticked (bottom linked, ticked), expansion 0; Priorities: 1 TentVias, 2 SolderMaskExpansion. Test Queries: expression 16, applicable 16, expression and rule priority 16. SolderMaskExpansion: All, 10 mil, not tented. Cancelled, nothing changed |
+
+- **Found:** Test Queries with the HUD open fails: "Another script executing now. Scripting system is not able to execute
+  more than one script simultaneously." Close the HUD first (it worked after that). The HUD (stay on top) also covers
+  the Rules dialog; drag the dialog aside.
+End: HUD closed, copilot.py not running, nothing selected, no copper added, PcbDoc not saved.
+- Decisions after 26b (Dec 1): copilot_spike.pas is back in RouterCopilot.PrjScr as Document3 (no procedure names
+  clash with the HUD or board_setup), so new API calls can be tried from File » Run Script without editing the project.
+  FitHeight keeps using Monitor.Height minus 48 px (the taskbar margin); the work area is a TRect record, which is an
+  untested type in this scripting, and the margin is harmless with an auto-hidden taskbar. The guide now says the
+  HUD must be closed for Test Queries and other scripts.
+
