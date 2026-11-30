@@ -96,15 +96,33 @@ def is_hand_class(net: str, net_class: dict[str, str], constraints: dict) -> boo
     return str(cls.get("route_mode", "")).startswith("hand")
 
 
+JUST_ACCEPTED_S = 15     # seconds a just-accepted net is not proposed again while its copper is not in a dump yet
+
+
+def mark_accepted(flow: dict, nets, now: float) -> None:
+    """Remember nets that were just accepted (found Nov 29 in Altium, HITL 23 c: the accept command is read in the same
+    tick as the assist step, BEFORE the dump that shows the new copper, so assist proposed the accepted net again)."""
+    recent = flow.setdefault("just_accepted", {})
+    for n in nets:
+        recent[n] = now
+
+
+def recently_accepted(flow: dict, now: float) -> set[str]:
+    recent = {n: t for n, t in (flow.get("just_accepted") or {}).items() if now - float(t) < JUST_ACCEPTED_S}
+    flow["just_accepted"] = recent
+    return set(recent)
+
+
 def next_released(owners: dict[str, str], session: Path, net_class: dict[str, str], constraints: dict,
-                  skip: list[str]) -> list[str]:
+                  skip: list[str], recent: set[str] | None = None) -> list[str]:
     """RELEASED nets still to route, in the order assist proposes them. A net is left out when it already has copper
-    on the board, was rejected in this flow (skip), or is GND (ground vias come from gndvias.py)."""
-    copper = bridge.load_snapshot(session) or {}       # the board as last dumped (an Accept dumps before it reports)
+    on the board, was rejected in this flow (skip), was accepted a moment ago (recent: its copper is not in a dump
+    yet), or is GND (ground vias come from gndvias.py)."""
+    copper = bridge.load_snapshot(session) or {}       # the board as last dumped
     # Not accepted.json: it keeps the keys of accepts that were undone later (seen Nov 30), which would skip a net
     # that has no copper any more.
     todo = [n for n, s in owners.items()
-            if s == "RELEASED" and n != "GND" and n not in skip and not copper.get(n)]
+            if s == "RELEASED" and n != "GND" and n not in skip and n not in (recent or set()) and not copper.get(n)]
     return sorted(todo, key=lambda n: _priority(n, net_class, constraints))
 
 
@@ -115,7 +133,8 @@ def assist_step(flow: dict, owners: dict[str, str], pending: int, session: Path,
     import propose as propose_mod
     if flow["mode"] == "manual" or flow["paused"] or pending:
         return None
-    todo = next_released(owners, session, net_class, constraints, flow["skip"])
+    import time
+    todo = next_released(owners, session, net_class, constraints, flow["skip"], recently_accepted(flow, time.time()))
     if not todo:
         return None
     tried = []

@@ -433,6 +433,15 @@ def _record_accept(pid: str, lock: bool, session: Path) -> str:
     return ""
 
 
+def _mark_accepted(session: Path, nets: list[str]) -> None:
+    """Assist / Auto must not propose these nets again before the dump that shows their copper (flow.mark_accepted)."""
+    if not nets:
+        return
+    flow = flow_mod.load_flow(session)
+    flow_mod.mark_accepted(flow, nets, time.time())
+    flow_mod.save_flow(session, flow, write_atomic)
+
+
 def _live_board(session: Path) -> tuple[dict, dict]:
     """(board with the live pads when there is a dump or a pads cache, constraints)."""
     board, constraints, _ = load_inputs()
@@ -470,6 +479,7 @@ def act_on(cmd: dict, session: Path) -> tuple[str, str]:
     kind = cmd.get("cmd")
     if kind == "accept_batch":
         ids = [str(i) for i in cmd.get("proposals") or []]
+        nets_of = {p["id"]: p.get("nets") or [] for p in proposal.load_proposals(session) if not p.get("error")}
         done, failed = [], []
         stamp = dt.datetime.now().isoformat(timespec="seconds")
         with open(session / "log.jsonl", "a", encoding="utf-8") as fh:
@@ -478,6 +488,7 @@ def act_on(cmd: dict, session: Path) -> tuple[str, str]:
                 (failed if why else done).append(pid)
                 fh.write(json.dumps({"received": stamp, "who": "engineer", "action": "accept" if not why else "accept_unknown",
                                      "proposal": pid, "batch": cmd.get("id"), **({"why": why} if why else {})}) + "\n")
+        _mark_accepted(session, [n for pid in done for n in nets_of.get(pid, [])])
         text = f"accepted batch of {len(done)}: " + ", ".join(done[:6]) + (f" (+{len(done) - 6} more)" if len(done) > 6 else "")
         if failed:
             text += f"; NOT recorded: {', '.join(failed)}"
@@ -540,7 +551,10 @@ def act_on(cmd: dict, session: Path) -> tuple[str, str]:
         return "logged_only", f"logged: {kind or '?'} {detail}".strip() + " (not acted on yet)"
     pid = str(cmd.get("proposal") or "")              # "id" is the command's own id (H-12), added by the HUD
     if kind == "accept":
+        nets = next((p["nets"] for p in proposal.load_proposals(session) if p["id"] == pid and not p.get("error")), [])
         why = _record_accept(pid, bool(cmd.get("lock")), session)
+        if not why and nets:
+            _mark_accepted(session, nets)
         if why:
             return ("accept_unknown" if why.startswith("no proposal") else "accept_unreadable"), f"accept: {why}"
         return ("accept_lock" if cmd.get("lock") else "accept"), f"accepted {pid}" + (" and locked" if cmd.get("lock") else "")
