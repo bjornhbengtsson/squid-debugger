@@ -1,5 +1,7 @@
 # Squid Debugger
 
+<p align="center"><img src="docs/img/pcb_3d.gif" width="760" alt="Squid Debugger V1 PCB in Altium 3D: bottom artwork, then the top side"></p>
+
 Bench and flight debugger for **SquidSat**, SDSL's modular 3U CubeSat (ASU Sun Devil Satellite Laboratory).
 It plugs into any SquidSat board through the **Squid 'Standard' Debug Port** (J1, a 12-pin JST-GH) and gives a PC:
 
