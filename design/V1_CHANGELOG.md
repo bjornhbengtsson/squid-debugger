@@ -943,3 +943,8 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   planned route still stops Auto on that net; the same track 1.6 mm away does not. Pause stops Auto between two nets.
   All test copper undone, nothing saved. Seen on the way: the HUD can freeze when it reads its status file at the
   moment the copilot rewrites it (once; Altium crashed later): open item.
+
+## 60. README front page: 3D board GIF (Dec 2)
+- **What:** docs/img/pcb_3d.gif (12.9 s Altium 3D flythrough, cropped to the viewport, 760 px, 12 fps, 128 colours, 6.1 MB) at the top of README.md.
+- **Why:** the repo front page showed no picture of the board.
+- **Alternatives:** an mp4 in the repo (GitHub README shows it only as a link, not inline); an uploaded-attachment video URL (only works through the GitHub web editor).
