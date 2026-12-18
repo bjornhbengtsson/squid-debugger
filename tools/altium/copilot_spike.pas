@@ -191,6 +191,31 @@ Begin
     ', form top ' + IntToStr(CopilotSpikeForm.Top) + ', form height ' + IntToStr(CopilotSpikeForm.Height));
 End;
 
+{ Dec 18: where do the open connections (ratsnest lines) start and end? Writes route_session\conn_probe.txt.
+  NEW here: IPCB_Connection X1 / Y1 / X2 / Y2. If scripting freezes: Run > Stop. }
+Procedure SpikeConn;
+Var Board : IPCB_Board; It : IPCB_BoardIterator; C : IPCB_Connection; L : TStringList; N : String;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Exit;
+  L := TStringList.Create;
+  It := Board.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(eConnectionObject));
+  It.AddFilter_LayerSet(AllLayers);
+  It.AddFilter_Method(eProcessAll);
+  C := It.FirstPCBObject;
+  While C <> Nil Do Begin
+    N := '';
+    If C.Net <> Nil Then N := C.Net.Name;
+    L.Add(N + '|' + IntToStr(C.X1) + '|' + IntToStr(C.Y1) + '|' + IntToStr(C.X2) + '|' + IntToStr(C.Y2));
+    C := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+  L.SaveToFile(RepoRoot(Board) + 'route_session\conn_probe.txt');
+  ShowMessage('SpikeConn: ' + IntToStr(L.Count) + ' connections written.');
+  L.Free;
+End;
+
 Procedure RunCopilotSpike;
 Begin
   GTicks := 0; GSelMode := 0; GLastSel := '-';
