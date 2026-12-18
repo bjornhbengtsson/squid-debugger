@@ -93,6 +93,11 @@ def _free(seg, half: float, pad: dict, board: dict, placed: list[tuple], gap: fl
         need = gap if o.get("net") != NET else _mm(SAME_NET_GAP_MM)
         if bridge.pad_dist(seg, o) - half < need - 0.01:
             return False
+    for c in board.get("copper") or []:                 # tracks and vias already on the board (routing run, Dec 18)
+        if c["net"] == NET or (check_layer and c["layer"] and not bridge._same_layer(check_layer, c["layer"])):
+            continue
+        if bridge.seg_seg_dist(seg, c["seg"]) - half - c["half"] < gap - 0.01:
+            return False
     if check_layer is None:
         for x, y, r in placed:
             if math.hypot(seg[0] - x, seg[1] - y) - half - r < _mm(VIA_TO_VIA_MM) - 0.01:
@@ -148,6 +153,16 @@ def plan_pad(pad: dict, board: dict, placed: list[tuple], constraints: dict, siz
     return {"skip": "no free position within 0.5 mm"}
 
 
+def with_copper(board: dict, dump: dict) -> dict:
+    """The board plus its free copper, so new vias and their stubs stay clear of routed tracks of other nets.
+    A via counts on every layer (layer None)."""
+    copper = [{"net": t.get("n", ""), "layer": t.get("l") or t.get("layer") or "", "half": float(t["w"]) / 2,
+               "seg": (t["x1"], t["y1"], t["x2"], t["y2"])} for t in dump.get("tracks") or []]
+    copper += [{"net": v.get("n", ""), "layer": None, "half": float(v["d"]) / 2, "seg": (v["x"], v["y"], v["x"], v["y"])}
+               for v in dump.get("vias") or []]
+    return dict(board, copper=copper)
+
+
 def plan(board: dict, constraints: dict, only: set[str] | None = None) -> dict:
     size = (constraints.get("board") or {}).get("size_mm") or [61, 110]
     size_mils = (_mm(size[0]), _mm(size[1]))
@@ -193,7 +208,7 @@ def main(argv: list[str]) -> None:
     board = bridge.board_from_dump(dump) or bridge.load_pads_cache(cp.SESSION)
     if not board:
         raise SystemExit("no board data: press Dump board in the HUD first")
-    result = plan(board, constraints, only)
+    result = plan(with_copper(board, dump), constraints, only)
     vias = sum(len(i["vias"]) for i in result["done"])
     print(f"{len(result['done'])} pads get {vias} vias; {len(result['skipped'])} pads skipped")
     kinds: dict[str, int] = {}

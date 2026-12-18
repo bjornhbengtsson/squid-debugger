@@ -986,6 +986,21 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Open for Bjorn:** 10 sense nets are over the 8 mm limit by placement and are NOT routed; three of them
   (OV1_5V, OV2_5V, PR1_3V3) have no path with the power copper as it is. P4 has no CAN. See ROUTING_RECORD.md.
 
+## 64. Routing run stages 7 to 9: ground vias, 37 signal nets, run ends at 293 of 369 (Dec 18; run in Altium)
+- **What:** (1) `gndvias.py` now keeps vias and stubs 0.15 mm clear of routed tracks and vias (`with_copper`);
+  121 GND vias accepted in two batch steps; 16 GND pads have no free via position. (2) New
+  `tools/route/specs/stage8_signals.py`: 37 of the 48 auto-class nets routed with the run's path finder (331
+  tracks, 87 vias); 11 found no path. Two vias inside through-hole pads P4-1 / P4-2 removed by script.
+  (3) Stage 9: DRC, pcb_check (0 errors), save; stitching vias and teardrops NOT added. Final: 293 of 369
+  connections, DRC 0 clearance / 0 short / 0 width / 0 hole-to-hole, 76 unrouted. 142 tests.
+- **Why:** the old via planner knew pads only (9 vias landed on tracks). The path finder was used for the signals
+  because the Specctra export needs dialogs computer use cannot see reliably. Stitching and teardrops wait until
+  the copper round the 3V3 / 5V muxes has been reworked for the divider nets.
+- **Alternatives:** Freerouting for stage 8 (rip-up and retry would leave fewer nets open; needs the export by
+  hand and its keep-outs brought in line with this run); longer GND stubs for the 16 pads (against the 0.5 mm
+  rule); accept sense nets over 8 mm (Bjorn's call, not made in an unattended run).
+- **Open for Bjorn:** see "Final state" in `design/ROUTING_RECORD.md`.
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.
