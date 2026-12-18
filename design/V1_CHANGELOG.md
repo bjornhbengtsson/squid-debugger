@@ -936,6 +936,22 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** keep the vendor stubs (0.25 / 0.52 mm, tented); vias next to the pads (dog-bone) placed while
   routing; filled and capped via-in-pad (extra fab cost); a library footprint without vias so they cannot come back.
 
+## 61. Unattended routing run, stage 0: board rules and a waypoint tool (Dec 18; run in Altium)
+- **What:** branch `routing-v1` from `remove-vias`. Altium rules set by script (`board_setup.pas` RunStage0Rules, read
+  back with RunRulesProbeAll): clearance 5 mil -> 0.15 mm; solder mask expansion 10 mil -> 0.05 mm; via style
+  hole 0.25 / 0.30 / 0.40 mm, diameter 0.50 / 0.60 / 0.80 mm; width rule "2A Routing" now names the 12 bench power
+  nets of V1 (0.50 / 1.00 / 2.00 mm) and "1A Routing" the 3 USB power nets (0.30 / 0.60 / 2.00 mm). New tools:
+  `tools/route/waypoints.py` (pad references + points -> proposal, 45 degree bends, vias, connectivity and
+  in-proposal clearance check) and `tools/route/render.py` (picture of a board region from the dump). 136 tests.
+- **Why:** the board rules were still V0 values (old net names matched nothing; 10 mil mask opening is far above the
+  fab's ~2 mil), and proposals could only come from the demo, Freerouting or the ground-via planner. A hand route
+  needs exact pad-to-pad geometry and a check before any copper.
+- **Alternatives:** set the rules by hand in the Rules dialog (not repeatable, not readable back to a file); draw
+  routes interactively in Altium by mouse (no record, no check before copper).
+- **Found:** the solder mask rule `TentVias` (changelog 58) is NOT in this board file: only one Solder Mask
+  Expansion rule exists. It has to be added again before ordering (open item of the run).
+- **Not done here:** the Specctra export is taken at stage 8, when the hand-routed copper is on the board.
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.
