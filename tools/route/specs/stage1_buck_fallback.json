@@ -1,0 +1,7 @@
+{"id": "P-101", "source": "waypoints",
+ "note": "FALLBACK, NOT ACCEPTED: buck SW under U13 between the pad columns, BST on Bottom with 2 vias. Placement mirrors the AP63203 layout figure (see ROUTING_RECORD stage 1).",
+ "routes": [
+  {"net": "NetC21_2", "layer": "Top", "w": 0.6, "path": ["U13-5", [654.5, 4094.49], [654.5, 4024.6], [490.0, 4024.6], [490.0, 3980.0]]},
+  {"net": "NetC21_2", "layer": "Top", "w": 0.6, "path": ["C21-2", "y=3985"]},
+  {"net": "NetC21_1", "layer": "Top", "w": 0.3, "via": "default", "path": ["U13-6", "y=4175", "via", [444.6, 4175.0], [399.61, 4130.0], "via", "C21-1"]}
+ ]}

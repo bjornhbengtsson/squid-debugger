@@ -25,7 +25,7 @@
 - [ ] Confirm the OBC Rev2 P1 2×6 header function.
 - [ ] Measure per-rail current of real targets (each bench rail is limited to 0.9 A; J1 contacts are rated 1 A).
 
-## PCB (161 parts placed, not routed)
+## PCB (161 parts placed; routed on branch routing-v1, open list in design/ROUTING_RECORD.md)
 - [ ] At routing: copper under each eFuse thermal pad per TI's layout (2.95 × 4.90 mm under the mask, six 0.33 mm vias
       on a 1.3 mm grid to the ground plane). The footprint itself is checked against TI (changelog #36).
 - [ ] **Routing**, after sign-off on the placement (`design/V1_LAYOUT.md`).

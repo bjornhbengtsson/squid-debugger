@@ -1,0 +1,6 @@
+{"id": "P-201", "source": "waypoints",
+ "note": "CAN_OSC_1: U6-8 down to the corridor between Y1 and C8, right to C8-2; branch down the left of Y1-2 into Y1-3. Top only, no via.",
+ "routes": [
+  {"net": "CAN_OSC_1", "layer": "Top", "w": 0.2, "path": [[1350.79, 1765.0], [1350.79, 1738.0], [1600.0, 1738.0], [1600.0, 1778.0]]},
+  {"net": "CAN_OSC_1", "layer": "Top", "w": 0.2, "path": [[1470.0, 1738.0], [1470.0, 1650.0], [1495.0, 1625.0]]}
+ ]}

@@ -1,0 +1,9 @@
+{
+ "id": "P-602",
+ "source": "pathfind",
+ "note": "RESERVED, NOT ACCEPTED: sense nets whose shortest route is longer than the 8 mm class limit (parts too far apart). Loaded as obstacles by the power stages.",
+ "lengths_mm": {},
+ "tracks": [],
+ "vias": [],
+ "nets": []
+}
