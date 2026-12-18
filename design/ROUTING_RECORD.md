@@ -163,3 +163,109 @@ Source: `tools/route/specs/stage5_can.json`. U2 to J1 only.
 ## DRC after stages 3 to 6 (Dec 18 12:21)
 299 = 249 unrouted + 30 SMD neck-down + 15 solder mask slivers (via pairs; no TentVias rule) + 1 silk to mask
 (old) + 4 antennae. Clearance 0, short 0, width 0, via 0. HUD: 120 of 369 connections routed. 141 tests pass.
+
+## Review after stage 6 (separate review agent, own geometry code, dump of 12:29)
+Agrees with this record: every routed net is one island; clearance (smallest 0.154 mm, +5V_TGT top track to a GND
+via at 1335, 2776 mil); sense nets 0.25 mm, 0 vias, 2.1 to 7.4 mm; CAN pair 22.55 / 20.98 mm, gap 0.199 to 0.214 mm,
+1.4 to 1.7 mm uncoupled per net; CAN_OSC_1 11.16 mm.
+
+Copper-only resistance and drop (0.49 mOhm per square, via barrels included; eFuse and mux on-resistance not):
+
+| Rail | Jack to eFuse | eFuse to mux | Mux to J1 | Total (mOhm) | Drop at 0.9 A | Drop at 1.8 A |
+|---|---|---|---|---|---|---|
+| 3V3 | 1.1 | 23.7 | 42.9 | 67.7 | 61 mV | 122 mV |
+| 5V | 1.6 | 14.8 | 41.0 | 57.4 | 52 mV | 103 mV |
+| 5V_RF | 5.3 | 17.1 | 22.9 | 45.3 | 41 mV | 82 mV |
+| 12V | 2.0 | 14.0 | 29.1 | 45.1 | 41 mV | 81 mV |
+
+USB at 0.5 A: VBUS to U4 13.6 mOhm, U4 to U13 36.7 mOhm, 25 mV in all. U4 to U5-2: 31 mV. L1 to U3-2: 32 mV.
+TARGET was "well under 100 mV at 0.9 A": met (41 to 61 mV), but the 3V3 and 5V rails are worse than in the first
+run (about 36 to 56 mV) because their output trunks now leave the mux on the west side (about 70 mm to J1).
+
+Findings, ranked (none fixed in this run unless said):
+1. U3 / U5 divider nets PR1, OV1, OV2, XREF_2V5 cannot all be routed with the power copper as it is. Each alone can
+   leave its pin on top, but the mux IN2 feed runs on the bottom right under pins 3 to 5 (+3V3_USB at 400, 1730;
+   +VBUS_PROT at 1995, 2370), so no via fits at the pins and the bottom channels run out. Same as stage 6 above.
+2. Mux IN2 is fed through one 0.25 mm in-pad via; its caps bypass poorly (C26 6.9 mm of copper with 2 vias, C3
+   11.7 mm with 2 vias on a 50 mm branch).
+3. eFuse input caps far from pin 4 (C45 12.9 mm, C47 20.9 mm with a single via, C48 14.2 mm, C46 5.4 mm of 0.5 mm
+   copper). Partly placement.
+4. J1 fan-out: 0.5 mm for 9.9 to 13.7 mm on the main current path (about 4 C rise at 0.9 A, 16 C at 1.8 A by
+   IPC-2221; plan target 10 C at 1.8 A). Only the last 1 to 2 mm needs the neck.
+5. 0.5 mm is used on whole tap branches (dividers, LEDs, TVS, some caps), up to 75 mm: no rail current, but not
+   "only at pins". USB main paths change layer with single vias (the yaml asks for pairs on bench power only).
+6. Via hole to via hole of different nets 0.45 mm at 8 TPS2121 in-pad pairs (yaml: 0.50). From the footprint.
+7. Power via holes partly inside SMD pads (not TPS2121): U13-1, C4-2, C48-1, D9-2, C41-1, U17-5, U15-5, U14-5;
+   the GND batch put 14 vias in the TVS anode pads D4 to D7. Solder may wick; decide tenting or move.
+8. Caps on long branches: C24 / C25 8.1 mm, C37 23.2 mm, C40 13.1 mm, C4 7.3 mm, C22 7.5 mm; U13 FB 12.9 mm with
+   2 vias under L1.
+9. +3V3_PSU tap (top, y = 1880) runs 0.20 mm from the ends of all U6 pads incl. the oscillator pins; +12V_PSU
+   bottom passes under U6 pins 7 / 8 (planes between). Nothing under Y1.
+10. Small: one duplicate +5V_TGT piece (1605, 950 to 990), two acute joints (+VBUS_PROT 1980, 4005; +5V_TGT
+    1940, 2420), +VBUS_PROT bottom end 0.07 mm off its via centre, GND stubs at odd angles.
+Not checked by the review: board edge, drill sizes of through-hole pads, planes, mask, silk, 3D.
+
+## Stage 7: ground vias - 105 of 121 SMD GND pads done (P-001 to P-005, batch accept)
+Source: `tools/route/gndvias.py`, now aware of routed copper (`with_copper`: a via or its stub may not come within
+0.15 mm of a track or via of another net; before this the planner knew pads only and 9 vias landed on tracks).
+- TARGET: one via within 0.5 mm of every SMD GND pad; in-pad grid on thermal pads.
+- MEASURED: 121 vias + 98 stubs accepted in two batch steps (97 + 24 vias). HUD: 223 of 369 connections routed,
+  146 unrouted. 93 pads with a 0.8 / 0.4 mm via, 6 with 0.6 / 0.3 mm, 7 thermal pads with a grid.
+- NOT DONE, 16 pads have no via within 0.5 mm (power copper is in the way): C26-2, C3-2, C47-2, C6-2, R15-2,
+  R19-2, R21-2, R24-2, R28-2, R30-2 (planned via was 0.1497 mm from +5V_LIM: taken out), U2-2, U7-4, U7-6, U8-4,
+  U8-6, and the thermal pad U16-1 (no free via position in the pad). These GND pads are still open.
+- DEVIATION: eFuse thermal pads have the planner's standard grid, not TI's 2.95 x 4.9 mm copper + 6 vias on a
+  1.3 mm grid. No stitching copper added.
+
+## Stage 8: remaining signals - 37 of 48 nets ROUTED and locked (P-801)
+Source: `tools/route/specs/stage8_signals.py`. 331 tracks, 87 vias, one Accept and lock.
+- DEVIATION FROM THE PLAN: the run's own path finder was used, not a new Specctra export + Freerouting. The
+  export needs dialogs computer use does not see reliably, and Freerouting knows neither this run's keep-outs
+  nor the copper rules used so far. Cost: no rip-up and retry, so more nets stay open than Freerouting would leave.
+- TARGET: class width (POWER_LOGIC 0.3 mm; MONITOR, DEBUG, SIGNAL 0.2 mm), no warning, not STALE.
+- MEASURED: status pending with no warning, HF-WIDTH / HF-ZONE / HF-CLEAR / HF-CLASS ok. Length mm / vias:
+  - POWER_LOGIC: +3V3_AUX 92.1 / 8, +3V3_RPI 88.5 / 3, VAUX 35.0 / 2.
+  - MONITOR: ADC_12V 17.6 / 1, ADC_3V3 25.1 / 3, ADC_5V 27.1 / 2, PICO_ST_3V3 48.9 / 1, PICO_ST_5V 40.6 / 4,
+    ST_5V 55.4 / 3.
+  - DEBUG: MCU_RESET 19.2 / 0, PICO_MCU_RESET 100.9 / 3, PICO_SWO 80.2 / 6, PICO_UART_RX 22.3 / 1,
+    PICO_UART_TX 25.0 / 0, SWCLK 16.6 / 1, SWDIO 18.3 / 0, SWO 16.0 / 1, UART_RX 13.5 / 2, UART_TX 10.2 / 2.
+  - SIGNAL: CAN_INT 16.2 / 1, CAN_RST 48.8 / 3, CAN_SHDN 86.9 / 8, CAN_SPI_CS 20.9 / 2, CAN_SPI_MISO 27.5 / 0,
+    CAN_SPI_MOSI 26.5 / 3, CAN_SPI_SCK 40.7 / 3, CAN_TX 43.6 / 4, EN_3V3 41.2 / 3, EN_5V 25.8 / 5, G_12V 8.5 / 2,
+    G_3V3 10.8 / 2, G_5V 8.6 / 2, G_5VRF 9.1 / 2, NetD1_A 1.8 / 0, NetD1_K 10.7 / 2, NetD2_A 2.8 / 0,
+    NetD3_A 2.8 / 0.
+- NOT ROUTED, 11 nets, no path in three attempts (two orders on the open state, one after P-801): ST_3V3,
+  PICO_SWDIO, PICO_SWCLK, EN_5VRF, EN_12V, CAN_RX, DIS_3V3, DIS_5V, DIS_5VRF, DIS_12V, CAN_S.
+  PICO_SWDIO / PICO_SWCLK open means SWD does not work yet.
+- DEVIATIONS: several routes are long and via-heavy for what they are (PICO_MCU_RESET 100.9 mm, CAN_SHDN 86.9 mm
+  with 8 vias, PICO_SWO 80.2 mm with 6 vias): the finder goes round the power copper. All are slow signals.
+  Two vias landed inside the through-hole pads P4-1 (MCU_RESET) and P4-2 (SWDIO) and gave a hole-to-hole DRC
+  error; both were removed by script (the pad joins the layers itself). SPI clock CAN_SPI_SCK has 3 vias.
+
+## Stage 9: finish - PARTLY DONE
+- DONE: full DRC (below), `python tools/pcb_check.py` errors = 0 (21 3D models seated, stack 1.781 mm),
+  142 tests pass, board saved (File > Save only), record and changelog written.
+- NOT DONE, on purpose: stitching vias and teardrops. The board is not complete, and the copper round U3 / U5
+  has to be opened again for the divider nets; stitching and teardrops now would be in the way. TentVias rule
+  still missing (33 mask slivers are via pairs and vias beside pads). No new tilted 3D pictures: no part or
+  model changed in this run. docs/ pages not touched: nothing in them describes routing yet.
+- GATE "DRC 0, 0 unrouted": NOT MET.
+
+## Final state (Dec 18, 12:51 DRC, saved 12:52)
+- HUD: 293 of 369 connections routed (79.4 %). 811 free tracks, 254 vias.
+- DRC 144 = 76 unrouted + 30 SMD neck-down (rule 120 %: wide track on a narrow pad, power pins and sense pins)
+  + 33 solder mask slivers + 1 silk to mask (old, U1-GP15 against the artwork) + 4 antennae (vias).
+  Clearance 0, short-circuit 0, width 0, via style 0, hole to hole 0.
+- The 76 open connections:
+
+| Group | Open connections | Why |
+|---|---|---|
+| GND pads without a via | 16 | no free via position within 0.5 mm (stage 7) |
+| Divider and reference nets (10 sense nets) | 31 | over the 8 mm limit by placement; 3 have no path now (stage 6) |
+| Signals (11 nets) | 22 | no path with the finder (stage 8) |
+| Buck SW / BST (NetC21_1, NetC21_2) | 3 | placement mirrors the datasheet layout (stage 1) |
+| CAN_OSC_2 | 2 | 13.1 mm at best, limit 12 mm (stage 2) |
+| CAN_H / CAN_L to P4 | 2 | uncoupled stub over the 3 mm allowance (stage 5) |
+
+- Where to look first: (1) U3 and U5, lower pin rows and the dividers on the bottom: decide the sense length
+  limit and whether R14 to R20 / R23 to R30 may move; (2) buck U13 / L1 / C21 placement; (3) Y1 turned 180;
+  (4) then let Freerouting (HUD "Route board") or a hand pass finish the 11 signals and the 16 GND pads.

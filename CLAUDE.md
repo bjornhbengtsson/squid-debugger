@@ -314,6 +314,14 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
 - UNATTENDED ROUTING RUN (Dec 18, plan only): design/ROUTING_RUN_PLAN.md = Bjorn leaves, Claude (Fable, local) routes the whole
   board in 9 stages with per-net research + design/ROUTING_RECORD.md, on branch routing-v1. NOT started; copper and saving
   need Bjorn's go-ahead in chat (plan section 6). Board without vias is on branch remove-vias (not merged to main).
+- ROUTING RUN DONE Dec 18 (branch routing-v1, changelog #61-#64, design/ROUTING_RECORD.md = per-net record + "Final state"):
+  293 / 369 connections, DRC 0 clearance / short / width, 76 unrouted. Order used: CAN, sense, bench power, USB power,
+  GND vias, signals. OPEN: 10 divider/reference nets over the 8 mm sense limit by placement (OV1_5V, OV2_5V, PR1_3V3 have
+  no path with the power copper as it is: U3 / U5 lower pin rows are the knot), buck SW/BST (placement), CAN_OSC_2
+  (Y1 180 deg off), 11 signals, 16 GND pads, P4 CAN, no stitching / teardrops / TentVias. Tools: tools/route/pathfind.py +
+  plan.py + specs/stage*.py (what-if: ROUTE_PLAN_WITHOUT=net,net ... --dry), tools/route/remove.py -> board_setup.pas
+  RunRemoveTracks (removes listed free tracks + vias, one undo). Altium rules edited by dialog: via style limits and
+  "1A Routing" min 11.8 mil (rounding of 2-decimal mil values). gndvias.py now avoids routed copper.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
