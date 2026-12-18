@@ -68,6 +68,7 @@ net_classes:                    # priority 1 = highest (Altium/Specctra conventi
     route_mode: hand_locked
     nets: [+VBUS, +VBUS_PROT, +3V3_USB]
     width: 0.60
+    width_min_at_pins: 0.30     # Dec 18: U4 MSOP pads are 0.40 mm on a 0.65 mm pitch; same minimum as the Altium rule "1A Routing"
     via: power
 
   POWER_LOGIC:

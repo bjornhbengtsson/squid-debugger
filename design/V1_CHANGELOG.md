@@ -970,6 +970,22 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Open for Bjorn:** turn L1 and move C21, turn Y1 (or accept the fallbacks); SMD neck-down rule 120 % flags 20
   power pins; TentVias rule missing.
 
+## 63. Routing run: power taken off and redone after the sense nets; USB power, CAN pair (Dec 18; run in Altium)
+- **What:** (1) Stage order changed to CAN, sense, bench power, USB power. The first bench + USB power copper
+  (P-301, P-401) was removed again with a new script, `RunRemoveTracks` in `board_setup.pas` (list written by
+  `tools/route/remove.py`; 331 tracks + 52 vias, one undo step). (2) 18 of 28 sense nets routed first (P-601,
+  0.25 mm, 2.1 to 7.4 mm). (3) Bench power again (P-302, 241 tracks, 40 vias) and USB power (P-402, 66 tracks,
+  8 vias) with keep-outs at the TPS2121 signal pins (`specs/common.py`). (4) CAN pair U2 to J1 (P-501, 22.6 /
+  21.0 mm, top, no via). (5) POWER_USB may neck to 0.30 mm at pins; Altium "1A Routing" minimum 11.8 mil.
+  (6) `plan.py` what-if switches ROUTE_PLAN_WITHOUT / ROUTE_PLAN_EXTRA / ROUTE_PLAN_SAVE. 120 of 369 routed.
+- **Why:** in plan order the power trunks closed in the mux signal pins and only 9 sense nets found a path.
+  Short sense nets matter more than a few mm of 1.0 mm trunk.
+- **Alternatives:** keep the first power copper and run the sense nets long (up to 47 mm, against the 8 mm rule);
+  route all 28 sense nets first and keep their ways as obstacles (tried as a what-if: the 5 V mux and the USB mux
+  inputs then find no path); move the divider resistors (not allowed in this run).
+- **Open for Bjorn:** 10 sense nets are over the 8 mm limit by placement and are NOT routed; three of them
+  (OV1_5V, OV2_5V, PR1_3V3) have no path with the power copper as it is. P4 has no CAN. See ROUTING_RECORD.md.
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

@@ -10,6 +10,7 @@ Used by the stage scripts in tools/route/specs/ (unattended routing run, Dec 18 
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -31,11 +32,17 @@ class Plan:
         if not self.dump.get("pads"):
             cache = json.loads((self.session / "pads_cache.json").read_text(encoding="utf-8"))
             self.dump = dict(self.dump, pads=cache.get("pads") or [], components=cache.get("components") or [])
+        drop = set(filter(None, os.environ.get("ROUTE_PLAN_WITHOUT", "").split(",")))
+        if drop:                                           # what-if runs: plan as if these nets had no copper yet
+            self.dump = dict(self.dump, tracks=[t for t in self.dump["tracks"] if t["n"] not in drop],
+                             vias=[v for v in self.dump["vias"] if v["n"] not in drop])
         _, self.constraints, _ = cp.load_inputs()
         self.board = bridge.board_from_dump(self.dump)
         self.classes = cp.net_classes(self.constraints, sorted(self.board["pads"]))
         self.router = pathfind.Router(self.dump, self.constraints, self.classes)
-        for p in extra or []:                              # proposals written earlier in this stage, not yet on the board
+        extra = list(extra or []) + [json.loads(Path(f).read_text(encoding="utf-8"))
+                                     for f in filter(None, os.environ.get("ROUTE_PLAN_EXTRA", "").split(","))]
+        for p in extra:                              # proposals written earlier in this stage, not yet on the board
             self.router.tracks += [dict(o) for o in p["tracks"]]
             self.router.vias += [dict(v) for v in p["vias"]]
         self.failed, self.log = [], []
@@ -103,5 +110,7 @@ class Plan:
             print(f"wrote proposals/{p['id']}.json")
         elif not ok:
             print("NOT written")
+        if os.environ.get("ROUTE_PLAN_SAVE"):              # what-if runs: keep the result for the next what-if stage
+            Path(os.environ["ROUTE_PLAN_SAVE"]).write_text(json.dumps(p), encoding="utf-8")
         self.result, self.review, self.conn = p, r, conn
         return p

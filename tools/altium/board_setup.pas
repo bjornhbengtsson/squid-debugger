@@ -218,3 +218,67 @@ Begin
   ShowMessage('RunStage0Rules: clearance ' + IntToStr(NC) + ', mask ' + IntToStr(NM) + ', via ' + IntToStr(NV)
     + ', width ' + IntToStr(NW) + ' rule(s) changed. Read back with RunRulesProbeAll.');
 End;
+
+{ ---- Remove listed tracks (Dec 18, routing run stage 6): the stage 3 output trunks closed in pins 9..12 of the
+  TPS2121s. Reads route_session\remove_tracks.txt, written by tools/route/remove.py: one line per track,
+  |layer|x1|y1|x2|y2|  with the numbers exactly as the bridge dump prints them (mils, board frame of copilot_hud.pas).
+  Removes every FREE track (not in a footprint) whose own line is in the file; nothing else. One undo step. Does not
+  save. Calls already run in this Altium: track iterator + O.x1.. + Layer2String (copilot_hud.pas BTracks),
+  Board.RemovePCBObject on free tracks (GhostClear), TStringList.LoadFromFile + .Text (LoadText), Pos. }
+Function RemKey(O : IPCB_Track) : String;
+Begin
+  Result := '|' + Layer2String(O.Layer)
+    + '|' + FloatToStr(Round((CoordToMils(O.x1) - 11558.4886) * 100) / 100)
+    + '|' + FloatToStr(Round((CoordToMils(O.y1) - 3895.504) * 100) / 100)
+    + '|' + FloatToStr(Round((CoordToMils(O.x2) - 11558.4886) * 100) / 100)
+    + '|' + FloatToStr(Round((CoordToMils(O.y2) - 3895.504) * 100) / 100) + '|';
+End;
+
+Procedure RunRemoveTracks;
+Var Board : IPCB_Board; It : IPCB_BoardIterator; O : IPCB_Track; Vi : IPCB_Via; L : TStringList; Lst : TInterfaceList;
+    I, NVia : Integer; Txt, F : String;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin ShowMessage('Open DebugBoard.PcbDoc first'); Exit; End;
+  F := SetupRoot + 'route_session\remove_tracks.txt';
+  If Not FileExists(F) Then Begin ShowMessage('RunRemoveTracks: no route_session\remove_tracks.txt'); Exit; End;
+  L := TStringList.Create;
+  L.LoadFromFile(F);
+  Txt := L.Text;
+  L.Free;
+  Lst := TInterfaceList.Create;
+  It := Board.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(eTrackObject));
+  It.AddFilter_LayerSet(MkSet(eTopLayer, eBottomLayer));
+  It.AddFilter_Method(eProcessAll);
+  O := It.FirstPCBObject;
+  While O <> Nil Do Begin
+    If Not O.InComponent Then
+      If Pos(RemKey(O), Txt) > 0 Then Lst.Add(O);
+    O := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+  { free vias: a line  |via|x|y|  (same number form as the dump). Iterator as in RunRemoveVias. }
+  NVia := 0;
+  It := Board.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(eViaObject)); It.AddFilter_LayerSet(AllLayers); It.AddFilter_Method(eProcessAll);
+  Vi := It.FirstPCBObject;
+  While Vi <> Nil Do Begin
+    If Not Vi.InComponent Then
+      If Pos('|via|' + FloatToStr(Round((CoordToMils(Vi.x) - 11558.4886) * 100) / 100)
+           + '|' + FloatToStr(Round((CoordToMils(Vi.y) - 3895.504) * 100) / 100) + '|', Txt) > 0 Then Begin
+        Lst.Add(Vi); NVia := NVia + 1;
+      End;
+    Vi := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+  If Lst.Count > 0 Then Begin
+    PCBServer.PreProcess;
+    For I := 0 To Lst.Count - 1 Do Board.RemovePCBObject(Lst.Items[I]);
+    PCBServer.PostProcess;
+    Board.ViewManager_FullUpdate;
+  End;
+  ShowMessage('RunRemoveTracks: ' + IntToStr(Lst.Count - NVia) + ' track(s) and ' + IntToStr(NVia)
+    + ' via(s) removed. Ctrl+Z undoes it. Board not saved.');
+  Lst.Free;
+End;
