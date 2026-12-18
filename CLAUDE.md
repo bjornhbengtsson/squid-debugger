@@ -311,6 +311,9 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
 - VIAS REMOVED (Dec 1, changelog #60): Bjorn had all 16 vias deleted (the TPS2121 U3/U5/U7/U8 via-in-pad stubs; no others)
   with board_setup.pas RunRemoveVias (one undo step). Board NOT saved at that point. TPS2121 datasheet wants vias under
   the power pins: they come back at routing. A footprint update from the library would restore the stubs.
+- UNATTENDED ROUTING RUN (Dec 18, plan only): design/ROUTING_RUN_PLAN.md = Bjorn leaves, Claude (Fable, local) routes the whole
+  board in 9 stages with per-net research + design/ROUTING_RECORD.md, on branch routing-v1. NOT started; copper and saving
+  need Bjorn's go-ahead in chat (plan section 6). Board without vias is on branch remove-vias (not merged to main).
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
