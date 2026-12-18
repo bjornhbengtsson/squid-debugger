@@ -13,7 +13,7 @@ It plugs into any SquidSat board through the **Squid 'Standard' Debug Port** (J1
 
 A Raspberry Pi Pico (RP2040) is the brain: USB to the PC on one side, debug interfaces and power control on the other.
 
-**Status: V1 schematic captured and verified** (6 sheets, 161 parts). **V1 PCB: parts placed, not routed** (see [`design/V1_LAYOUT.md`](design/V1_LAYOUT.md));
+**Status: V1 schematic captured and verified** (6 sheets, 161 parts). **V1 PCB: placed and fully routed** (369 / 369 connections on branch `routing-v1`, not yet reviewed or merged; see [`design/V1_LAYOUT.md`](design/V1_LAYOUT.md) and [`design/ROUTING_RECORD.md`](design/ROUTING_RECORD.md));
 routing has not started.
 
 ## Repository layout
@@ -58,7 +58,7 @@ All six sheets as one PDF: [`screenshots/V1_schematic.pdf`](screenshots/V1_schem
 **Sheet 6: PSU current limit**
 ![Sheet 6](screenshots/V1_sheet6_DebugBoardLimiters.png)
 
-## PCB (V1, placed, not routed)
+## PCB (V1, placed and routed)
 
 61 × 110 mm, 4 layers. Details in [`design/V1_LAYOUT.md`](design/V1_LAYOUT.md); plan view with pads and designators:
 [`screenshots/V1_pcb_placement_plan.png`](screenshots/V1_pcb_placement_plan.png).
@@ -71,9 +71,16 @@ All six sheets as one PDF: [`screenshots/V1_schematic.pdf`](screenshots/V1_schem
 |---|---|
 | ![PCB top, 3D](screenshots/V1_pcb_top_3d.jpg) | ![PCB bottom, 3D](screenshots/V1_pcb_bottom_3d.jpg) |
 
-**2D layer view** (red = top copper, blue = bottom copper, yellow = silkscreen, thin lines = connections still to route):
+**2D layer view, routed** (Dec 18 2026; red = top copper, blue = bottom copper; 369 of 369 connections, branch `routing-v1`):
 
-![PCB 2D](screenshots/V1_pcb_2d_top.png)
+![PCB 2D, routed](screenshots/routing_v1_2d.jpg)
+
+| Top copper | Bottom copper (seen from the bottom) |
+|---|---|
+| ![Top copper](screenshots/routing_v1_top_copper.png) | ![Bottom copper](screenshots/routing_v1_bottom_copper.png) |
+
+The front / back and 3D pictures above were taken before routing. Routing record:
+[`design/ROUTING_RECORD.md`](design/ROUTING_RECORD.md).
 
 `python tools/pcb_shots.py` can retake these from the open Altium window; the sheet images come from
 `python tools/sch_images.py`.

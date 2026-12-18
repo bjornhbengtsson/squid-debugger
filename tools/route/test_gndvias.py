@@ -76,3 +76,15 @@ def test_batches_become_proposals(tmp_path):
     assert gndvias.write_proposals(r, tmp_path, batch=2) == ["P-001", "P-002", "P-003"]
     loaded = proposal.load_proposals(tmp_path)
     assert [len(p["vias"]) for p in loaded] == [2, 2, 1] and all(p["nets"] == ["GND"] and p["source"] == "gnd vias" for p in loaded)
+
+
+def test_via_stays_clear_of_a_routed_track():
+    """Dec 18: with copper on the board the via goes where no track of another net is."""
+    b = board_of([pad("C1", "1", "+5V", 1000, 1000), pad("C1", "2", "GND", 1080, 1000)])
+    dump = {"tracks": [{"n": "+5V", "l": "Bottom Layer", "x1": 1120, "y1": 900, "x2": 1120, "y2": 1040, "w": 20}], "vias": []}
+    r = gndvias.plan(gndvias.with_copper(b, dump), C)
+    via = r["done"][0]["vias"][0]
+    gap = bridge.seg_seg_dist((via["x"], via["y"], via["x"], via["y"]), (1120, 900, 1120, 1040)) - via["d"] / 2 - 10
+    assert gap * bridge.MIL >= 0.15 - 1e-3                 # a via is on every layer: clear of the bottom track too
+    free = gndvias.plan(b, C)["done"][0]["vias"][0]
+    assert (free["x"], free["y"]) != (via["x"], via["y"])  # without the track it would have sat on it

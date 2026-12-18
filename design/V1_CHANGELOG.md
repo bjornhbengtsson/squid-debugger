@@ -925,6 +925,126 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   titles now sit inside their header bars (generator fixed too). Seen: the D4-D7 datasheet link in parts.yaml gives a
   404 on littelfuse.com.
 
+## 60. Vias removed from the board (Dec 1; run in Altium)
+- **What:** all 16 vias on the board were deleted: the 4 via-in-pad stubs in each TPS2121 footprint (U3, U5, U7, U8).
+  There were no other vias. New script `RunRemoveVias` in `tools/altium/board_setup.pas` (RouterCopilot.PrjScr), one
+  undo step. The board is not saved yet.
+- **Why:** Bjorn asked to clear the current vias off the board before routing.
+- **Watch:** the TPS2121 datasheet (§12 Layout, parts.yaml notes) asks for vias under the power pins for current and
+  heat, so these need to come back at routing in some form. Updating the TPS2121 footprint from the library brings the
+  stubs back; PlaceV1 only resizes vias, it never adds them. The TentVias rule now matches nothing until vias return.
+- **Alternatives:** keep the vendor stubs (0.25 / 0.52 mm, tented); vias next to the pads (dog-bone) placed while
+  routing; filled and capped via-in-pad (extra fab cost); a library footprint without vias so they cannot come back.
+
+## 61. Unattended routing run, stage 0: board rules and a waypoint tool (Dec 18; run in Altium)
+- **What:** branch `routing-v1` from `remove-vias`. Altium rules set by script (`board_setup.pas` RunStage0Rules, read
+  back with RunRulesProbeAll): clearance 5 mil -> 0.15 mm; solder mask expansion 10 mil -> 0.05 mm; via style
+  hole 0.25 / 0.30 / 0.40 mm, diameter 0.50 / 0.60 / 0.80 mm; width rule "2A Routing" now names the 12 bench power
+  nets of V1 (0.50 / 1.00 / 2.00 mm) and "1A Routing" the 3 USB power nets (0.30 / 0.60 / 2.00 mm). New tools:
+  `tools/route/waypoints.py` (pad references + points -> proposal, 45 degree bends, vias, connectivity and
+  in-proposal clearance check) and `tools/route/render.py` (picture of a board region from the dump). 136 tests.
+- **Why:** the board rules were still V0 values (old net names matched nothing; 10 mil mask opening is far above the
+  fab's ~2 mil), and proposals could only come from the demo, Freerouting or the ground-via planner. A hand route
+  needs exact pad-to-pad geometry and a check before any copper.
+- **Alternatives:** set the rules by hand in the Rules dialog (not repeatable, not readable back to a file); draw
+  routes interactively in Altium by mouse (no record, no check before copper).
+- **Found:** the solder mask rule `TentVias` (changelog 58) is NOT in this board file: only one Solder Mask
+  Expansion rule exists. It has to be added again before ordering (open item of the run).
+- **Not done here:** the Specctra export is taken at stage 8, when the hand-routed copper is on the board.
+
+## 62. Routing run stages 1 to 3: buck and one crystal net left open, bench power routed (Dec 18; run in Altium)
+- **What:** (1) Buck SW/BST (NetC21_2, NetC21_1) NOT routed: U13 has SW/BST on its right side, L1-1 and C21 are on
+  the left, so the loop cannot match the AP63203 layout figure without moving parts. (2) CAN_OSC_1 routed (11.16 mm,
+  top, no via); CAN_OSC_2 NOT routed (13.1 mm at best, limit 12 mm; Y1 is 180 degrees off). (3) All 12 bench power
+  nets routed and locked in one step: 239 tracks, 40 vias (16 TPS2121 in-pad vias back, paired 0.8 / 0.4 mm vias at
+  layer changes), 75 of 369 connections routed. New tools: `tools/route/pathfind.py` (grid path finder, 45 degree
+  bends, clearance field per net, paired vias), `tools/route/plan.py`, stage scripts in `tools/route/specs/`.
+  Via style rule limits rounded to the 2-decimal mil values the proposals carry. 141 tests. Numbers per net:
+  `design/ROUTING_RECORD.md`.
+- **Why:** the run plan forbids moving parts and says to leave a net open when a datasheet rule cannot be met in
+  three attempts. Bench power is 1.0 mm for a drop under 50 mV per rail at 0.9 A.
+- **Alternatives:** accept the fallback buck route (SW under the IC, BST through 2 vias: more SW area and a longer
+  gate-drive loop, against the datasheet); accept CAN_OSC_2 at 13.1 mm (small effect, but over the written limit);
+  Freerouting for power (one width for all, no paired vias); 1.0 mm into J1 (does not fit the 1.25 mm pitch, so
+  0.5 mm there).
+- **Open for Bjorn:** turn L1 and move C21, turn Y1 (or accept the fallbacks); SMD neck-down rule 120 % flags 20
+  power pins; TentVias rule missing.
+
+## 63. Routing run: power taken off and redone after the sense nets; USB power, CAN pair (Dec 18; run in Altium)
+- **What:** (1) Stage order changed to CAN, sense, bench power, USB power. The first bench + USB power copper
+  (P-301, P-401) was removed again with a new script, `RunRemoveTracks` in `board_setup.pas` (list written by
+  `tools/route/remove.py`; 331 tracks + 52 vias, one undo step). (2) 18 of 28 sense nets routed first (P-601,
+  0.25 mm, 2.1 to 7.4 mm). (3) Bench power again (P-302, 241 tracks, 40 vias) and USB power (P-402, 66 tracks,
+  8 vias) with keep-outs at the TPS2121 signal pins (`specs/common.py`). (4) CAN pair U2 to J1 (P-501, 22.6 /
+  21.0 mm, top, no via). (5) POWER_USB may neck to 0.30 mm at pins; Altium "1A Routing" minimum 11.8 mil.
+  (6) `plan.py` what-if switches ROUTE_PLAN_WITHOUT / ROUTE_PLAN_EXTRA / ROUTE_PLAN_SAVE. 120 of 369 routed.
+- **Why:** in plan order the power trunks closed in the mux signal pins and only 9 sense nets found a path.
+  Short sense nets matter more than a few mm of 1.0 mm trunk.
+- **Alternatives:** keep the first power copper and run the sense nets long (up to 47 mm, against the 8 mm rule);
+  route all 28 sense nets first and keep their ways as obstacles (tried as a what-if: the 5 V mux and the USB mux
+  inputs then find no path); move the divider resistors (not allowed in this run).
+- **Open for Bjorn:** 10 sense nets are over the 8 mm limit by placement and are NOT routed; three of them
+  (OV1_5V, OV2_5V, PR1_3V3) have no path with the power copper as it is. P4 has no CAN. See ROUTING_RECORD.md.
+
+## 64. Routing run stages 7 to 9: ground vias, 37 signal nets, run ends at 293 of 369 (Dec 18; run in Altium)
+- **What:** (1) `gndvias.py` now keeps vias and stubs 0.15 mm clear of routed tracks and vias (`with_copper`);
+  121 GND vias accepted in two batch steps; 16 GND pads have no free via position. (2) New
+  `tools/route/specs/stage8_signals.py`: 37 of the 48 auto-class nets routed with the run's path finder (331
+  tracks, 87 vias); 11 found no path. Two vias inside through-hole pads P4-1 / P4-2 removed by script.
+  (3) Stage 9: DRC, pcb_check (0 errors), save; stitching vias and teardrops NOT added. Final: 293 of 369
+  connections, DRC 0 clearance / 0 short / 0 width / 0 hole-to-hole, 76 unrouted. 142 tests.
+- **Why:** the old via planner knew pads only (9 vias landed on tracks). The path finder was used for the signals
+  because the Specctra export needs dialogs computer use cannot see reliably. Stitching and teardrops wait until
+  the copper round the 3V3 / 5V muxes has been reworked for the divider nets.
+- **Alternatives:** Freerouting for stage 8 (rip-up and retry would leave fewer nets open; needs the export by
+  hand and its keep-outs brought in line with this run); longer GND stubs for the 16 pads (against the 0.5 mm
+  rule); accept sense nets over 8 mm (Bjorn's call, not made in an unattended run).
+- **Open for Bjorn:** see "Final state" in `design/ROUTING_RECORD.md`.
+
+## 65. Buck and crystal parts moved so their nets fit the datasheet layouts (Dec 18; run in Altium)
+- **What:** U13, C18 and C21 moved (script RunMovePartsDec18, table in tools/pcb_place.py) so U13's SW / BST pins
+  face L1-1 and C21; Y1 moved 0.27 mm. Then NetC21_2 8.3 mm, NetC21_1 1.3 mm, CAN_OSC_1 7.9 mm, CAN_OSC_2 8.3 mm,
+  all on top with no via (P-102).
+- **Why:** in the first run the buck loop and CAN_OSC_2 had no route inside their limits (changelog 62).
+- **Alternatives:** turn L1 (not possible by script: the footprint origin is 1.3 m from its pads, so a turn throws
+  the pads off the board); keep the placement and accept a long SW node (more radiated noise).
+- **Side effect:** designators U13 and C18 now sit on pads of C21 / C22 (7 silk DRC items): hand move needed.
+
+## 66. Divider nets get their own class; mux breakouts by hand; power routed again (Dec 18; run in Altium)
+- **What:** new class ANALOG_DIVIDER (PR1_x, OV1_x, OV2_x, OVC_5VRF, XREF_2V5; 0.25 mm, limit 160 mm) in
+  design/routing_constraints.yaml. U5 pins 4 / 5 / 6 and U3 pins 3 / 4 leave the chip on hand-drawn tracks with
+  vias at fixed spots (specs/common.py mux5_breakout, stage6b_xref.py). Bench and USB power routed again after them
+  (P-303, P-403). XREF_2V5 is 131.5 mm with 7 vias.
+- **Why:** these nets were over the 8 mm ANALOG_SENSE limit only because of where the dividers sit; they carry DC
+  into high-impedance pins, so length costs little. The lower pin rows of U3 / U5 were the knot: no order of the
+  path finder routed all three nets at U5.
+- **Alternatives:** move the dividers next to the muxes (large placement change); thinner tracks (0.15 mm) under
+  the chips; a fifth layer.
+- **Given up:** vias under U3 pins 1 and 2 (OV2_3V3 runs below them on the bottom).
+
+## 67. Signals by Freerouting over protected copper, the last ones by hand (Dec 18; run in Altium)
+- **What:** Specctra export with the routed copper marked protected; Freerouting routed 47 of 48 signal nets in
+  about 3 minutes; 44 taken as one proposal (P-811, specs/stage8_freerouting.py). CAN_S, CAN_TX, CAN_RX, ST_3V3,
+  the +3V3_PSU tap and +3V3_AUX to R17-2 by hand and path finder (P-812, specs/stage8b_can_ctrl.py).
+  PICO_MCU_RESET was taken off and re-routed to free the slot above C30: it is now 342 mm long with 5 vias.
+- **Why:** the path finder has no rip-up: 12 to 18 nets had no path. Freerouting pushes and re-routes.
+- **Alternatives:** route the rest by mouse in Altium; move R17 / C30 (would shorten ST_3V3 and the reset line).
+- **Cost:** long slow nets (reset 342 mm, CAN_RX 191.5 mm, SWCLK 142 mm, SWDIO 110 mm).
+
+## 68. Every ground pad on the planes; first full DRC and its fixes; 369 / 369 (Dec 18; run in Altium)
+- **What:** gndvias.py placed 92 vias; specs/stage7b_gnd_far.py gave 34 more pads a stub to a via, a link to an
+  existing GND via or a via in the pad; five shut-in pads got four vias of 0.458 / 0.203 mm (stage7c, stage9).
+  P4 CAN taps (P-104). After the first full DRC: twin vias removed (7 hole-to-hole), 5 TPS2121 in-pad vias with
+  nothing on the bottom removed, U16 thermal pad joined, L1 pad entries redrawn onto the exact pad centre.
+- **Why:** Altium counts the two L1 pads as their centre point only (found with probe SpikeConn in
+  copilot_spike.pas); cause unknown, the footprint origin is the suspect.
+- **Result:** DRC 0 unrouted / clearance / short / width / hole / antennae. Left: 4 via style, 47 neck-down,
+  47 mask slivers, 7 silk. Board saved 15:35, commit 6a9a230 on routing-v1.
+- **Alternatives for the small vias:** move the bottom tracks OV2_3V3 / +3V3_TGT 0.1 mm apart to fit a 0.52 mm
+  via; turn C30. Not done: both touch copper that passed all checks.
+- **Open:** list in design/ROUTING_RECORD.md "Not done, for Bjorn to decide" (stitching, teardrops, TentVias,
+  designators, L1 footprint, tilted 3D check of the moved parts).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.
