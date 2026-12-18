@@ -149,7 +149,7 @@ def test_accept_end_to_end(session):
     assert state["proposals"][0]["status"] == "pending" and state["owners"]["NetD1_A"] == "PROPOSED"
     assert (session / "apply.hud").read_text(encoding="utf-8").count("trk=") == len(p["tracks"])
     # what the HUD does on Accept: copper on the board, command, dump
-    put(session, seq=2, tracks=[dict(t, c=0) for t in p["tracks"]], connections=[{"n": "GND"}] * 368)
+    put(session, seq=2, tracks=[dict(t, c=0) for t in p["tracks"]], connections=[{"n": "GND"}] * (sum(cp.connections_per_net(cp.parse_dump(cp.DUMP)["pads"]).values()) - 1))
     command(session, id="H-1", ts="t", cmd="accept", proposal="P-001", lock=False)
     state, _, msgs = cp.run_once(session)
     assert state["proposals"] == [] and state["progress"]["routed"] == 1

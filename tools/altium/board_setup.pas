@@ -331,3 +331,67 @@ Begin
   Board.ViewManager_FullUpdate;
   ShowMessage('RunMovePartsDec18: Y1, U13, C18, C21 moved, L1 back. Ctrl+Z undoes it. Board not saved.');
 End;
+
+{ Dec 18 (changelog 69): designators that landed on pads when U13 / C18 / C21 were moved. Each text is moved so the
+  middle of its box is at X, Y (mils, board frame). One undo step. Afterwards: DumpV1 -> python tools/pcb_place.py pin. }
+Procedure MoveDes(Board : IPCB_Board; Des : String; TX, TY, Rot : Double);
+Var C : IPCB_Component; T : IPCB_Text; Rc : TCoordRect;
+Begin
+  C := Board.GetPcbComponentByRefDes(Des);
+  If C = Nil Then Begin ShowMessage('MoveDes: no part ' + Des); Exit; End;
+  T := C.Name;
+  T.BeginModify; T.Rotation := Rot; T.EndModify;
+  T.BeginModify;
+  Rc := T.BoundingRectangleForSelection;
+  T.MoveByXY(MilsToCoord(11558.4886 + TX) - (Rc.Left + Rc.Right) Div 2, MilsToCoord(3895.504 + TY) - (Rc.Bottom + Rc.Top) Div 2);
+  T.EndModify; T.GraphicallyInvalidate;
+End;
+
+Procedure RunMoveTextDec18;
+Var Board : IPCB_Board;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin ShowMessage('Open DebugBoard.PcbDoc first'); Exit; End;
+  PCBServer.PreProcess;
+  MoveDes(Board, 'U13', 759.5, 4215, 270);   { above its right corner, between C18 and the Pico (between its own pad rows it was 0.0495 mm from the pads: pcb_check wants 0.05) }
+  MoveDes(Board, 'C22', 417, 4113.5, 0);     { below the part, was above it }
+  MoveDes(Board, 'C18', 417, 4263, 0);       { left of the part, flat, where the C22 text was }
+  PCBServer.PostProcess;
+  Board.ViewManager_FullUpdate;
+  ShowMessage('RunMoveTextDec18: 3 designators moved. Ctrl+Z undoes it. Board not saved.');
+End;
+
+{ Dec 18 (changelog 69): tent every via on both sides, as decided Nov 30 (changelog 58). The rule TentVias is not in
+  this board file, so the property is set on each via. NEW here: IsTenting_Top / IsTenting_Bottom. One undo step. }
+Procedure RunTentVias;
+Var Board : IPCB_Board; It : IPCB_BoardIterator; V : IPCB_Via; N : Integer; PC : TPadCache;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin ShowMessage('Open DebugBoard.PcbDoc first'); Exit; End;
+  N := 0;
+  PCBServer.PreProcess;
+  It := Board.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(eViaObject));
+  It.AddFilter_LayerSet(AllLayers);
+  It.AddFilter_Method(eProcessAll);
+  V := It.FirstPCBObject;
+  While V <> Nil Do Begin
+    V.BeginModify;
+    V.IsTenting_Top := True;
+    V.IsTenting_Bottom := True;
+    { History of this script, Dec 18: (1) the two flags alone changed nothing in the DRC; (2) a manual expansion
+      (eCacheManual, minus the via radius) closed the TOP opening only and made the via ignore the rule;
+      (3) now: the rule TentVias (IsVia, tented top + bottom, added in Design > Rules) decides, and the via's
+      mask value goes back to 'from rule'. NEW here: eCacheInvalid. }
+    PC := V.Cache;
+    PC.SolderMaskExpansionValid := eCacheInvalid;
+    V.Cache := PC;
+    V.EndModify;
+    N := N + 1;
+    V := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+  PCBServer.PostProcess;
+  Board.ViewManager_FullUpdate;
+  ShowMessage('RunTentVias: ' + IntToStr(N) + ' vias tented top and bottom. Ctrl+Z undoes it. Board not saved.');
+End;

@@ -13,6 +13,10 @@ import copilot as cp  # noqa: E402
 NOW = dt.datetime(2026, 11, 29, 12, 0, 0)
 
 
+# Dec 18: the estimate from pcb_dump.txt is 368 since the TPS2121 stub vias left the dump (Altium itself counts 369).
+TOTAL = sum(cp.connections_per_net(cp.parse_dump(cp.DUMP)["pads"]).values())
+
+
 def dump_from_pcb_dump(path: Path = cp.DUMP, **extra) -> dict:
     """What BridgeDump would write for the unrouted board, built from the committed pcb_dump.txt."""
     comps, pads, vias = {}, [], []
@@ -30,7 +34,7 @@ def dump_from_pcb_dump(path: Path = cp.DUMP, **extra) -> dict:
             pads.append({"d": f[1], "p": f[2], "l": f[3], "x1": x1, "y1": y1, "x2": x2, "y2": y2, "n": f[11]})
     dump = {"schema": 1, "seq": 1, "time": "t", "board": r"C:\x\hardware\DebugBoard.PcbDoc",
             "components": list(comps.values()), "pads": pads, "tracks": [], "arcs": [], "vias": vias, "areas": [],
-            "errors": "", "ms": 50, "connections": [{"n": "GND"}] * 369}
+            "errors": "", "ms": 50, "connections": [{"n": "GND"}] * TOTAL}
     dump.update(extra)
     return dump
 
@@ -54,7 +58,7 @@ def test_load_dump_missing_and_half_written(tmp_path):
 def test_board_from_dump_gives_the_same_369_as_pcb_dump():
     board = bridge.board_from_dump(dump_from_pcb_dump())
     assert len(board["components"]) == len(cp.parse_dump(cp.DUMP)["components"])
-    assert sum(cp.connections_per_net(board["pads"]).values()) == 369
+    assert sum(cp.connections_per_net(board["pads"]).values()) == TOTAL
 
 
 def test_board_from_dump_without_pads_falls_back():
@@ -161,7 +165,7 @@ def put(session, dump):
 def test_unrouted_board_all_unassigned_and_checks_evaluated(session):
     put(session, dump_from_pcb_dump())
     state, _, msgs = cp.run_once(session)
-    assert state["progress"]["routed"] == 0 and state["progress"]["total"] == 369
+    assert state["progress"]["routed"] == 0 and state["progress"]["total"] == TOTAL
     assert state["owner_counts"]["LOCKED"] == 0 and state["owner_counts"]["UNASSIGNED"] == 98
     checks = {c["id"]: c["status"] for c in state["checks"]}
     assert checks["HF-WIDTH"] == "ok" and checks["HF-ZONE"] == "ok" and checks["HF-DRC"] == "na"
@@ -172,10 +176,10 @@ def test_unrouted_board_all_unassigned_and_checks_evaluated(session):
 def test_hand_drawn_track_locks_its_net_and_counts_as_routed(session):
     put(session, dump_from_pcb_dump())
     cp.run_once(session)
-    edited = dump_from_pcb_dump(seq=2, tracks=[track("CAN_H", 900, 600, 1000, 700)], connections=[{"n": "GND"}] * 368)
+    edited = dump_from_pcb_dump(seq=2, tracks=[track("CAN_H", 900, 600, 1000, 700)], connections=[{"n": "GND"}] * (TOTAL - 1))
     put(session, edited)
     state, _, msgs = cp.run_once(session)
-    assert state["progress"]["routed"] == 1 and state["progress"]["unrouted"] == 368
+    assert state["progress"]["routed"] == 1 and state["progress"]["unrouted"] == TOTAL - 1
     assert state["owners"]["CAN_H"] == "LOCKED" and state["owner_counts"]["LOCKED"] == 1
     assert len(msgs) == 1 and "LOCKED (hand edit): CAN_H" in msgs[0]
     log = [json.loads(ln) for ln in (session / "log.jsonl").read_text(encoding="utf-8").splitlines()]
@@ -206,7 +210,7 @@ def test_warnings_for_missing_ratsnest_wrong_board_and_skipped_parts(session):
     state = cp.run_once(session)[0]
     ids = {c["id"] for c in state["checks"]}
     assert {"BR-CONN", "BR-BOARD", "BR-ERRORS"} <= ids
-    assert state["progress"]["routed"] == 0 and state["progress"]["total"] == 369
+    assert state["progress"]["routed"] == 0 and state["progress"]["total"] == TOTAL
 
 
 def test_copper_only_dump_uses_the_pads_of_the_last_full_dump(session, monkeypatch):
@@ -217,10 +221,10 @@ def test_copper_only_dump_uses_the_pads_of_the_last_full_dump(session, monkeypat
     monkeypatch.setattr(cp, "DUMP", session / "missing.txt")      # prove pcb_dump.txt is not what gets used
     monkeypatch.setattr(cp, "load_inputs", lambda *a: ({"components": {}, "pads": {}}, CONSTRAINTS, {"parts": {}}))
     quick = dict(full, seq=2, kind="copper", components=[], pads=[], tracks=[track("CAN_L", 0, 0, 40, 0)],
-                 connections=[{"n": "GND"}] * 368)
+                 connections=[{"n": "GND"}] * (TOTAL - 1))
     put(session, quick)
     state = cp.run_once(session)[0]
-    assert state["progress"]["total"] == 369 and state["progress"]["routed"] == 1
+    assert state["progress"]["total"] == TOTAL and state["progress"]["routed"] == 1
     assert state["owners"]["CAN_L"] == "LOCKED" and state["bridge"]["kind"] == "copper"
 
 

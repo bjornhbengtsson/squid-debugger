@@ -329,6 +329,11 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   pads as their centre point only: a track must end on the exact internal unit (probe: copilot_spike.pas SpikeConn; plan.py
   rounds to 0.01 mil, so edit the proposal JSON). The Run Script list holds ArtOff next to DumpV1: select, zoom, then OK.
   The HUD wraps to the top-left and then covers the File menu: close it before using menus.
+- FINISHING PASS Dec 18 16:14 (changelog #69, ROUTING_RECORD.md "Finishing pass"): designators U13/C22/C18 moved + pinned
+  (board_setup.pas RunMoveTextDec18), 93 GND stitching vias (specs/stage9d_stitch.py, P-904), teardrops (Tools > Teardrops:
+  REMOVE them before moving tracks), rule TentVias back in the board + RunTentVias (flags + mask "from rule"; flags alone or a
+  manual expansion did not work). DRC 52 = 4 via style, 47 neck-down, 1 silk to mask; 0 slivers. pcb_check errors = 5 (close
+  part pairs). Tests take the connection total from pcb_dump.txt (368 by pad boxes; Altium 369). On main and routing-v1.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.

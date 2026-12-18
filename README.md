@@ -75,11 +75,14 @@ All six sheets as one PDF: [`screenshots/V1_schematic.pdf`](screenshots/V1_schem
 
 ![PCB 2D, routed](screenshots/routing_v1_2d.jpg)
 
+![PCB top, 3D, routed](screenshots/routing_v1_3d_top.jpg)
+
 | Top copper | Bottom copper (seen from the bottom) |
 |---|---|
 | ![Top copper](screenshots/routing_v1_top_copper.png) | ![Bottom copper](screenshots/routing_v1_bottom_copper.png) |
 
-The front / back and 3D pictures above were taken before routing. Routing record:
+The front / back and tilted 3D pictures above were taken before routing. After routing the board got GND
+stitching vias, teardrops and tented vias (DRC: 0 unrouted, 0 clearance, 0 short). Routing record:
 [`design/ROUTING_RECORD.md`](design/ROUTING_RECORD.md).
 
 `python tools/pcb_shots.py` can retake these from the open Altium window; the sheet images come from
