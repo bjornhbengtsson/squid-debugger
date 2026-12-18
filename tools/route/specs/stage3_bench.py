@@ -2,9 +2,16 @@
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common
 from plan import Plan
 
-p = Plan("P-301", "Stage 3 bench power: jack - TVS - eFuse - TPS2121 - P3/J1 for 3V3, 5V, 5V RF, 12V; in-pad vias back at the TPS2121s")
+# Second run (Dec 18): the short sense nets of stage 6 are on the board first; the buck fallback is an obstacle and
+# the way out of the TPS2121 signal pins is kept free (common.signal_pockets).
+p = Plan("P-302", "Stage 3 bench power: jack - TVS - eFuse - TPS2121 - P3/J1 for 3V3, 5V, 5V RF, 12V; in-pad vias back at the TPS2121s",
+         )
+common.keepouts(p, jack_ring=0)
+common.signal_pockets(p)
 
 # TPS2121 in-pad vias at the positions of the vendor footprint (removed Dec 1, changelog 60): 0.52 / 0.25 mm
 V = "0.52/0.25"
@@ -43,9 +50,12 @@ for name, jack, tvs, ef, mux, caps, cin, p3, j1 in RAILS:
     p.leg(f"{name}_TGT", f"{mux}-8", caps[0], w=W, neck=N, layers="T")
     p.leg(f"{name}_LIM", cin, f"{mux}-7", w=W, neck=N, layers="T")
     p.leg(f"{name}_LIM", f"{ef}-5", "net", w=W, neck=N, twin=True)
-    p.leg(f"{name}_TGT", caps[1], "net", w=W, neck=N, layers="T")
 for name, jack, tvs, ef, mux, caps, cin, p3, j1 in RAILS:
-    p.leg(f"{name}_TGT", caps[0], p3, w=W, neck=N, twin=True)
+    # trunk to the header: from the output cap; where the signal pins shut that way, from OUT pin 1 on the other side
+    if p.leg(f"{name}_TGT", caps[0], p3, w=W, neck=N, twin=True) is None:
+        p.failed.pop()
+        p.leg(f"{name}_TGT", f"{mux}-1", p3, w=W, neck=N, twin=True)
+    p.leg(f"{name}_TGT", caps[1], "net", w=W, neck=N)
 
 # 3. taps: bypass caps, dividers, diode-OR, ADC dividers (signal-level current; 0.5 mm = the class minimum)
 T = 0.5
@@ -69,3 +79,4 @@ if "--debug-zone" in sys.argv:
         if bridge._seg_hits_rect(o["x1"], o["y1"], o["x2"], o["y2"], bridge._grow(rect, o["w"] / 2)):
             print("ZONE", o)
     print("twins: vias per net", {n: sum(1 for v in p.result["vias"] if v["n"] == n) for n in p.result["nets"]})
+print("review:", p.review.get("status"), p.review.get("problems"))
