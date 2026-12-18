@@ -118,3 +118,103 @@ Begin
     + ' free vias removed. Ctrl+Z undoes it. Board not saved.');
   CL.Free; VL.Free; FL.Free;
 End;
+
+{ ---- Stage 0 of design/ROUTING_RUN_PLAN.md (Dec 18): rules for the unattended routing run ----
+  RunRulesProbeAll is READ-ONLY: every rule with kind number, name, scopes; values for clearance, via style,
+  solder mask expansion and width -> route_session\rules_probe_all.txt.
+  NEW calls here (first run Dec 18): eRule_Clearance + O.Gap, eRule_RoutingViaStyle + Min/Max/Prefered (Hole)Width,
+  eRule_SolderMaskExpansion + O.Expansion, O.Scope2Expression, O.Enabled, O.Priority. }
+Procedure RunRulesProbeAll;
+Var Board : IPCB_Board; It : IPCB_BoardIterator; O : IPCB_Rule; S : TStringList; N : Integer; L, E : String;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin ShowMessage('Open DebugBoard.PcbDoc first'); Exit; End;
+  S := TStringList.Create;
+  It := Board.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(eRuleObject)); It.AddFilter_LayerSet(AllLayers); It.AddFilter_Method(eProcessAll);
+  N := 0;
+  O := It.FirstPCBObject;
+  While O <> Nil Do Begin
+    N := N + 1;
+    If O.Enabled Then E := 'on' Else E := 'OFF';
+    L := 'kind ' + IntToStr(O.RuleKind) + ' "' + O.Name + '" ' + E + ' prio ' + IntToStr(O.Priority)
+      + ' scope1 [' + O.Scope1Expression + '] scope2 [' + O.Scope2Expression + ']';
+    If O.RuleKind = eRule_Clearance Then L := 'CLEARANCE ' + L + ' gap = ' + SetupMil(O.Gap) + ' mil';
+    If O.RuleKind = eRule_SolderMaskExpansion Then L := 'MASK ' + L + ' expansion = ' + SetupMil(O.Expansion) + ' mil';
+    If O.RuleKind = eRule_RoutingViaStyle Then L := 'VIA ' + L + ' hole min/pref/max = ' + SetupMil(O.MinHoleWidth) + ' / '
+      + SetupMil(O.PreferedHoleWidth) + ' / ' + SetupMil(O.MaxHoleWidth) + ' mil; dia = ' + SetupMil(O.MinWidth) + ' / '
+      + SetupMil(O.PreferedWidth) + ' / ' + SetupMil(O.MaxWidth) + ' mil';
+    If O.RuleKind = eRule_MaxMinWidth Then L := 'WIDTH ' + L + ' top min/pref/max = ' + SetupMil(O.MinWidth[eTopLayer]) + ' / '
+      + SetupMil(O.FavoredWidth[eTopLayer]) + ' / ' + SetupMil(O.MaxWidth[eTopLayer]) + ' mil';
+    S.Add(L);
+    O := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+  S.Add(IntToStr(N) + ' rules');
+  S.SaveToFile(SetupRoot + 'route_session\rules_probe_all.txt');
+  S.Free;
+  ShowMessage('RunRulesProbeAll: ' + IntToStr(N) + ' rules written');
+End;
+
+Procedure SetWidthsTo(O : IPCB_Rule; L, Mn, Pf, Mx : Integer);
+Begin
+  O.MaxWidth[L] := Mx;
+  O.FavoredWidth[L] := Pf;
+  O.MinWidth[L] := Mn;
+End;
+
+{ CHANGES RULES (stage 0, Bjorn's go-ahead Dec 18). One undo step. Nothing but rules is touched.
+  - every Clearance rule with scope All / All: gap 0.15 mm (59055)
+  - every Solder Mask Expansion rule EXCEPT TentVias: expansion 0.05 mm (19685), the fab value (was 10 mil)
+  - every Routing Via Style rule: hole 0.25 / 0.30 / 0.40 mm, diameter 0.50 / 0.60 / 0.80 mm (min = the TPS2121 in-pad vias 0.25 / 0.52)
+  - width rule "2A Routing": scope = the 12 bench power nets of V1, 0.50 / 1.00 / 2.00 mm
+  - width rule "1A Routing": scope = the 3 USB power nets of V1, 0.30 / 0.60 / 2.00 mm
+  Read back with RunRulesProbeAll. }
+Procedure RunStage0Rules;
+Var Board : IPCB_Board; It : IPCB_BoardIterator; O : IPCB_Rule; NC, NM, NV, NW : Integer;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin ShowMessage('Open DebugBoard.PcbDoc first'); Exit; End;
+  It := Board.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(eRuleObject)); It.AddFilter_LayerSet(AllLayers); It.AddFilter_Method(eProcessAll);
+  NC := 0; NM := 0; NV := 0; NW := 0;
+  PCBServer.PreProcess;
+  O := It.FirstPCBObject;
+  While O <> Nil Do Begin
+    If (O.RuleKind = eRule_Clearance) And (O.Scope1Expression = 'All') And (O.Scope2Expression = 'All') Then Begin
+      O.BeginModify; O.Gap := 59055; O.EndModify; NC := NC + 1;
+    End;
+    If (O.RuleKind = eRule_SolderMaskExpansion) And (O.Name <> 'TentVias') Then Begin
+      O.BeginModify; O.Expansion := 19685; O.EndModify; NM := NM + 1;
+    End;
+    If O.RuleKind = eRule_RoutingViaStyle Then Begin
+      O.BeginModify;
+      O.MaxHoleWidth := 157480; O.PreferedHoleWidth := 118110; O.MinHoleWidth := 98425;
+      O.MaxWidth := 314961; O.PreferedWidth := 236220; O.MinWidth := 196850;
+      O.EndModify; NV := NV + 1;
+    End;
+    If O.RuleKind = eRule_MaxMinWidth Then Begin
+      If O.Name = '2A Routing' Then Begin
+        O.BeginModify;
+        O.Scope1Expression := 'InNet(''+3V3_PSU'') Or InNet(''+5V_PSU'') Or InNet(''+5V_RF_PSU'') Or InNet(''+12V_PSU'') Or '
+          + 'InNet(''+3V3_LIM'') Or InNet(''+5V_LIM'') Or InNet(''+5V_RF_LIM'') Or InNet(''+12V_LIM'') Or '
+          + 'InNet(''+3V3_TGT'') Or InNet(''+5V_TGT'') Or InNet(''+5V_RF_TGT'') Or InNet(''+12V_TGT'')';
+        SetWidthsTo(O, eTopLayer, 196850, 393701, 787402); SetWidthsTo(O, eMidLayer1, 196850, 393701, 787402);
+        SetWidthsTo(O, eMidLayer2, 196850, 393701, 787402); SetWidthsTo(O, eBottomLayer, 196850, 393701, 787402);
+        O.EndModify; NW := NW + 1;
+      End;
+      If O.Name = '1A Routing' Then Begin
+        O.BeginModify;
+        O.Scope1Expression := 'InNet(''+VBUS'') Or InNet(''+VBUS_PROT'') Or InNet(''+3V3_USB'')';
+        SetWidthsTo(O, eTopLayer, 118110, 236220, 787402); SetWidthsTo(O, eMidLayer1, 118110, 236220, 787402);
+        SetWidthsTo(O, eMidLayer2, 118110, 236220, 787402); SetWidthsTo(O, eBottomLayer, 118110, 236220, 787402);
+        O.EndModify; NW := NW + 1;
+      End;
+    End;
+    O := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+  PCBServer.PostProcess;
+  ShowMessage('RunStage0Rules: clearance ' + IntToStr(NC) + ', mask ' + IntToStr(NM) + ', via ' + IntToStr(NV)
+    + ', width ' + IntToStr(NW) + ' rule(s) changed. Read back with RunRulesProbeAll.');
+End;
