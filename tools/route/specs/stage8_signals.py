@@ -7,6 +7,7 @@ dialogs that computer use cannot see reliably, and Freerouting knows neither the
 paired power vias. Every net: the first pad, then always the nearest pad not yet joined, at the class width.
 A net with a leg that finds no path is taken out whole and listed."""
 import math
+import os
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -51,7 +52,7 @@ for net in todo_nets:
         nxt = min(todo, key=lambda q: min(math.dist(centre(q), centre(d)) for d in done))
         todo.remove(nxt)
         target = f"{done[0]['des']}-{done[0]['pad']}" if len(done) == 1 and not had else "net"
-        ok = p.leg(net, f"{nxt['des']}-{nxt['pad']}", target, w=width, via="default", max_expand=2500000) is not None
+        ok = p.leg(net, f"{nxt['des']}-{nxt['pad']}", target, w=width, via="default", max_expand=int(os.environ.get("ROUTE_MAX_EXPAND", 2500000))) is not None
         done.append(nxt)
     length = sum(math.hypot(o["x2"] - o["x1"], o["y2"] - o["y1"]) for o in R.new_tracks[mark_t:]) * bridge.MIL
     row = (net, p.classes[net], round(length, 1), len(R.new_vias) - mark_v)

@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common
 from plan import Plan
 
-p = Plan("P-402", "Stage 4 USB power: Pico VBUS - U4 - buck U13 - 3V3 mux U3 and 5V mux U5, 0.6 mm")
+p = Plan("P-403", "Stage 4 USB power: Pico VBUS - U4 - buck U13 - 3V3 mux U3 and 5V mux U5, 0.6 mm")
 common.keepouts(p)              # J1 body, 1 mm ring round the jack pads, buck fallback corridor
 common.signal_pockets(p)        # way out of the TPS2121 signal pins stays free
 R = p.router
@@ -30,16 +30,15 @@ p.leg("+VBUS_PROT", "U13-2", "net", w=W, neck=N, layers="T")
 p.leg("+VBUS_PROT", "C22-1", "net", w=W, neck=N, layers="T")
 p.leg("+VBUS_PROT", "C4-2", "C18-1", w=W, neck=N, **BIG)
 # U5-2 is walled in on Top by the +5V_TGT track: it is fed through its in-pad via from the bottom
-p.leg("+VBUS_PROT", (1996.06, 2407.48, "B"), "R27-1", w=W, neck=N, layers="B")
 p.leg("+VBUS_PROT", "C3-1", "R27-1", w=W, neck=N)
 p.leg("+VBUS_PROT", "C4-2", "C3-1", w=W, neck=N, **BIG)
 # +3V3_USB: L1 -> output caps -> FB (U13-1); long run down the left side to the 3V3 mux IN2 (U3-2)
 p.leg("+3V3_USB", "L1-2", "C20-1", w=W, neck=N, layers="T")
 p.leg("+3V3_USB", "C19-1", "C20-1", w=W, neck=N, layers="T")
 p.leg("+3V3_USB", "U13-1", "C20-1", w=N, neck=N)     # feedback sense: no current, taken AT the output cap, not at L1
-p.leg("+3V3_USB", (397.64, 1769.69, "B"), "R18-1", w=W, neck=N, layers="B")
 p.leg("+3V3_USB", "C26-1", "net", w=W, neck=N)
 p.leg("+3V3_USB", "C20-1", "C26-1", w=W, neck=N, **BIG)
+p.leg("+3V3_USB", "R18-1", "net", w=W, neck=N, **BIG)     # third run: mux pins 2 are joined to C3 / C26 on top in stage 3
 # diode-OR for the reference supply: far from U4, low current
 p.leg("+VBUS", "D10-1", "D10-2", w=N, neck=N, layers="T")
 p.leg("+VBUS", "D10-1", "R3-2", w=W, neck=N, **BIG)

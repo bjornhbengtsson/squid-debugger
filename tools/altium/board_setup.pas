@@ -282,3 +282,52 @@ Begin
     + ' via(s) removed. Ctrl+Z undoes it. Board not saved.');
   Lst.Free;
 End;
+
+{ Dec 18: turn / move single parts for routing. Target = centre of the part's pads in board mils (as the bridge dump
+  prints them) and the absolute rotation. Tracks are NOT moved: take the part's copper off first. One undo step. }
+Procedure MovePart(Board : IPCB_Board; Des : String; TX, TY, Rot : Double);
+Var C : IPCB_Component; G : IPCB_GroupIterator; Pd : IPCB_Pad; Lx, Hx, Ly, Hy : Double; First : Boolean;
+Begin
+  C := Board.GetPcbComponentByRefDes(Des);
+  If C = Nil Then Begin ShowMessage('MovePart: no part ' + Des); Exit; End;
+  C.BeginModify;
+  C.Rotation := Rot;
+  First := True;
+  G := C.GroupIterator_Create; G.AddFilter_ObjectSet(MkSet(ePadObject));
+  Pd := G.FirstPCBObject;
+  While Pd <> Nil Do Begin
+    If First Then Begin Lx := Pd.x; Hx := Pd.x; Ly := Pd.y; Hy := Pd.y; First := False; End;
+    If Pd.x < Lx Then Lx := Pd.x;
+    If Pd.x > Hx Then Hx := Pd.x;
+    If Pd.y < Ly Then Ly := Pd.y;
+    If Pd.y > Hy Then Hy := Pd.y;
+    Pd := G.NextPCBObject;
+  End;
+  C.GroupIterator_Destroy(G);
+  { Round: a coordinate with a fraction sent the part 2^31 units off the board (L1, Dec 18) }
+  C.MoveToXY(Round(C.x + MilsToCoord(11558.4886 + TX) - (Lx + Hx) / 2), Round(C.y + MilsToCoord(3895.504 + TY) - (Ly + Hy) / 2));
+  C.EndModify; C.GraphicallyInvalidate;
+End;
+
+Procedure RunMovePartsDec18;
+Var Board : IPCB_Board; C : IPCB_Component;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin ShowMessage('Open DebugBoard.PcbDoc first'); Exit; End;
+  PCBServer.PreProcess;
+  MovePart(Board, 'Y1', 1558.5, 1653.5, 0);       { was 180: pad 1 (CAN_OSC_2) now towards C7, pad 3 (CAN_OSC_1) towards C8 }
+  { L1 (WE-PD2SR_7850) has its reference point 50000 mil from its pads: it cannot be turned (the origin would go
+    below zero). It goes back by its origin; U13 and C18 are turned instead. }
+  C := Board.GetPcbComponentByRefDes('L1');
+  If C <> Nil Then Begin
+    C.BeginModify; C.Rotation := 0;
+    C.MoveToXY(MilsToCoord(11558.4886 + 50572.32), MilsToCoord(3895.504 + 53858.27));
+    C.EndModify; C.GraphicallyInvalidate;
+  End;
+  MovePart(Board, 'U13', 655, 4094.5, 180);       { was 0: SW / BST / GND pins now on the left, VIN / FB on the right }
+  MovePart(Board, 'C18', 614.5, 4246.5, 180);     { was 0: VIN pad now above U13 VIN pin 3, GND pad above GND pin 4 }
+  MovePart(Board, 'C21', 530, 4086.5, 90);        { was 0 at (429, 4075): left of U13, BST pad level with pin 6 }
+  PCBServer.PostProcess;
+  Board.ViewManager_FullUpdate;
+  ShowMessage('RunMovePartsDec18: Y1, U13, C18, C21 moved, L1 back. Ctrl+Z undoes it. Board not saved.');
+End;
