@@ -269,3 +269,27 @@ Source: `tools/route/specs/stage8_signals.py`. 331 tracks, 87 vias, one Accept a
 - Where to look first: (1) U3 and U5, lower pin rows and the dividers on the bottom: decide the sense length
   limit and whether R14 to R20 / R23 to R30 may move; (2) buck U13 / L1 / C21 placement; (3) Y1 turned 180;
   (4) then let Freerouting (HUD "Route board") or a hand pass finish the 11 signals and the 16 GND pads.
+
+## Review after stage 9 (separate review agent, own geometry code, dump of 12:51)
+Agrees with this record: all 37 stage 8 nets are one island (MCU_RESET and SWDIO still joined at P4-1 / P4-2 after
+the two vias were removed); 0 pairs under 0.15 mm on the whole board (smallest 0.1536 mm, +5V_TGT to the GND via
+at 1335, 2776); stage 8 widths 0.30 / 0.20 mm with none narrower; no via in another net's pad or in a through-hole
+pad; nothing new in the crystal zone or under Y1; nothing runs along the CAN pair for more than 1.7 mm; no dead
+ends; 16 GND pads open, as listed in stage 7.
+
+Findings, ranked (none fixed):
+1. 16 SMD GND pads have no copper to a via, among them the mux input caps C3-2, C6-2, C26-2, the CAN transceiver
+   ground U2-2 (nearest via 4.06 mm) and the whole thermal pad of U16 (no via at all; U17 has 1, U14 / U15 have 4).
+2. Signal vias have no GND return via nearby: the yaml asks for one within 1.3 mm of every layer-changing signal
+   via; 84 of the 85 stage 8 vias do not have it (median 3.5 mm, worst 10.6 mm). The GND vias sit beside pads.
+   This is what the stitching step of stage 9 would have added.
+3. PICO_MCU_RESET runs 1.30 mm on top inside the edge of the switcher zone (805, 3465 to 825, 3670), 0.38 mm in.
+   The zone check passed it; the rule allows crossings on the bottom at right angles only. Nearest switcher copper
+   is 7.0 mm away.
+4. Too many vias on plain two-pin nets: CAN_SHDN 8 (86.9 mm), PICO_SWO 6 (80.2 mm), EN_5V 5 on 25.8 mm; EN_3V3
+   starts in the wrong direction; PICO_MCU_RESET 100.9 mm.
+5. 13 stage 8 via holes lie inside small SMD pads (C28-1, C42-1, R17-2, R39-1, R39-2, R42-2, R43-1, R45-2, R6-2,
+   R8-1, R9-1, U2-5, U9-2): solder wicking and tombstoning risk while vias are not tented.
+6. Two tracks are under the yaml's 0.20 mm pad-to-track figure but over the 0.15 mm check: +3V3_AUX to R25-1
+   0.193 mm, VAUX to D10-2 0.197 mm.
+Not checked by the review: board edge, through-hole drill sizes, exact pad shapes, inner planes, mask, Altium DRC.
