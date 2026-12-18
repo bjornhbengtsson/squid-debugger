@@ -293,3 +293,57 @@ Findings, ranked (none fixed):
 6. Two tracks are under the yaml's 0.20 mm pad-to-track figure but over the 0.15 mm check: +3V3_AUX to R25-1
    0.193 mm, VAUX to D10-2 0.197 mm.
 Not checked by the review: board edge, through-hole drill sizes, exact pad shapes, inner planes, mask, Altium DRC.
+
+## Third run (Dec 18 afternoon): board brought to 369 / 369
+
+Bjorn's go-ahead (chat, Dec 18): finish the board, part moves allowed, save and push to `routing-v1`, no merge, no
+force push, no Save to Server. Start: 293 / 369 (commit 5974239). End: 369 / 369, saved 15:35, commit 6a9a230.
+
+### Order of work and proposals accepted
+| Step | Proposal | What | Result |
+|---|---|---|---|
+| Placement | (RunMovePartsDec18) | U13, C18, C21 moved so SW / BST sit beside L1-1; Y1 moved for CAN_OSC_2. L1 itself not turned: its footprint origin is 1.3 m from its pads | buck and crystal routable on top |
+| Buck, crystal | P-102 | NetC21_2 (SW) 8.3 mm, NetC21_1 (BST) 1.3 mm, CAN_OSC_1 7.9 mm, CAN_OSC_2 8.3 mm, all top, 0 vias | all high-frequency checks pass |
+| Dividers | P-602 | 9 nets of new class ANALOG_DIVIDER, hand breakout of U5 pins 4 / 5 / 6 | OV1_5V 29.2 mm is the longest |
+| Bench power | P-303 | 12 nets re-routed after the dividers, 252 tracks, 42 vias | no in-pad vias under U3 pins 1 / 2 (OV2_3V3 is below) |
+| USB power | P-403 | 73 tracks, 9 vias | |
+| Reference | P-603 | XREF_2V5 131.5 mm, 7 vias; OV2_3V3 redone | over the first 8 mm sense limit: class limit is now 160 mm |
+| Signals | P-811 | 44 nets from Freerouting, run over the routed copper as protected wires | PICO_SWCLK 142 mm, PICO_SWDIO 110 mm |
+| Last signals | P-812 | CAN_S (Freerouting run 1, smaller vias), CAN_TX, CAN_RX (path finder, 191.5 mm, 6 vias), ST_3V3 by hand (107.7 mm, 5 vias), +3V3_PSU tap to R20, +3V3_AUX to R17-2 | PICO_MCU_RESET had to be re-routed to make room: 342 mm, 5 vias |
+| Ground | P-001 to P-004, P-701, P-702, P-703 / P-901 | via for every SMD GND pad: 92 by gndvias.py, 34 by stub or in-pad via (stage7b), 4 small vias for five shut-in pads | 0 GND connections open |
+| CAN taps | P-104 | P4-5 / P4-6 on the pair, stubs 2.3 / 1.6 mm, one via each | |
+| DRC fixes | P-901, P-902, P-903 | see below | |
+
+### What the first full DRC found (15:22) and what was done
+- 7 hole-to-hole (< 10 mil): twin GND vias and one twin XREF_2V5 via. One of each pair removed, joints redrawn.
+- 5 antenna vias: TPS2121 in-pad vias with nothing on the bottom (+3V3_LIM, +VBUS_PROT, +5V_LIM, +12V_LIM,
+  +5V_RF_LIM). Removed.
+- 4 small vias 0.45 / 0.20 mm: hole 7.87 mil < 8 mil rule, ring 4.9 mil < 5 mil. Replaced by 18.02 / 8.00 mil
+  (0.458 / 0.203 mm). They still break the Routing Via Style rule (minimum 0.5 / 0.25 mm): 4 violations left on purpose.
+- U16 thermal pad was not joined to its via: 2 tracks added.
+- L1 pads: Altium counts these two pads (3 x 7.5 mm) as their centre POINT only. A track ending 0.005 mil beside the
+  centre is "unrouted". Found with the probe SpikeConn (copilot_spike.pas, raw units). Fix: tracks ending on the exact
+  unit (122292338 / 120323834, 77537740). Cause not known; the footprint origin 1.3 m away is the suspect.
+- One mistake of the run: the 0.6 mm +3V3_USB feed into L1-2 was removed as a "dangling stub". Put back (P-903).
+
+### Final state (DRC 15:35, saved 15:35)
+- 369 / 369 connections. 1460 tracks, 309 vias. pytest tools/route: 142 passed.
+- DRC: 0 unrouted, 0 clearance, 0 short circuit, 0 width, 0 hole, 0 antennae. 105 left:
+  4 Routing Via Style (the small vias), 47 SMD neck-down (track wider than a fine-pitch pad, rule 120 %),
+  47 solder mask slivers, 4 silk to mask and 3 silk to silk (designators U13 and C18 after the part move).
+- pcb_check.py: errors = 8: five part pairs closer than 0.25 mm by bounding box (U13 / C21, C22 / C21, Y1 / U6 from
+  the move; Q1 / U1 and Q3 / U1), three designator problems (U13 text on C21 pad, C18 text on C22 pad and on "C22").
+
+### Not done, for Bjorn to decide
+1. Designators U13 and C18 need a hand move (7 silk DRC items).
+2. No GND stitching vias beside signal vias, no board-edge stitching, no teardrops.
+3. Solder mask rule TentVias is not in this board file (changelog 58 and 61); the 47 slivers are mostly via to pad.
+4. Long nets: PICO_MCU_RESET 342 mm, CAN_RX 191.5 mm, PICO_SWCLK 142 mm, XREF_2V5 131.5 mm, PICO_SWDIO 110 mm,
+   ST_3V3 107.7 mm. All slow or DC; SWCLK is the one to watch (keep SWD at or below a few MHz, R2 100 ohm is in series).
+5. Four vias of 0.458 / 0.203 mm (U3-12, C30-2, C2-2 + R28-2, R22-2 + R21-2): inside the fab minimum, below the
+   board's own via rule. Three sit in pads.
+6. No vias under the TPS2121 power pins any more (U3, U5, U7, U8): the inner layers are GND planes, so those vias
+   led nowhere. The datasheet's thermal vias would need copper on the bottom.
+7. L1 footprint: repair the origin in the library, then check that the tracks still count as connected.
+8. Freerouting copper runs close to the TP5 GND jack (no washer ring kept free).
+9. 3D check of the moved parts (U13, C18, C21, Y1) in a tilted view: not done.

@@ -91,7 +91,7 @@ put('TP5', 30.5, 38.3)                                                    # GND,
 put('U4', 49.7, 93.3 + UP, 270); put('C4', 45.0, 95.6 + UP, 90); put('R5', 45.0, 90.6 + UP, 270); put('C23', 49.7, 87.6 + UP)
 put('R3', 57.8, 89.9 + UP, 90); put('D1', 54.6, 87.0 + UP, 90)
 # USB buck (top left)
-put('L1', 14.3, 88.0 + UP); put('U13', 16.3, 94.0 + UP, 180); put('C18', 15.6, 97.85 + UP, 180); put('C21', 13.46, 93.8 + UP, 90)   # Dec 18: SW loop, changelog 65
+put('L1', 14.3, 88.0 + UP); put('U13', 16.96, 94.0 + UP, 180); put('C18', 15.6, 97.85 + UP, 180); put('C21', 13.46, 93.8 + UP, 90)   # Dec 18: SW loop, changelog 65
 put('C22', 10.6, 96.3 + UP)
 put('C19', 2.9, 87.2 + UP, 90); put('C20', 6.3, 87.2 + UP, 90)
 # UART header and LEDs
@@ -126,7 +126,7 @@ put('D8', 45.25, 42.5); put('D9', 50.55, 42.5); put('D10', 55.85, 42.5)
 put('C27', 44.0, 48.4, 90); put('U9', 48.4, 48.4); put('C28', 52.4, 48.4, 90); put('R13', 55.4, 48.4, 90)
 put('C29', 50.2, 53.0); put('U10', 55.8, 53.1)
 # CAN: controller on the centre line under the Pico's SPI1 pins, crystal to its lower right, transceiver by SW1
-put('U6', 30.5, 50.6, 90); put('Y1', 39.85, 42.0, 0); put('C7', 39.85, 38.3); put('C8', 39.85, 45.7)
+put('U6', 30.5, 50.6, 90); put('Y1', 39.32, 42.0, 0); put('C7', 39.85, 38.3); put('C8', 39.85, 45.7)
 put('C9', 22.3, 54.4, 90); put('R10', 22.3, 49.9, 90)
 put('U2', 20.8, 20.3, 90); put('R1', 19.2, 26.1, 90); put('C1', 22.25, 26.1, 90)
 # force-on DIP switch and SWD series resistors (bottom side, on the way to J1 pins 9-12)
