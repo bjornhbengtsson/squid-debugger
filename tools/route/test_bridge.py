@@ -113,7 +113,7 @@ def test_width_check():
                      track("+5V_TGT", 0, 0, 1, 1, 0.1, c=1)]}
     status, text = bridge.width_check(ok, CONSTRAINTS)
     assert status == "ok" and "0 in 2 power tracks" in text and "1 necked" in text
-    bad = {"tracks": [track("+5V_TGT", 0, 0, 100, 0, 0.3), track("+VBUS", 0, 0, 9, 0, 0.6), track("NetC21_2", 0, 0, 9, 0, 0.5)]}
+    bad = {"tracks": [track("+5V_TGT", 0, 0, 100, 0, 0.3), track("+VBUS", 0, 0, 9, 0, 0.6), track("NetC21_2", 0, 0, 9, 0, 0.4)]}
     status, text = bridge.width_check(bad, CONSTRAINTS)
     assert status == "fail" and "2 of 3" in text and "+5V_TGT 0.30 < 0.50" in text
 

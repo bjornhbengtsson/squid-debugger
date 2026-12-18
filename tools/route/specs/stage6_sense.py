@@ -18,7 +18,12 @@ import pathfind
 from plan import Plan
 
 LIMIT = 8.0
+SENSE = ("ANALOG_SENSE", "ANALOG_DIVIDER")     # divider taps and the reference have their own class since Dec 18
+LATER = ("XREF_2V5",)                          # 46 mm between its pads: routed after power, it shut the 5 V trunk in
 REST = "--rest" in sys.argv
+XREF = "--xref" in sys.argv                     # third pass: the reference net alone, after all power
+if XREF:
+    REST, LATER = True, ()
 ICS = ("U3", "U5", "U7", "U8", "U14", "U15", "U16", "U17", "U4", "U10")
 
 
@@ -28,11 +33,11 @@ def centre(q):
 
 def run(first):
     """One pass over all sense nets; `first` = nets that found no path in the pass before, now routed early."""
-    p = Plan("P-602" if REST else "P-601", "Stage 6 sense and limit-setting nets, 0.25 mm, each at most 8 mm")
+    p = Plan("P-603" if XREF else "P-602" if REST else "P-601", "Stage 6 sense and limit-setting nets, 0.25 mm, each at most 8 mm")
     common.keepouts(p)
     if REST:      # second run, after the power stages: only the nets with no copper yet, round the power copper
         have = {t["n"] for t in p.dump["tracks"]}
-        for n in [n for n, c in p.classes.items() if c == "ANALOG_SENSE" and n in have]:
+        for n in [n for n, c in p.classes.items() if c in SENSE and (n in have or n in LATER)]:
             del p.classes[n]
     if not REST or "--exits" in sys.argv:
         exits(p)
@@ -51,20 +56,24 @@ def exits(p):
 
 def route(p, first):
     R = p.router
+    hand = common.mux5_breakout(p) if REST and not XREF else {}
 
     def span(net):
         ps = [centre(q) for q in R.pads if q["net"] == net]
         return max(math.dist(a, b) for a in ps for b in ps)
 
-    nets = sorted((n for n, c in p.classes.items() if c == "ANALOG_SENSE"),
-                  key=lambda n: (not n.startswith("ILM_LIM"), n not in first, span(n)))
+    nets = sorted((n for n, c in p.classes.items() if c in SENSE),
+                  key=lambda n: (not n.startswith("ILM_LIM"), first.index(n) if n in first else 99, span(n)))
     kept, over, failed = [], [], []
     for net in nets:
         pads = [q for q in R.pads if q["net"] == net]
         pads.sort(key=lambda q: (q["des"] not in ICS, q["des"]))
         done, todo = [pads[0]], pads[1:]
         mark_t, mark_v, ok = len(R.new_tracks), len(R.new_vias), True
-        if net == "OV2_5V":        # pins 4 and 5 of U5 each need a via: left to itself the first one shuts the other in
+        if net in hand:
+            done = [q for q in pads if f"{q['des']}-{q['pad']}" in hand[net]]
+            todo = [q for q in pads if q not in done]
+        if net == "OV2_5V" and PRESET:        # pins 4 and 5 of U5 each need a via: left to itself the first one shuts the other in
             p.vias([(net, 2000.0, 2295.0, "0.6/0.3")])
             ok = (p.leg(net, "U5-4", (2000.0, 2295.0, "T"), w=0.25, layers="T") is not None
                   and p.leg(net, (2000.0, 2295.0, "B"), "R28-1", w=0.25, layers="B") is not None)
@@ -73,8 +82,8 @@ def route(p, first):
         while todo and ok:
             nxt = min(todo, key=lambda q: min(math.dist(centre(q), centre(d)) for d in done))
             todo.remove(nxt)
-            target = f"{done[0]['des']}-{done[0]['pad']}" if len(done) == 1 else "net"
-            if net == "OV2_5V":
+            target = f"{done[0]['des']}-{done[0]['pad']}" if len(done) == 1 and net not in hand else "net"
+            if net == "OV2_5V" and PRESET:
                 target = "R28-1"
             ok = p.leg(net, f"{nxt['des']}-{nxt['pad']}", target, w=0.25, via="default", max_expand=3000000) is not None
             done.append(nxt)
@@ -86,17 +95,22 @@ def route(p, first):
             R._fields.clear()
             failed.append(row)
         else:
-            (kept if length <= LIMIT else over).append(row)
+            (kept if length <= float(p.constraints["net_classes"][p.classes[net]]["max_length_mm"]) else over).append(row)
     return p, kept, over, failed
 
 
 first = []
-for attempt in range(3):
-    p, kept, over, failed = run(first)
-    if not failed:
-        break
-    first += [r[0] for r in failed]
-    print("PASS", attempt + 1, "no path for", [r[0] for r in failed], "-> routed earlier in the next pass")
+if REST:
+    PRESET = False
+    p, kept, over, failed = run([])            # the 5 V mux knot is broken out by hand: common.mux5_breakout
+else:
+    PRESET = True
+    for attempt in range(3):
+        p, kept, over, failed = run(first)
+        if not failed:
+            break
+        first += [r[0] for r in failed]
+        print("PASS", attempt + 1, "no path for", [r[0] for r in failed], "-> routed earlier in the next pass")
 R = p.router
 print("\nKEPT   (net, mm, vias, largest pad-to-pad distance mm):", kept)
 print("OVER 8 mm:", over)

@@ -8,14 +8,15 @@ from plan import Plan
 
 # Second run (Dec 18): the short sense nets of stage 6 are on the board first; the buck fallback is an obstacle and
 # the way out of the TPS2121 signal pins is kept free (common.signal_pockets).
-p = Plan("P-302", "Stage 3 bench power: jack - TVS - eFuse - TPS2121 - P3/J1 for 3V3, 5V, 5V RF, 12V; in-pad vias back at the TPS2121s",
+p = Plan("P-303", "Stage 3 bench power: jack - TVS - eFuse - TPS2121 - P3/J1 for 3V3, 5V, 5V RF, 12V; in-pad vias back at the TPS2121s",
          )
 common.keepouts(p, jack_ring=0)
 common.signal_pockets(p)
 
 # TPS2121 in-pad vias at the positions of the vendor footprint (removed Dec 1, changelog 60): 0.52 / 0.25 mm
 V = "0.52/0.25"
-p.vias([("+3V3_TGT", 429.13, 1797.24, V), ("+3V3_TGT", 397.64, 1797.24, V), ("+3V3_USB", 397.64, 1769.69, V), ("+3V3_LIM", 429.13, 1769.69, V),
+# third run: no via under U3 pins 1 and 2 (OV2_3V3 passes there on the bottom); pin 2 is fed on top from C26
+p.vias([("+3V3_TGT", 429.13, 1797.24, V), ("+3V3_LIM", 429.13, 1769.69, V),
         ("+5V_TGT", 2027.56, 2435.04, V), ("+5V_TGT", 1996.06, 2435.04, V), ("+VBUS_PROT", 1996.06, 2407.48, V), ("+5V_LIM", 2027.56, 2407.48, V),
         ("+5V_RF_TGT", 2074.8, 757.87, V), ("+5V_RF_TGT", 2043.31, 757.87, V), ("GND", 2043.31, 730.32, V), ("+5V_RF_LIM", 2074.8, 730.32, V),
         ("+12V_TGT", 370.08, 757.87, V), ("+12V_TGT", 338.58, 757.87, V), ("GND", 338.58, 730.32, V), ("+12V_LIM", 370.08, 730.32, V)])
@@ -43,6 +44,11 @@ for net, j1, p3, level in (("+3V3_TGT", "J1-1", "P3-1", 312.0), ("+5V_TGT", "J1-
     p.tracks([{"net": net, "layer": "Top", "w": N, "path": [j1, [xj, 300.0], [xj + level - 300.0, level],
                                                            [xp - (449.61 - level), level], p3]}])
 # 2. the high-current chain of each rail
+# Third run (Dec 18): all divider nets are on the board first (P-602). The USB inputs of the 3V3 and 5V muxes leave
+# pin 2 to the west on top, straight to their caps, BEFORE the output trunks take that side. In the second run they
+# were fed from the bottom under pins 3 to 5, which shut the divider nets in.
+p.leg("+VBUS_PROT", "U5-2", "C3-1", w=0.6, neck=0.3, layers="T")
+p.leg("+3V3_USB", "U3-2", "C26-1", w=0.6, neck=0.3, layers="T")
 for name, jack, tvs, ef, mux, caps, cin, p3, j1 in RAILS:
     p.leg(f"{name}_PSU", jack, f"{ef}-4", w=W, neck=N, layers="B")
     p.leg(f"{name}_PSU", tvs, jack, w=W, neck=N, layers="T")
@@ -67,6 +73,18 @@ for net, pads in (("+3V3_PSU", ["C45-1", "R58-1"]), ("+5V_PSU", ["C46-1", "R61-1
                   ("+3V3_PSU", ["D8-1"]), ("+5V_PSU", ["D8-2"]), ("+5V_RF_PSU", ["D9-1"]), ("+12V_PSU", ["D9-2"])):
     for pad in pads:
         p.leg(net, pad, "net", w=T, max_expand=4000000)
+
+# 4. repair: a leg to "net" may have joined a piece that is itself not joined to the rest yet. Join every island
+#    of a bench net to the largest one, pad to pad.
+import waypoints
+# C34-1 leg and the 5 V trunk overlap by their width but end 0.4 mm apart: join the two ends
+common.poly(p, "+5V_TGT", "T", [(1820, 2410), (1810, 2400), (1810, 2395)], 0.5)
+state = waypoints.connectivity(p.router.proposal("x"), p.board, p.dump)
+for net, c in sorted(state.items()):
+    if p.classes.get(net) == "POWER_BENCH" and c["groups"] > 1:
+        islands = sorted(c["islands"], key=len, reverse=True)
+        for isl in islands[1:]:
+            p.leg(net, isl[0], islands[0][0], w=T, max_expand=4000000)
 
 scratch = Path(sys.argv[sys.argv.index("--out") + 1]) if "--out" in sys.argv else None
 p.finish(render=[(0, 0, 2402, 2200, "s3_low", "both", 0.6), (0, 2100, 2402, 4331, "s3_high", "both", 0.6)],
