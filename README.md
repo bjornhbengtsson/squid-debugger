@@ -13,7 +13,7 @@ It plugs into any SquidSat board through the **Squid 'Standard' Debug Port** (J1
 
 A Raspberry Pi Pico (RP2040) is the brain: USB to the PC on one side, debug interfaces and power control on the other.
 
-**Status: V1 schematic captured and verified** (6 sheets, 161 parts). **V1 PCB: placed and fully routed** (369 / 369 connections on branch `routing-v1`, not yet reviewed or merged; see [`design/V1_LAYOUT.md`](design/V1_LAYOUT.md) and [`design/ROUTING_RECORD.md`](design/ROUTING_RECORD.md));
+**Status: V1 schematic captured and verified** (6 sheets, 161 parts). **V1 PCB: placed and fully routed** (369 / 369 connections, routed Dec 18 2026, not yet reviewed by a second person; see [`design/V1_LAYOUT.md`](design/V1_LAYOUT.md) and [`design/ROUTING_RECORD.md`](design/ROUTING_RECORD.md));
 routing has not started.
 
 ## Repository layout
@@ -71,7 +71,7 @@ All six sheets as one PDF: [`screenshots/V1_schematic.pdf`](screenshots/V1_schem
 |---|---|
 | ![PCB top, 3D](screenshots/V1_pcb_top_3d.jpg) | ![PCB bottom, 3D](screenshots/V1_pcb_bottom_3d.jpg) |
 
-**2D layer view, routed** (Dec 18 2026; red = top copper, blue = bottom copper; 369 of 369 connections, branch `routing-v1`):
+**2D layer view, routed** (Dec 18 2026; red = top copper, blue = bottom copper; 369 of 369 connections):
 
 ![PCB 2D, routed](screenshots/routing_v1_2d.jpg)
 
