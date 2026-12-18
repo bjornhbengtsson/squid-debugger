@@ -952,6 +952,24 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   Expansion rule exists. It has to be added again before ordering (open item of the run).
 - **Not done here:** the Specctra export is taken at stage 8, when the hand-routed copper is on the board.
 
+## 62. Routing run stages 1 to 3: buck and one crystal net left open, bench power routed (Dec 18; run in Altium)
+- **What:** (1) Buck SW/BST (NetC21_2, NetC21_1) NOT routed: U13 has SW/BST on its right side, L1-1 and C21 are on
+  the left, so the loop cannot match the AP63203 layout figure without moving parts. (2) CAN_OSC_1 routed (11.16 mm,
+  top, no via); CAN_OSC_2 NOT routed (13.1 mm at best, limit 12 mm; Y1 is 180 degrees off). (3) All 12 bench power
+  nets routed and locked in one step: 239 tracks, 40 vias (16 TPS2121 in-pad vias back, paired 0.8 / 0.4 mm vias at
+  layer changes), 75 of 369 connections routed. New tools: `tools/route/pathfind.py` (grid path finder, 45 degree
+  bends, clearance field per net, paired vias), `tools/route/plan.py`, stage scripts in `tools/route/specs/`.
+  Via style rule limits rounded to the 2-decimal mil values the proposals carry. 141 tests. Numbers per net:
+  `design/ROUTING_RECORD.md`.
+- **Why:** the run plan forbids moving parts and says to leave a net open when a datasheet rule cannot be met in
+  three attempts. Bench power is 1.0 mm for a drop under 50 mV per rail at 0.9 A.
+- **Alternatives:** accept the fallback buck route (SW under the IC, BST through 2 vias: more SW area and a longer
+  gate-drive loop, against the datasheet); accept CAN_OSC_2 at 13.1 mm (small effect, but over the written limit);
+  Freerouting for power (one width for all, no paired vias); 1.0 mm into J1 (does not fit the 1.25 mm pitch, so
+  0.5 mm there).
+- **Open for Bjorn:** turn L1 and move C21, turn Y1 (or accept the fallbacks); SMD neck-down rule 120 % flags 20
+  power pins; TentVias rule missing.
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

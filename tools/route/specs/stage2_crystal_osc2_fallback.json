@@ -1,0 +1,6 @@
+{"id": "P-202", "source": "waypoints",
+ "note": "FALLBACK, NOT ACCEPTED: CAN_OSC_2 from U6-7 under Y1, up between the crystal's pad columns into Y1-1, stub to C7-2. 12.8 mm total > 12 mm class limit (see ROUTING_RECORD stage 2).",
+ "routes": [
+  {"net": "CAN_OSC_2", "layer": "Top", "w": 0.2, "path": [[1300.79, 1762.0], "dfirst", [1558.5, 1575.0], [1558.5, 1680.0], [1578.0, 1680.0]]},
+  {"net": "CAN_OSC_2", "layer": "Top", "w": 0.2, "path": [[1558.5, 1575.0], [1598.0, 1535.5]]}
+ ]}
