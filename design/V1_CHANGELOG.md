@@ -1045,6 +1045,31 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Open:** list in design/ROUTING_RECORD.md "Not done, for Bjorn to decide" (stitching, teardrops, TentVias,
   designators, L1 footprint, tilted 3D check of the moved parts).
 
+## 69. Finishing pass: designators, GND stitching vias, teardrops, tented vias (Dec 18; run in Altium)
+- **What:** (a) Designators U13, C22 and C18 moved by script (board_setup.pas RunMoveTextDec18) and pinned in
+  tools/des_pins.json: U13 above its right corner, C22 below its part, C18 left of its part and flat. (b) 93 GND
+  stitching vias of 0.6 / 0.3 mm, one within 1.3 mm of a signal or power via (specs/stage9d_stitch.py, proposal
+  P-904). (c) Teardrops on pads and vias (Tools > Teardrops, Add, All, curved, no force). (d) Solder mask rule
+  TentVias (IsVia, tented top and bottom) added in Design > Rules; RunTentVias sets the tent flags and puts every
+  via's mask value back to "from rule".
+- **Why:** these were items 1 to 3 of the open list after routing. A signal via that changes layer needs a GND via
+  close by for its return current; teardrops make the thin track to pad joints stronger; open via holes next to
+  pads made the 47 (then 120) solder mask slivers.
+- **Result:** DRC 16:13 = 52 items, 0 unrouted / clearance / short / width / hole / silk to silk / mask sliver.
+  Left: 4 via style (the four 0.458 / 0.203 mm vias), 47 SMD neck-down (track wider than 120 % of a small pad),
+  1 silk to mask (pad U1-GP15 under the bottom artwork, as before). pcb_check.py: designators 0 problems; 5 part
+  pairs closer than 0.25 mm are left (U13/C21, C22/C21, Y1/U6 from the part move of entry 65; Q1/U1, Q3/U1 older).
+  402 vias, 1460 track pieces. Board saved 16:14. 142 tests (they now take the connection total from pcb_dump.txt:
+  368 by pad boxes since the TPS2121 stub vias left the dump; Altium counts 369).
+- **Limits:** 74 of 184 non-GND vias have no room for a GND via within 1.3 mm (mostly DC and slow nets). No
+  stitching row along the board edge. Teardrops are separate copper objects: remove them (Tools > Teardrops,
+  Remove) before moving tracks, add again after.
+- **Tried first for the tenting:** the two tent flags per via alone (no change in the DRC); a manual mask value of
+  minus the via radius (closed the top opening only). The rule is what worked.
+- **Alternatives:** tent by fab note only (the Gerbers would still show openings); plugged vias (costs more);
+  no teardrops (fine at this track width, but they cost nothing); stitching on a fixed grid (blind to where the
+  signal vias are).
+
 ## Open (not yet changed)
 - Switchable 120 Ω CAN termination (alternatives: solder jumper, 2-pin header, or split 2×60 Ω + 4.7 nF).
 - Net Identifier Scope → Global; remove the %TEMP% library links; create the TPS2121 workspace part.

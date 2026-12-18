@@ -334,10 +334,22 @@ force push, no Save to Server. Start: 293 / 369 (commit 5974239). End: 369 / 369
 - pcb_check.py: errors = 8: five part pairs closer than 0.25 mm by bounding box (U13 / C21, C22 / C21, Y1 / U6 from
   the move; Q1 / U1 and Q3 / U1), three designator problems (U13 text on C21 pad, C18 text on C22 pad and on "C22").
 
+### Finishing pass (DRC 16:13, saved 16:14; changelog 69)
+| Item | Done | Result |
+|---|---|---|
+| Designators U13, C22, C18 | moved by script, pinned | 0 silk to silk, pcb_check designators 0 problems |
+| GND stitching vias | 93 vias 0.6 / 0.3 mm (P-904) | 110 of 184 non-GND vias have a GND via within 1.3 mm; 74 have no room |
+| Teardrops | Tools > Teardrops, all pads and vias | copper only, nets unchanged |
+| Via tenting | rule TentVias + RunTentVias | mask slivers 120 -> 0 |
+
+DRC now: 52 items = 4 via style, 47 SMD neck-down, 1 silk to mask (U1-GP15 under the artwork). 0 unrouted,
+clearance, short, width, hole, mask sliver. 402 vias (218 on GND).
+
 ### Not done, for Bjorn to decide
-1. Designators U13 and C18 need a hand move (7 silk DRC items).
-2. No GND stitching vias beside signal vias, no board-edge stitching, no teardrops.
-3. Solder mask rule TentVias is not in this board file (changelog 58 and 61); the 47 slivers are mostly via to pad.
+1. (done, see above) Designators.
+2. Stitching: 74 vias without a close GND via; no stitching row along the board edge. Teardrops: done.
+3. (done, see above) TentVias. The 47 neck-down items are tracks wider than 120 % of a small pad: a rule value, not
+   a fault; widen the rule or accept.
 4. Long nets: PICO_MCU_RESET 342 mm, CAN_RX 191.5 mm, PICO_SWCLK 142 mm, XREF_2V5 131.5 mm, PICO_SWDIO 110 mm,
    ST_3V3 107.7 mm. All slow or DC; SWCLK is the one to watch (keep SWD at or below a few MHz, R2 100 ohm is in series).
 5. Four vias of 0.458 / 0.203 mm (U3-12, C30-2, C2-2 + R28-2, R22-2 + R21-2): inside the fab minimum, below the
@@ -346,4 +358,6 @@ force push, no Save to Server. Start: 293 / 369 (commit 5974239). End: 369 / 369
    led nowhere. The datasheet's thermal vias would need copper on the bottom.
 7. L1 footprint: repair the origin in the library, then check that the tracks still count as connected.
 8. Freerouting copper runs close to the TP5 GND jack (no washer ring kept free).
-9. 3D check of the moved parts (U13, C18, C21, Y1) in a tilted view: not done.
+9. 3D check of the moved parts (U13, C18, C21, Y1) in a tilted view: not done (seen top-down only, which does
+   not count). Their models did not change, only position and turn.
+10. Five part pairs closer than 0.25 mm (pcb_check.py): U13/C21, C22/C21, Y1/U6, Q1/U1, Q3/U1.

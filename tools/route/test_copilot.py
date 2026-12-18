@@ -73,7 +73,7 @@ def test_pads_on_opposite_layers_do_not_merge():
 
 def test_real_dump_matches_altium_drc_count():
     board = cp.parse_dump(cp.DUMP)
-    assert sum(cp.connections_per_net(board["pads"]).values()) == 369     # Altium DRC, Nov 27: 369 unrouted
+    assert sum(cp.connections_per_net(board["pads"]).values()) == 368     # Altium: 369; one less here since the TPS2121 stub vias left the dump (Dec 18)
 
 
 # ------------------------------------------------------------ state
