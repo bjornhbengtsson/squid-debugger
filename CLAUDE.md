@@ -322,6 +322,13 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   plan.py + specs/stage*.py (what-if: ROUTE_PLAN_WITHOUT=net,net ... --dry), tools/route/remove.py -> board_setup.pas
   RunRemoveTracks (removes listed free tracks + vias, one undo). Altium rules edited by dialog: via style limits and
   "1A Routing" min 11.8 mil (rounding of 2-decimal mil values). gndvias.py now avoids routed copper.
+- BOARD FULLY ROUTED Dec 18 15:35 (third run, changelog #65-#68, ROUTING_RECORD.md "Third run"): 369 / 369, DRC 0 unrouted /
+  clearance / short / hole / antennae; left 4 via style (four 0.458/0.203 mm GND vias), 47 neck-down, 47 mask slivers, 7 silk
+  (designators U13, C18 after the part move). Commit 6a9a230 on routing-v1, NOT merged. Open list = ROUTING_RECORD.md "Not done,
+  for Bjorn to decide" (stitching, teardrops, TentVias, L1 footprint, long reset net 342 mm). GOTCHAS: Altium counts the L1
+  pads as their centre point only: a track must end on the exact internal unit (probe: copilot_spike.pas SpikeConn; plan.py
+  rounds to 0.01 mil, so edit the proposal JSON). The Run Script list holds ArtOff next to DumpV1: select, zoom, then OK.
+  The HUD wraps to the top-left and then covers the File menu: close it before using menus.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
