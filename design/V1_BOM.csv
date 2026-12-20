@@ -1,0 +1,52 @@
+﻿Line,Status,Designators,Qty per board,Description,Manufacturer,Part number,DigiKey number,Footprint on board,Side,Order qty (2 boards),Unit USD (guess),Line USD (guess),Notes
+1,CHECK,C1 C4 C9 C21 C22 C30 C33 C36 C39 C42-C48,16,Capacitor 100 nF 50 V X7R 0805,KEMET,C0805C104J5RACTU,399-C0805C104J5RACTUCT-ND,CAP_0805 / FP-C0805C-DN-MFG,Bottom + Top,40,0.10,4.00,"V0 parts list gave Wurth 885012206095 (0603) for C21/C22, but the footprint on the board is 0805. C21 is the buck bootstrap capacitor"
+2,OK,C7 C8,2,"Capacitor 22 pF 50 V C0G 0805, crystal load",KEMET,C0805C220J5GAC7210,399-C0805C220J5GAC7210CT-ND,CAP_0805,Top,10,0.10,1.00,
+3,CHECK,C2 C3 C6 C23 C24 C26 C28 C29,8,Capacitor 1 uF 25 V X7R 0805,Samsung,CL21B105KAFNNNE,,CAPC2012X135N / CAPC2013X145X50ML20T25,Top,20,0.10,2.00,Part number was a suggestion from memory. C23 uses a generic library part of the same rating
+4,CHECK,C25 C27,2,"Capacitor 1 uF 50 V X7R 0805, 12 V inputs",Murata,GRM21BR71H105KA12L,,CAPC2012X135N,Top,10,0.15,1.50,Part number was a suggestion from memory
+5,OK,C18 C40 C41,3,Capacitor 10 uF 35 V X7R 1206,TDK,CGA5L1X7R1V106K160AE,445-172483-1-ND,CAPC3216X190N / FP-CGA5L-0_3-0_1-IPC_A,Top,10,0.60,6.00,
+6,OK,C19 C20 C31 C32 C34 C35 C37 C38,8,Capacitor 22 uF 10 V X7R 1206,Murata,GCM31CR71A226KE02K,490-GCM31CR71A226KE02KCT-ND,CAPC3116X180N / FP-GCM31C-0_2-e0_3_0_8-IPC_A,Top,20,0.70,14.00,
+7,OK,D1-D3,3,LED red 1206,Wurth,150120SS75000,732-1206-1-ND,LED_1206_RED,Top,8,0.20,1.60,
+8,OK,D4-D6,3,"TVS diode 5.0 V standoff, SMB",Littelfuse,SMBJ5.0A,,DIOM4336X265N,Top,8,0.45,3.60,"5.0 V, not SMBJ50A. The library part is named SMBJ13A; the value on the board is right"
+9,OK,D7,1,"TVS diode 13 V standoff, SMB",Littelfuse,SMBJ13A,,DIOM4336X265N,Top,4,0.45,1.80,"13 V, not SMBJ130A"
+10,OK,D8-D10,3,"Schottky pair, common cathode, SOT-23",Nexperia,"BAT54C,215",,BAT54C215,Top,8,0.15,1.20,
+11,OK,D12 D14-D16,4,"Schottky pair, common anode, SOT-23",Nexperia,"BAT54A,215",,SOT95P230X110-3N,Bottom,10,0.15,1.50,
+12,OK,D11 D13,2,Zener 4.7 V SOT-23,Nexperia,"BZX84-C4V7,215",,SOT95P230X110-3N,Bottom,6,0.15,0.90,
+13,OK,Q1-Q4,4,N-channel FET 60 V SOT-23,Diodes Inc.,2N7002-7-F,,SOT103P240X110-3N,Bottom,10,0.20,2.00,
+14,CHECK,R2 R4 R8 R11 R39 R42 R45 R48,8,Resistor 100 ohm 1% 0805,Yageo,RC0805FR-07100RL,,RES_0805,Bottom + Top,20,0.03,0.60,by Yageo RC0805FR-07 naming rule; confirm on the order page
+15,OK,R3,1,"Resistor 261 ohm 1% 0805, fault LED",Yageo,RC0805FR-07261RL,311-261CRCT-ND,RES_0805,Top,10,0.03,0.30,Schematic says 260; the nearest standard 1% value is 261
+16,OK,R5,1,"Resistor 576 ohm 1% 0805, USB current limit",Yageo,RC0805FR-07576RL,311-576CRCT-ND,RES_0805,Top,10,0.03,0.30,
+17,CHECK,R9 R12,2,Resistor 1.00 k 1% 0805,Yageo,RC0805FR-071KL,,RES_0805,Bottom + Top,10,0.03,0.30,by Yageo RC0805FR-07 naming rule; confirm on the order page
+18,CHECK,R60 R63 R67 R71,4,"Resistor 1.02 k 1% 0805, eFuse current limit",Yageo,RC0805FR-071K02L,,RES_0805,Bottom,10,0.03,0.30,by Yageo RC0805FR-07 naming rule; confirm on the order page
+19,CHECK,R13,1,Resistor 2.00 k 1% 0805,Yageo,RC0805FR-072KL,,RES_0805,Top,10,0.03,0.30,by Yageo RC0805FR-07 naming rule; confirm on the order page
+20,CHECK,R14,1,Resistor 2.10 k 1% 0805,Yageo,RC0805FR-072K1L,,RES_0805,Bottom,10,0.03,0.30,by Yageo RC0805FR-07 naming rule; confirm on the order page
+21,CHECK,R6 R7,2,"Resistor 2.2 k 1% 0805, UART LEDs",Yageo,RC0805FR-072K2L,,RES_0805,Top,10,0.03,0.30,by Yageo RC0805FR-07 naming rule; confirm on the order page
+22,CHECK,R38 R41 R44 R47,4,Resistor 4.7 k 1% 0805,Yageo,RC0805FR-074K7L,,RES_0805,Bottom,10,0.03,0.30,by Yageo RC0805FR-07 naming rule; confirm on the order page
+23,CHECK,R23,1,Resistor 8.25 k 1% 0805,Yageo,RC0805FR-078K25L,,RES_0805,Bottom,10,0.03,0.30,by Yageo RC0805FR-07 naming rule; confirm on the order page
+24,OK,R1 R10 R15 R17 R19 R21 R24 R26 R28 R30 R33 R36,12,Resistor 10.0 k 1% 0805,Yageo,RC0805FR-0710KL,311-10.0KCRCT-ND,RES_0805,Bottom + Top,30,0.03,0.90,
+25,CHECK,R18 R20,2,Resistor 26.1 k 1% 0805,Yageo,RC0805FR-0726K1L,,RES_0805,Bottom,10,0.03,0.30,by Yageo RC0805FR-07 naming rule; confirm on the order page
+26,CHECK,R27 R29 R32,3,Resistor 44.2 k 1% 0805,Yageo,RC0805FR-0744K2L,,RES_0805,Bottom,10,0.03,0.30,by Yageo RC0805FR-07 naming rule; confirm on the order page
+27,CHECK,R50,1,Resistor 49.9 k 1% 0805,Yageo,RC0805FR-0749K9L,,RES_0805,Bottom,10,0.03,0.30,by Yageo RC0805FR-07 naming rule; confirm on the order page
+28,CHECK,R16,1,Resistor 54.9 k 1% 0805,Yageo,RC0805FR-0754K9L,,RES_0805,Bottom,10,0.03,0.30,by Yageo RC0805FR-07 naming rule; confirm on the order page
+29,CHECK,R22 R31 R34 R37 R40 R43 R46 R49 R51-R53 R55-R59 R61 R62 R65 R66 R70,21,Resistor 100 k 1% 0805,Yageo,RC0805FR-07100KL,,RES_0805,Bottom + Top,55,0.03,1.65,by Yageo RC0805FR-07 naming rule; confirm on the order page
+30,CHECK,R35,1,Resistor 118 k 1% 0805,Yageo,RC0805FR-07118KL,,RES_0805,Bottom,10,0.03,0.30,by Yageo RC0805FR-07 naming rule; confirm on the order page
+31,CHECK,R25,1,Resistor 150 k 1% 0805,Yageo,RC0805FR-07150KL,,RES_0805,Bottom,10,0.03,0.30,by Yageo RC0805FR-07 naming rule; confirm on the order page
+32,CHECK,R64 R68,2,Resistor 402 k 1% 0805,Yageo,RC0805FR-07402KL,,RES_0805,Bottom,10,0.03,0.30,by Yageo RC0805FR-07 naming rule; confirm on the order page
+33,CHECK,R54 R69,2,Resistor 470 k 1% 0805,Yageo,RC0805FR-07470KL,,RES_0805,Bottom,10,0.03,0.30,by Yageo RC0805FR-07 naming rule; confirm on the order page
+34,OK,U1,1,Raspberry Pi Pico module,Raspberry Pi,SC0915,2648-SC0915CT-ND,RASPBERRY_PI_PICO,Top,2,4.00,8.00,
+35,CHECK,U2,1,"CAN transceiver 3.3 V, SOT-23-8",Texas Instruments,TCAN330GDCNR,,FP-DCN0008A-MFG,Top,3,2.50,7.50,V0 parts list ordered TCAN330DCNR (no G); the schematic and design notes use the G part
+36,OK,U3 U5 U7 U8,4,"Power mux, 12-VQFN-HR 2.0 x 2.5 mm",Texas Instruments,TPS2121RUXR,296-53410-1-ND,FP-RUX0012A-MFG,Top,10,2.00,20.00,Leadless; needs paste and hot air
+37,OK,U4,1,"USB current limit switch, MSOP-8",Microchip,MIC2544-1YMM-TR,MIC2544-1YMM-CT-ND,FP-MSOP-8LD-PL-1-MFG,Top,3,1.50,4.50,
+38,OK,U6,1,"CAN controller, SOIC-18 wide",Microchip,MCP2515-I/SO,MCP2515-I/SO-ND,SOIC-SO18_M,Top,3,2.20,6.60,
+39,OK,U9,1,"LDO 3.3 V, SOT-23-5",Texas Instruments,TLV70433DBVR,,SOT95P280X145-5N,Top,3,0.60,1.80,
+40,OK,U10,1,"Voltage reference 2.5 V, B grade, SOT-23",Texas Instruments,LM4040BIM3-2.5/NOPB,,SOT95P237X112-3N,Top,3,1.00,3.00,
+41,OK,U13,1,"Buck converter 3.3 V, TSOT-26",Diodes Inc.,AP63203WU-7,AP63203WU-7DICT-ND,FP-TSOT26-MFG,Top,3,0.80,2.40,
+42,OK,U14-U17,4,"eFuse, HSOP-8 with thermal pad",Texas Instruments,TPS259621DDAR,,SOIC127P600X170-9N,Bottom,9,1.20,10.80,Thermal pad needs paste and hot air
+43,CHECK,L1,1,Inductor 3.9 uH shielded 3.8 A,Wurth,744787039,732-4524-1-ND,WE-PD2SR_7850,Top,2,2.00,4.00,"Datasheet size is 7845, the footprint is WE-PD2SR_7850; check the land pattern"
+44,CHECK,Y1,1,"Crystal 16 MHz, 3.2 x 2.5 mm",TXC,7M-16.000MAHL-T,,FP-7M-MFG,Top,2,0.60,1.20,Schematic says MAHL-T; V0 parts list and reference/datasheets.md say MAAJ-T (18 pF). Load capacitance against C7/C8 = 22 pF was never checked
+45,OK,J1,1,"JST GH 12-position header, SMD",JST,BM12B-GHS-TBT,455-BM12B-GHS-TBTCT-ND,FP-BM12B-GHS-TBT_LF_SN-MFG,Top,2,1.20,2.40,"Board value is a library ID, so not compared"
+46,CHECK,P2,1,"Header 1x2, 2.54 mm, through-hole (UART)",Samtec,TSW-102-22-G-S,SAM13032-ND,SMTC-TSW-102-26-XX-S,Top,2,0.50,1.00,"Footprint is named TSW-102-26; V0 parts list ordered TSW-102-22-G-S. Any 1x2 2.54 mm header fits. Board value is a library ID, so not compared"
+47,OK,P3 P4,2,"Header 1x6, 2.54 mm, through-hole",Wurth,61300611121,732-5319-ND,61300611121,Top,4,0.35,1.40,
+48,OK,SW1,1,"DIP switch, 4 position, SMD",CTS,219-4MST,,2194MST,Top,2,1.30,2.60,
+49,OK,TP1-TP5,5,"Banana jack, PCB mount",Keystone,575-4,36-575-4-ND,KSTN-575-4,Top,10,0.60,6.00,
+50,NO-BUY,MH1-MH4,4,Mounting hole,,,,CCNT-1U-MH1-Footprint-1,Top,0,,,Board feature
+51,NO-BUY,G***,1,Logo artwork,,,,SDSLLOGO,Bottom,0,,,Bottom silkscreen
