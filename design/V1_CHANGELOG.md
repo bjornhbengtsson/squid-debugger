@@ -1247,3 +1247,11 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** a different converter. Rejected for now: FB is tied to the output on the board, so only a fixed 3.3 V
   part with the same six-pin order drops in; the adjustable AP63200 / AP63201 would give 0.8 V. No other maker checked.
   Leaving U13 off the board (bench jacks still work) is the fallback.
+
+## 82. J1 pinout: ordered as built, port is v1.0-draft (Dec 27)
+- **What:** Bjorn's decision: V1 is ordered with the J1 pin order as it is. README and docs/01 now call the port
+  "v1.0-draft" and tell board designers not to copy it before v1.1 is agreed. No board, silkscreen or schematic change.
+- **Why:** nothing mates with J1 yet and P3 / P4 carry the same signals, so V1 works as a bench tool either way; a re-route
+  now would hold the order for a decision that needs Alex.
+- **Open for v1.1 (review M1, M2, M3, M5):** 12 V between two 5 V pins, two ground pins for four rails, cable definition,
+  UART and BOOT. Cost of deciding later: a debugger revision or an adapter cable if v1.1 differs.
