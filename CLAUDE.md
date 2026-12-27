@@ -450,3 +450,5 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   (fetch /search/PART works from the built-in browser). Claude in Chrome was not connected to this account on Dec 27.
 - U13 Dec 27 (changelog #81): AP63203WU-7 comes from LCSC (C780769, 75 in stock Dec 27), a third order next to DigiKey and
   Mouser. No drop-in from another maker was found or checked (FB tied to output: fixed 3.3 V parts only).
+- PORT Dec 27 (changelog #82): Bjorn decided to ORDER V1 AS BUILT; J1 pin order = "v1.0-draft", not the standard (README,
+  docs/01). v1.1 (12 V position, third ground, UART / BOOT, cable) is to be settled with Alex before any target uses J1.
