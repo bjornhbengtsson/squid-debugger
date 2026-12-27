@@ -137,6 +137,29 @@ Also not in the cart file, add by search: for the CAN terminator plug (one per b
 
 The J1 cable is wired pin N to pin N. Check continuity (1-1, 3-3, 12-12, and 3 open to 10) before the first rail is enabled: a mirrored cable puts +12 V on SWCLK.
 
+### Substitutes checked against their datasheets (Dec 27)
+
+All eight substitutes were read from the maker's own datasheet or product page. None changes the schematic or the board.
+
+| Part | Used for | Read from the maker | Result |
+| --- | --- | --- | --- |
+| onsemi BAT54ALT1G | D12, D14-D16 | SOT-23, pins 1 and 2 cathodes, pin 3 common anode; 30 V, 200 mA; V_F 0.24 V at 1 mA | Same pinout as the symbol. OK |
+| onsemi BZX84C4V7LT1G | D11, D13 | Pin 1 anode, pin 3 cathode; 4.4 to 5.0 V at 5 mA; 250 mW | OK |
+| Yageo AC0805FR-07 (100 R, 100 k, 470 k) | 29 resistors | 1 %, 1/8 W, 150 V, 100 ppm/C, -55 to 155 C, AEC-Q200 | OK |
+| TDK C2012X7R1H105K085AC | C2, C3, C6, C23-C29 | 1 uF 10 %, 50 V, X7R, 0.85 mm thick. Under DC bias: 1.00 uF at 3.3 V, 0.97 at 5 V, 0.77 at 12 V, 0.71 at 13.8 V | OK. TDK lists it as "not recommended for new designs" (successor C2012X7R1H105K125AB): fine for this order |
+| Samsung CL31B226KPHNNNE | C19, C20, C31, C32, C34, C35, C37, C38 | 22 uF 10 %, 10 V, X7R, 1.6 mm thick. Under DC bias: -15.7 % at 3.3 V (18.5 uF), -31.4 % at 5 V (15.1 uF) | OK, see the droop below |
+| Samsung CL31B106KLHNNNE | C18, C40, C41 | 10 uF 10 %, 35 V, X7R, 1.6 mm thick. Under DC bias: -15 % at 5 V (8.5 uF), -53 % at 12 V (4.7 uF) | OK, but weaker at 12 V than the TDK CGA5L1X7R1V106K160AE first chosen (6.0 uF at 12 V) |
+
+Switch-over droop with the real capacitance, dV = t_FSW x I / C, with t_FSW = 5 us and I = 1 A:
+
+| Rail | C per pair, nominal | C per pair, under bias | Droop | Lowest output |
+| --- | --- | --- | --- | --- |
+| 3.3 V | 44 uF | 37.1 uF | 0.135 V (was 0.114 V) | 3.00 - 0.135 = 2.87 V |
+| 5 V | 44 uF | 30.2 uF | 0.166 V (was 0.114 V) | 4.52 - 0.166 = 4.35 V |
+| 12 V | 20 uF | 9.3 uF | no switch-over: the 12 V rail has one source | - |
+
+The loss under bias comes with every 22 uF 1206 X7R part; the Murata part first chosen was not compared (its curve needs Murata's own tool). The 12 V pair is 9.3 uF instead of 12.1 uF with the TDK part; nothing in the design depends on that value.
+
 ## 3. Not bought
 
 MH1-MH4 are mounting holes and the logo is artwork.
