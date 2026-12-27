@@ -1093,3 +1093,15 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **What:** docs/img/pcb_3d.gif (15.3 s Altium flythrough, re-recorded by Bjorn Dec 2; cropped to the viewport below the hover info box, 760 px, 12 fps, 128 colours, 4.7 MB) at the top of README.md.
 - **Why:** the repo front page showed no picture of the board.
 - **Alternatives:** an mp4 in the repo (GitHub README shows it only as a link, not inline); an uploaded-attachment video URL (only works through the GitHub web editor).
+
+## 70. Order-readiness review, JLCPCB ordering table, shorter README (Dec 27)
+- **What:** design/ORDER_READINESS_REVIEW.md (verdict NO-GO, 4 blockers, 16 major items, draft debug-port spec).
+  design/V1_ORDERING.md + V1_BOM_JLCPCB.csv + V1_ORDER.csv: one line per part with LCSC numbers for JLCPCB assembly,
+  hand-fit DigiKey parts, PCB order settings. README rewritten in the style of the AHPR-Electrical-Boards repo; the
+  tools are no longer mentioned on the front page (they stay in tools/, and docs/05 and docs/09 still describe them).
+- **Why:** Bjorn asked for a review before ordering, for an ordering table for JLCPCB, and for a shorter front page.
+- **Parts changed in the ordering table (not yet in the schematic or V1_BOM.csv):** Y1 to YXC X322516MRB4SI (the TXC
+  code 7M-16.000MAHL-T does not exist), U1 to Pico H SC0917, P2 to Wurth 61300211121, substitutes for out-of-stock
+  capacitors and LEDs, JLCPCB Basic resistors. Table in V1_ORDERING.md section 6.
+- **Alternatives:** order parts from DigiKey and solder by hand (V1_BOM.csv has those numbers); JLCPCB top side only.
+- **No design file was changed.** Nothing in hardware/ was saved.
