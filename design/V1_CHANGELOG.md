@@ -1312,4 +1312,4 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Alternatives:** an order remark "GP1 / GP2 are negative" (depends on a person); Gerber X2 or ODB++ output from Altium
   (new output set to check from scratch); planes turned into signal layers with pours (a board change).
 - **Check:** render of both files (pygerber) = solid copper, clearances at pins, jacks and board edge; the tool is
-  idempotent; zip holds the same 12 files. STILL OPEN: Bjorn's look at the new zip in JLCPCB's viewer.
+  idempotent; zip holds the same 12 files. Bjorn uploaded the new zip the same day: Inner1 and Inner2 show as filled planes in JLCPCB's viewer.

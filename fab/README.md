@@ -34,4 +34,7 @@ copper with clearances at the pins and at the board edge.
 After any new Gerber run from Altium: copy the files here, then `python tools/plane_positive.py` (it rewrites `.GP1` / `.GP2`
 and rebuilds the zip). Check in JLCPCB's viewer that Inner1 and Inner2 are filled, before ordering.
 
+Dec 27 2026, new zip uploaded by Bjorn: Inner1 and Inner2 both show as filled planes with round clearances; top, bottom,
+silkscreen and outline look right; all five jack pads are open in the mask on the top side.
+
 Order settings are in [`design/V1_ORDERING.md`](../design/V1_ORDERING.md). Regenerate these files after any board change.
