@@ -423,3 +423,5 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
 - JLC MARK Dec 27 (changelog #73): free text JLCJLCJLCJLC on Top Overlay under the Pico at (30.5, 91.55) mm, by board_setup.pas
   RunJlcMark (PCBObjectFactory(eTextObject) + Size/Width/Text/Layer + MoveByXY works). Order: "Specify a location".
   Decided Dec 27: ENIG; one frameless stencil sheet (top + bottom, 0.12 mm), printed by hand; no fiducials.
+- VIAS Dec 27 (changelog #74): the five 0.458/0.203 GND vias are 0.52/0.25 now (V lines with new size in via_moves.txt ->
+  RunMoveVias). Smallest via on the board = 0.52 / 0.25 mm. DRC 49 = 48 neck-down + 1 silk to mask; via style 0.
