@@ -11,7 +11,7 @@ Bench and flight debugger for **SquidSat**, the modular 3U CubeSat of the Sun De
 | UART | Serial console on header P2 |
 | Bench power | 3.3 V, 5 V, 5 V RF and 12 V from a lab supply or USB. Each rail is switched (TPS2121), limited to 0.9 A (TPS259621), over-voltage protected and off by default |
 
-**Status:** V1 schematic and PCB are complete (6 sheets, 161 parts, 369 of 369 connections routed, Dec 18 2026). **Not ordered yet:** the [order-readiness review](design/ORDER_READINESS_REVIEW.md) of Dec 27 2026 lists what must be fixed first.
+**Status:** V1 schematic and PCB are complete (6 sheets, 161 parts, 369 of 369 connections routed, Dec 18 2026). **Not ordered yet.** The four blockers of the [order-readiness review](design/ORDER_READINESS_REVIEW.md) (Dec 27 2026) are fixed, and the fabrication files and the DigiKey cart exist. Left before ordering: look at JLCPCB's preview of the upload and at stock in the cart.
 
 ## BOM and ordering
 
@@ -79,7 +79,7 @@ JST-GH 12-pin, `BM12B-GHS-TBT`, 1 A per contact. The cable is wired pin N to pin
 | L3 | GND plane |
 | Bottom | Signals, eFuses, artwork |
 
-Four layers, 1.6 mm, planned for JLCPCB JLC04161H-7628.
+Four layers, 1.6 mm, JLCPCB JLC04161H-7628.
 
 ## 2D layout
 

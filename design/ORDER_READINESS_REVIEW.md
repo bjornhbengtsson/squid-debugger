@@ -2,6 +2,13 @@
 
 Dec 27 2026 · reviewed at `main` = `94f6748` (board fully routed 369/369, finishing pass done) · read-only review, no design file was changed or saved.
 
+> **Update, Dec 27 2026 (later the same day).** The text below is the review as written and is kept unchanged. Since then:
+> B1 fabrication files are in [`fab/`](../fab/README.md); B2 TP4 mask opening, B3 crystal Y1 and B4 paste rule are fixed
+> in the board; M9 (5 V jack diodes), M13 (outline), M14 (vias in pads), M15 (layer stack) and the four small vias are
+> done; M4 (CAN terminator) is decided as a plug on P4. Parts come from DigiKey and are soldered by hand, so the JLCPCB
+> assembly items no longer apply. Details: changelog entries 71 to 78. Still open: the port decisions M1 to M5 with
+> Alex and the team, the minor items, JLCPCB's upload preview and DigiKey stock.
+
 ## 1. Verdict: NO-GO today
 
 The copper is electrically clean and no finding needs re-routing of the power or signal design. The board is not ready to order because the fabrication data does not exist yet, one jack pad has no solder-mask opening, the paste layer is wrong for a stencil or JLCPCB assembly, and one BOM part cannot be bought. These are hours of work, not a redesign.
