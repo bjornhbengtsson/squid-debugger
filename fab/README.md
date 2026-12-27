@@ -25,6 +25,8 @@ Checked on Dec 27 2026:
 - pictures of every layer were looked at: both copper layers, both planes, mask openings on all five jacks on both
   sides, outline closed.
 
+Dec 27 2026: uploaded to the JLCPCB quote page, which reported "Detected 4 layer board of 110x61mm" (outline and four copper layers found). Its Gerber viewer needs a sign-in, so the inner planes are still unchecked.
+
 Check in JLCPCB's preview after upload: the two inner layers must show as solid ground planes (they are negative files),
 and the outline must be found.
 

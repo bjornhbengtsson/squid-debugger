@@ -1220,3 +1220,12 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   output clamp (5.7 V, 5 us) and the mux OV (5.75 V) as before.
 - **Alternatives:** keep SMBJ5.0A and replace the diode after a mistake; procedure only. The 3V3 jack has no such fix.
 - No copper or silkscreen changed: fab files stay valid. V1_BOM_JLCPCB.csv / V1_ORDER.csv (not used) were not updated.
+
+## 79. Upload checks at JLCPCB and DigiKey (Dec 27)
+- **What:** fab zip uploaded to the JLCPCB quote page; DigiKey cart uploaded as a guest list. Results written into
+  V1_ORDERING.md sections 1 and 2 and the Note column of V1_DIGIKEY_CART.csv. LED D1-D3: wrong DigiKey number removed
+  (732-1206-1-ND is a Wurth inductor) in bom.py, V1_BOM.csv, the cart and the ordering table.
+- **Result:** JLCPCB: "Detected 4 layer board of 110x61mm"; the Gerber viewer needs a sign-in, so the negative inner
+  planes are not yet seen. DigiKey: 37 of 51 lines in stock, 12 with 0 in stock, SMBJ5.0A / SMBJ13A not matched by the
+  bare number.
+- **Open:** substitutes for the 12 lines; inner planes in the viewer. No order placed, nothing put in a cart.
