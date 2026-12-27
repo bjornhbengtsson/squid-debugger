@@ -480,3 +480,8 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   run on Dec 22). board_setup.pas OrderRoot follows. The other Altium scripts still hold an older root
   (C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-Debugger\): check a script's root constant before running it.
   On exit Altium asks to save the project file with "Save to Server" pre-ticked: untick it for the hardware/ project.
+- SUBSTITUTE DATASHEETS Dec 27 (changelog #88): all eight substitutes read at the maker (table in V1_ORDERING.md section 2):
+  all OK. Real capacitance under bias: 22 uF Samsung = 18.5 uF at 3.3 V, 15.1 uF at 5 V; 10 uF Samsung = 4.7 uF at 12 V;
+  droop 2.87 V / 4.35 V. Curves are readable on the makers' product pages from the built-in browser (Chart.instances on
+  product.samsungsem.com/mlcc/PART.do and product.tdk.com ...info?part_no=PART); yageo.com is now yageogroup.com
+  (datasheets under /content/Resource%20Library/Datasheet/). TDK C2012X7R1H105K085AC is NRND.

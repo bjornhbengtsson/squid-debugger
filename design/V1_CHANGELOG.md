@@ -1293,3 +1293,12 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **What:** screenshots/V1_sheet1..6 PNGs are Bjorn's own Altium screenshots of the six sheets (filled title blocks,
   SMBJ13A / 220k values, his hand layout); V1_schematic.pdf is built from the same six pictures (image PDF, not vector).
 - **Why:** the old pictures showed the values and title blocks from before Dec 27.
+
+## 88. Substitute parts checked against datasheets (Dec 27)
+- **What:** the eight substitutes of change 80 were read from the makers' datasheets / product pages: onsemi BAT54ALT1G and
+  BZX84C4V7LT1G (pinout and ratings match), Yageo AC0805FR-07 (1 %, 1/8 W, 150 V), TDK C2012X7R1H105K085AC, Samsung
+  CL31B226KPHNNNE and CL31B106KLHNNNE incl. DC bias curves. Table in V1_ORDERING.md section 2.
+- **Result:** no change to schematic, board or order files. Switch-over droop with the capacitance under bias: 3.3 V rail
+  2.87 V (was 2.89 V), 5 V rail 4.35 V (was 4.41 V). The 10 uF part keeps 4.7 uF at 12 V (TDK CGA5L: 6.0 uF).
+- **Limits:** the TDK 1 uF part is "not recommended for new designs" at TDK; the Murata 22 uF first chosen was not compared.
+- **Also (Dec 27):** the repo folder moved to Documents/squid-debugger (see CLAUDE.md); no design change.
