@@ -1148,3 +1148,11 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   0.5 mm = 27.1 mil^2 -> 1.45 A for 10 C rise; at the eFuse maximum 0.97 A the rise is 4.0 C; at the TPS2121 worst
   case 1.65 A it is 13.5 C. Resistance 0.98 mOhm per mm -> 0.95 mV per mm at 0.97 A. 0.6 mm +VBUS_PROT at 0.48 A: 0.6 C.
   DRC unchanged at 54 (0 unrouted / clearance / short / width / antenna); viapad.py check = 0.
+
+## 72. Layer stack in the board file = JLC04161H-7628 (Dec 27)
+- **What:** board_setup.pas RunStack7628 set the stack in hardware/DebugBoard.PcbDoc: Top 1 oz / 7628 prepreg 0.21 mm
+  (er 4.4) / L2 0.5 oz / FR-4 core 1.065 mm (er 4.6) / L3 0.5 oz / 7628 0.21 mm / Bottom 1 oz. Read back from the saved
+  file: 1.615 mm with solder mask. It was 2.8 mil prepreg / 59 mil core / 1 oz inner, about 1.78 mm (review item M15).
+- **Why:** Bjorn's decision in the order review: the file, design/V1_LAYOUT.md and the JLCPCB order should say the same.
+- **Alternatives:** leave the file and pick the stack on the order form only; order the 1.78 mm stack as a custom build.
+- No copper changed. DRC was not run again after this (the rules do not depend on the stack).

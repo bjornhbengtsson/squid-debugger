@@ -683,3 +683,47 @@ Begin
   ShowMessage('RunMoveVias: ' + IntToStr(NMoved) + ' via(s) moved, ' + IntToStr(NMissing) + ' not found, '
     + IntToStr(NTracks) + ' track(s) added, ' + IntToStr(NDropped) + ' old track(s) removed. Ctrl+Z undoes it. Board not saved.');
 End;
+
+
+{ LAYER STACK = JLCPCB JLC04161H-7628, Dec 27 2026 (changelog #72; Bjorn's decision in the order review).
+  Top 1 oz / 7628 prepreg 0.21 mm (er 4.4) / L2 0.5 oz / core 1.065 mm (er 4.6) / L3 0.5 oz / 7628 0.21 mm / Bottom 1 oz
+  = 1.59 mm plus mask. The layers are taken in stack order (the inner two are planes now, so not by eMidLayer ids).
+  Calls as in place_v1.pas StackV1: Board.LayerStack_V7, FirstLayer / NextLayer, CopperThickness, Dielectric.*.
+  No copper is touched. Does not save. Report: route_session\stack_7628.txt. }
+Procedure RunStack7628;
+Var Board : IPCB_Board; Stack : IPCB_LayerStack_V7; L : IPCB_LayerObject_V7; N : Integer; S : TStringList;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin ShowMessage('Open DebugBoard.PcbDoc first'); Exit; End;
+  S := TStringList.Create;
+  S.Add(Board.FileName);
+  Stack := Board.LayerStack_V7;
+  N := 0;
+  L := Stack.FirstLayer;
+  While L <> Nil Do Begin
+    S.Add('before ' + IntToStr(N) + ' ' + L.Name + ' copper ' + FloatToStr(CoordToMils(L.CopperThickness)) + ' mil, below '
+      + FloatToStr(CoordToMils(L.Dielectric.DielectricHeight)) + ' mil ' + L.Dielectric.DielectricMaterial);
+    If (N = 0) Or (N = 3) Then L.CopperThickness := MilsToCoord(1.378);
+    If (N = 1) Or (N = 2) Then L.CopperThickness := MilsToCoord(0.689);
+    If (N = 0) Or (N = 2) Then Begin
+      L.Dielectric.DielectricHeight := MilsToCoord(8.268); L.Dielectric.DielectricConstant := 4.4; L.Dielectric.DielectricMaterial := '7628';
+    End;
+    If N = 1 Then Begin
+      L.Dielectric.DielectricHeight := MilsToCoord(41.929); L.Dielectric.DielectricConstant := 4.6; L.Dielectric.DielectricMaterial := 'FR-4';
+    End;
+    N := N + 1;
+    L := Stack.NextLayer(L);
+  End;
+  L := Stack.FirstLayer;
+  N := 0;
+  While L <> Nil Do Begin
+    S.Add('after  ' + IntToStr(N) + ' ' + L.Name + ' copper ' + FloatToStr(CoordToMils(L.CopperThickness)) + ' mil, below '
+      + FloatToStr(CoordToMils(L.Dielectric.DielectricHeight)) + ' mil ' + L.Dielectric.DielectricMaterial);
+    N := N + 1;
+    L := Stack.NextLayer(L);
+  End;
+  S.SaveToFile(OrderRoot + 'route_session\stack_7628.txt');
+  S.Free;
+  Board.ViewManager_FullUpdate;
+  ShowMessage('RunStack7628: ' + IntToStr(N) + ' copper layers set to JLC04161H-7628. Board not saved.');
+End;

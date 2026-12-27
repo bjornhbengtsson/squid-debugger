@@ -416,3 +416,7 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   Hand fixes go through the same route_session/via_moves.txt (X / T lines) -> RunMoveVias. R15 +3V3_TGT feed back to 1.0 mm,
   C3 single path, 14 duplicate tracks removed. The grid router leaves duplicate / overlapping tracks when a ripped group has
   more than two terminals: dedupe after plan --rip. 0.5 mm 1 oz outer = 1.45 A at 10 C rise (4 C at 0.97 A).
+- STACK Dec 27 (changelog #72): board file now holds JLC04161H-7628 (8.268 mil 7628 / 41.929 mil core / 0.5 oz inner, 1.615 mm
+  with mask), set by board_setup.pas RunStack7628 (LayerStack_V7 works on the plane layers when taken in stack order; verify
+  with the V9_STACK_LAYERn_ fields in the saved file). Side effect: Board.ViewManager_FullUpdate turned the overlay layers on
+  in Bjorn's view. Order: JLC04161H-7628, 1.6 mm.
