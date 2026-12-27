@@ -1164,3 +1164,12 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Why:** Bjorn's decision: the number must not land on the bottom artwork, logo or title; the Pico covers this spot.
 - **Alternatives:** pay for "Remove order number"; let JLCPCB choose the place.
 - DRC unchanged at 54. Board saved locally.
+
+## 74. Five small GND vias brought up to 0.52 / 0.25 mm (Dec 27)
+- **What:** the five 0.458 / 0.203 mm GND vias (near U3 at (9.63, 48.88), (9.65, 46.48), (12.83, 48.39), (17.65, 48.01) and
+  near C2 at (54.29, 60.93) mm) are 0.52 / 0.25 mm now. Two stayed in place; three were nudged by 0.04 to 0.05 mm to keep
+  0.15 mm clearance, with their four GND stubs laid to the new centre. Tightest: the via under U3 pin 12, 0.154 mm to the
+  OV2_3V3 bottom track and 0.155 mm to the +3V3_TGT via.
+- **Why:** Bjorn's decision: one minimum via size on the board; the via rule (hole >= 0.25, diameter >= 0.50 mm) is met.
+- **Alternatives:** relax the rule to 0.45 / 0.20 mm; leave the five DRC items.
+- DRC 54 -> 49 (48 SMD neck-down, 1 silk to mask); via style 0. viapad.py check = 0. Board saved locally.
