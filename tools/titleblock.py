@@ -26,7 +26,7 @@ COMMON = {  # parameter name: value. Widths are tight: see the box sizes in the 
     # the four address lines sit right-aligned under the template logo: about 3 characters show
     'Address1': 'ASU', 'Address2': '-', 'Address3': '-', 'Address4': '-',
     'Organization': 'Sun Devil Satellite Laboratory', 'CompanyName': 'Sun Devil Satellite Laboratory',
-    'Engineer': 'B. Bengtsson', 'ENG_APP_DATE': DATE,
+    'Engineer': 'Bjorn Bengtsson', 'ENG_APP_DATE': DATE,
     'DrawnBy': 'B. Bengtsson + A. Jaber', 'DSN_APP_DATE': DATE,
     'CheckedBy': '-', 'CHK_APP_DATE': '-',
     'Author': 'Bjorn Bengtsson, Alex Jaber',
