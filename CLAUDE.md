@@ -334,6 +334,12 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   REMOVE them before moving tracks), rule TentVias back in the board + RunTentVias (flags + mask "from rule"; flags alone or a
   manual expansion did not work). DRC 52 = 4 via style, 47 neck-down, 1 silk to mask; 0 slivers. pcb_check errors = 5 (close
   part pairs). Tests take the connection total from pcb_dump.txt (368 by pad boxes; Altium 369). On main and routing-v1.
+- ORDER REVIEW Dec 27 (changelog #70, branch ordering/jlcpcb-and-readme, NOT merged to main, no PR): design/ORDER_READINESS_REVIEW.md
+  = NO-GO. Blockers: no fab outputs (OutJobs are an unmodified template), TP4 pad has no solder-mask opening, Y1 MPN
+  7M-16.000MAHL-T does not exist, paste expansion rule +10 mil. Ordering = JLCPCB: design/V1_ORDERING.md + V1_BOM_JLCPCB.csv +
+  V1_ORDER.csv (LCSC numbers checked Dec 27; CPL file must come from Altium; D4-D6 PCB libref says SMBJ13A but they are
+  SMBJ5.0A). README is now short (AHPR-Electrical-Boards style) and does not mention tools/ on purpose: keep it that way.
+  The GitHub repo is PUBLIC (not private as written above). tools/pcb_check.py has a stale hard-coded PcbDoc path.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
