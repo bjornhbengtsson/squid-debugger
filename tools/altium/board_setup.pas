@@ -524,7 +524,7 @@ End;
     R|old x|old y|                               remove the free via there (its pad gets tracks to another via)
     X|TOP or BOTTOM|x1|y1|x2|y2|                 remove this free track (an old track left with an open end)
     N|x|y|diameter|hole|                         one more via on that net (a plane net: one via per side)
-    T|TOP or BOTTOM|net|x1|y1|x2|y2|width|       a new track, on the net of the V line before it
+    T|TOP or BOTTOM|net|x1|y1|x2|y2|width|       a new track on the named net
   The old via is removed and a new one created (tented top and bottom, mask from rule, as RunTentVias does), so the
   calls are the ones already run in this Altium: RemovePCBObject on a free via, PCBObjectFactory(eViaObject) with
   Size / HoleSize / LowLayer / HighLayer / Net, PCBObjectFactory(eTrackObject) with Net, AddPCBObject, eCacheInvalid.
@@ -541,10 +541,25 @@ Begin
     End;
 End;
 
+Function MvNet(Board : IPCB_Board; Nm : String) : IPCB_Net;   { the net object, taken from a pad on that net; Nil if none }
+Var It : IPCB_BoardIterator; Pd : IPCB_Pad;
+Begin
+  Result := Nil;
+  It := Board.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(ePadObject)); It.AddFilter_LayerSet(AllLayers); It.AddFilter_Method(eProcessAll);
+  Pd := It.FirstPCBObject;
+  While (Pd <> Nil) And (Result = Nil) Do Begin
+    If Pd.Net <> Nil Then
+      If Pd.Net.Name = Nm Then Result := Pd.Net;
+    Pd := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+End;
+
 Procedure RunMoveVias;
 Var Board : IPCB_Board; It : IPCB_BoardIterator; Vi, Old, Nv : IPCB_Via; Tr : IPCB_Track; L, Rep : TStringList;
     Vias, Trks : TInterfaceList; I, J, Ox, Oy, NMoved, NMissing, NTracks, NDropped, X1, Y1, X2, Y2 : Integer; Ot, Hit : IPCB_Track; S, F, Kind : String; CurNet : IPCB_Net;
-    HaveNet : Boolean; PC : TPadCache;
+    HaveNet : Boolean; PC : TPadCache; TNet : IPCB_Net;
 Begin
   Board := PCBServer.GetCurrentPCBBoard;
   If Board = Nil Then Begin ShowMessage('Open DebugBoard.PcbDoc first'); Exit; End;
@@ -641,14 +656,22 @@ Begin
       NMoved := NMoved + 1;
       Rep.Add('added ' + S);
     End;
-    If (Kind = 'T') And HaveNet Then Begin
+    TNet := Nil;
+    If Kind = 'T' Then Begin
+      If HaveNet Then
+        If CurNet.Name = MvField(S, 3) Then TNet := CurNet;
+      If TNet = Nil Then TNet := MvNet(Board, MvField(S, 3));     { a neighbour's run laid again: its own net }
+      If TNet = Nil Then Begin NMissing := NMissing + 1; Rep.Add('NO NET ' + S); End;
+    End;
+    If (Kind = 'T') And (TNet <> Nil) Then Begin
       Tr := PCBServer.PCBObjectFactory(eTrackObject, eNoDimension, eCreate_Default);
       If MvField(S, 2) = 'TOP' Then Tr.Layer := eTopLayer Else Tr.Layer := eBottomLayer;
       Tr.x1 := StrToInt(MvField(S, 4)); Tr.y1 := StrToInt(MvField(S, 5));
       Tr.x2 := StrToInt(MvField(S, 6)); Tr.y2 := StrToInt(MvField(S, 7));
       Tr.Width := StrToInt(MvField(S, 8));
-      Tr.Net := CurNet;
+      Tr.Net := TNet;
       Board.AddPCBObject(Tr);
+      Trks.Add(Tr);                                              { a later X line may take it up again }
       NTracks := NTracks + 1;
     End;
   End;

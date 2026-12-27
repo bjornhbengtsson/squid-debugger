@@ -235,10 +235,13 @@ def spot_why(board: dict, v: dict, nx: float, ny: float, stubs: list[dict], r: d
     return ""
 
 
-def plan(board: dict, constraints: dict) -> dict:
+def plan(board: dict, constraints: dict, only=None) -> dict:
+    """only: (xi, yi) of one offending via, to plan just that one."""
     r = rule(constraints)
     size = (constraints.get("board") or {}).get("size_mm") or [61, 110]
     bad, allowed = offenders(board, r)
+    if only is not None:
+        bad = [v for v in bad if (v["xi"], v["yi"]) == only]
     moving = {(v["xi"], v["yi"]) for v in bad}
     placed, done, failed = [], [], []
     for v in sorted(bad, key=lambda q: (q["pad"]["des"], q["pad"]["pad"], q["xi"], q["yi"])):
@@ -553,10 +556,173 @@ def moves_text(result: dict) -> str:
         for e in d.get("extra") or []:
             lines.append(f"N|{u(e['x'])}|{u(e['y'])}|{u(e['d'])}|{u(e['h'])}|")
         for s in d["stubs"]:
+            if abs(s["x1"] - s["x2"]) + abs(s["y1"] - s["y2"]) < 1e-6:
+                continue
             lines.append(f"T|{LAYER_NAME[s['layer']]}|{s['net']}|{u(s['x1'])}|{u(s['y1'])}|{u(s['x2'])}|{u(s['y2'])}|{u(s['w'])}|")
     for t in result.get("drop") or []:
         lines.append(f"X|{LAYER_NAME[t['layer']]}|{t['x1i']}|{t['y1i']}|{t['x2i']}|{t['y2i']}|")
     return "".join(x + "\r\n" for x in lines)
+
+
+# ------------------------------------------------------------------ walled-in pads: move the neighbours' copper
+RIP_WINDOW_MM = 2.0             # tracks of a neighbour net that come this close to the pad's box are taken up
+RIP_NEAR_MM = 1.6               # nets with copper this close to the pad are candidates
+
+
+def _iu(mm: float) -> int:
+    return int(round(mm / pcbdoc.UNIT_MM))
+
+
+def _as_track(s: dict) -> dict:
+    return dict(s, x1i=_iu(s["x1"]), y1i=_iu(s["y1"]), x2i=_iu(s["x2"]), y2i=_iu(s["y2"]), wi=_iu(s["w"]), des="")
+
+
+def applied(board: dict, result: dict) -> dict:
+    """The board with the plan carried out: vias moved / removed / added, new tracks in, dropped tracks out."""
+    gone = {id(t) for t in result.get("drop") or []}
+    tracks = [t for t in board["tracks"] if id(t) not in gone]
+    tracks += [_as_track(s) for d in result["done"] for s in d["stubs"]]
+    out = after(board, result)
+    return dict(out, tracks=tracks, vias=[dict(q, xi=_iu(q["x"]), yi=_iu(q["y"])) for q in out["vias"]])
+
+
+def chains(board: dict, net: str, pad: dict) -> list:
+    """Tracks of `net` on the outer layers near the pad, in connected groups: [{'layer','net','tracks','w','terms'}].
+    terms = the points where a group meets the rest of its net (vias, pads, tracks that stay): what has to be joined
+    again. None if a group meets its net in fewer than two points."""
+    out = []
+    for layer in OUTER:
+        near = [t for t in board["tracks"] if t["net"] == net and t["layer"] == layer
+                and seg_pad(pad, (t["x1"], t["y1"], t["x2"], t["y2"])) - t["w"] / 2 < RIP_WINDOW_MM]
+        left = list(near)
+        while left:
+            group, grow = [left.pop()], True
+            while grow:
+                grow = False
+                for t in list(left):
+                    if any(abs(a[0] - b[0]) + abs(a[1] - b[1]) < 1e-4 for g in group
+                           for a in ((g["x1"], g["y1"]), (g["x2"], g["y2"])) for b in ((t["x1"], t["y1"]), (t["x2"], t["y2"]))):
+                        group.append(t)
+                        left.remove(t)
+                        grow = True
+            others = [o for o in board["tracks"] if o["net"] == net and o["layer"] == layer and not any(o is g for g in group)]
+            terms = []
+
+            def term(x, y):
+                if not any(math.hypot(x - a, y - b) < 0.05 for a, b in terms):
+                    terms.append((x, y))
+
+            for g in group:                                           # where the run meets the rest of its net
+                for x, y in ((g["x1"], g["y1"]), (g["x2"], g["y2"])):
+                    if any(q["net"] == net and math.hypot(x - q["x"], y - q["y"]) <= q["d"] / 2 for q in board["vias"]) or \
+                            any(q["net"] == net and q["layer"] in (layer, pcbdoc.MULTI) and pt_pad(q, x, y) <= 0
+                                for q in board["pads"]) or \
+                            any(pt_seg(x, y, o["x1"], o["y1"], o["x2"], o["y2"]) <= o["w"] / 2 for o in others):
+                        term(x, y)
+                for o in others:                                      # a track of the net that lands on the run mid-way
+                    for x, y in ((o["x1"], o["y1"]), (o["x2"], o["y2"])):
+                        if pt_seg(x, y, g["x1"], g["y1"], g["x2"], g["y2"]) <= g["w"] / 2:
+                            term(x, y)
+            if len(terms) < 2:
+                return None
+            out.append({"layer": layer, "net": net, "tracks": group, "w": max(g["w"] for g in group), "terms": terms})
+    return out
+
+
+def rip_one(board: dict, constraints: dict, v: dict, log=print):
+    """One walled-in via: take up the nearby run of one neighbour net (then of two), give the pad its via, lay the
+    neighbour's run again around it at its own width (a power run may come down to 0.5 mm, the class minimum at pins).
+    -> a result like plan()'s (done / drop) or None."""
+    import copilot as cp          # noqa: E402
+    import pathfind               # noqa: E402
+    r = rule(constraints)
+    p = v["pad"]
+    near: dict = {}
+    for t in board["tracks"]:
+        if t["layer"] in OUTER and t["net"] and t["net"] != v["net"]:
+            d = seg_pad(p, (t["x1"], t["y1"], t["x2"], t["y2"])) - t["w"] / 2
+            if d < RIP_NEAR_MM:
+                near[t["net"]] = min(near.get(t["net"], 9.0), d)
+    nets = sorted(near, key=near.get)
+    sets = [(n,) for n in nets] + [(a, b) for k, a in enumerate(nets[:5]) for b in nets[k + 1:5]]
+    classes = cp.net_classes(constraints, [n for n in board["nets"] if n])
+    for combo in sets:
+        runs = []
+        for n in combo:
+            c = chains(board, n, p)
+            if not c:
+                runs = None
+                break
+            runs += c
+        if not runs:
+            continue
+        gone = {id(t) for run in runs for t in run["tracks"]}
+        bare = dict(board, tracks=[t for t in board["tracks"] if id(t) not in gone])
+        res = plan(bare, constraints, only=(v["xi"], v["yi"]))
+        if res["failed"] or not res["done"]:
+            log(f"    without {'+'.join(combo)}: still no via spot")
+            continue
+        res["drop"] = list(res.get("drop") or [])
+        now = applied(bare, res)
+        router = pathfind.Router(router_dump(now, set()), constraints, classes)
+        new, ok = [], True
+        for run in sorted(runs, key=lambda q: -q["w"]):
+            letter = "T" if run["layer"] == pcbdoc.TOP else "B"
+            pts = [(_mils(x, 0), _mils(y, 1), letter) for x, y in run["terms"]]
+            for b in pts[1:]:
+                a = pts[0]
+                leg = None
+                for w in [run["w"]] + ([0.5] if run["w"] > 0.5 + 1e-6 else []):
+                    try:
+                        leg = router.find(run["net"], b, a, width=w, neck=w, layers=letter, max_expand=400000)
+                        break
+                    except pathfind.NoPath:
+                        leg = None
+                if leg is None:
+                    ok = False
+                    break
+                for (mx, my, _l) in (a, b):                           # ends off the 5 mil grid
+                    gx, gy = round(mx / pathfind.GRID) * pathfind.GRID, round(my / pathfind.GRID) * pathfind.GRID
+                    if abs(gx - mx) + abs(gy - my) > 0.01:
+                        leg["tracks"].append({"n": run["net"], "l": ROUTER_LAYER[run["layer"]], "x1": mx, "y1": my, "x2": gx,
+                                              "y2": gy, "w": leg["tracks"][0]["w"] if leg["tracks"] else w / MIL_MM})
+                router.add(tracks=leg["tracks"], vias=[])
+                new += [{"layer": run["layer"], "net": run["net"], "x1": _mm(q["x1"], 0), "y1": _mm(q["y1"], 1),
+                         "x2": _mm(q["x2"], 0), "y2": _mm(q["y2"], 1), "w": q["w"] * MIL_MM} for q in leg["tracks"]]
+            if not ok:
+                break
+        if not ok:
+            log(f"    without {'+'.join(combo)}: via fits, but the run cannot be laid again")
+            continue
+        d = res["done"][0]
+        d["stubs"] = d["stubs"] + new
+        d["how"] += f"; {'+'.join(combo)} re-laid ({sum(len(q['tracks']) for q in runs)} old tracks out, {len(new)} in)"
+        res["drop"] += [t for run in runs for t in run["tracks"]]
+        final = applied(bare, dict(res, drop=[]))
+        was = len(open_ends(board))
+        if len(open_ends(final)) > was or any((q["xi"], q["yi"]) == (v["xi"], v["yi"]) for q in offenders(final, r)[0]):
+            log(f"    without {'+'.join(combo)}: result leaves an open end, dropped")
+            continue
+        return res
+    return None
+
+
+def rip_plan(board: dict, constraints: dict, log=print) -> dict:
+    """plan(), then rip_one() for every via plan() could not place, each on the board as the earlier ones leave it."""
+    result = plan(board, constraints)
+    now = applied(board, result)
+    todo, result["failed"] = result["failed"], []
+    for v in todo:
+        log(f"  {label(v)}: moving neighbours")
+        cur = next((q for q in offenders(now, result["rule"])[0] if (q["xi"], q["yi"]) == (v["xi"], v["yi"])), None)
+        res = rip_one(now, constraints, cur, log) if cur else None
+        if res is None:
+            result["failed"].append(v)
+            continue
+        result["done"] += res["done"]
+        result["drop"] = list(result.get("drop") or []) + res["drop"]
+        now = applied(now, res)
+    return result
 
 
 def main(argv) -> int:
@@ -575,7 +741,7 @@ def main(argv) -> int:
             print("    " + label(v))
         return 1 if bad else 0
     if cmd == "plan":
-        result = plan(board, constraints)
+        result = rip_plan(board, constraints) if "--rip" in argv else plan(board, constraints)
         for d in result["done"]:
             layers = "+".join(LAYER_NAME[s["layer"]][0] for s in d["stubs"]) or "plane only"
             print(f"  {label(d['via'])}  -> {d['how']}, {d['moved']:.2f} mm, {len(d['stubs'])} track(s) {layers}")

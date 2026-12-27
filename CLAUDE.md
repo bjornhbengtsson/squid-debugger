@@ -404,8 +404,9 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
 - ORDER BLOCKERS Dec 27 (changelog #71, branch fix/order-blockers): Bjorn's decisions: HAND SOLDER with stencil + reflow oven
   (JLCPCB = bare boards + stencil, no assembly); parts from DIGIKEY in one cart, Mouser backup; vias allowed only under
   TPS2121 (U3/U5/U7/U8) and in thermal pads (>= 2 mm), like the EPS board; no filled vias. Board SAVED locally with: TP4
-  mask/paste from rule, paste rule 0, Y1 = TXC 7M-16.000MAAJ-T, 26 of 32 pad vias moved. 6 GND vias still in pads (C2-2,
-  C3-2, C30-2, C42-2, R15-2, R70-2: walled in by power copper). DRC 53. Check: python tools/route/viapad.py check; plan
+  mask/paste from rule, paste rule 0, Y1 = TXC 7M-16.000MAAJ-T, ALL 32 pad vias moved (the last 6 by plan --rip: a
+  neighbour's run taken up and laid again; some +3V3_TGT / +VBUS_PROT pieces are 0.5 mm now). viapad.py check = 0.
+  DRC 54 (5 via style, 48 neck-down, 1 silk). Check: python tools/route/viapad.py check; plan [--rip]
   writes route_session/via_moves.txt for board_setup.pas RunMoveVias (remove teardrops first, add after). HF-VIAPAD now
   blocks proposals. tools/pcbdoc.py reads the saved PcbDoc. Proven in Altium: eRule_PasteMaskExpansion, PasteMaskExpansionValid,
   Comment.Text write, script reload from disk without reopening. Leaving the DRC report tab needs a DOUBLE click on the
