@@ -475,3 +475,8 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   (e.g. a blank line in an OutJob), Refresh (Project > History & Version Control > Refresh), then Save to Server pushes
   everything. The compiled IntLib is not on the server (.gitignore: Project Outputs*/). That one go-ahead was for Dec 27
   only: Save to Server stays Bjorn's click unless he says so again.
+- MOVED Dec 27 14:30 (Bjorn's word): the repo lives at C:\Users\bjorn\OneDrive\Documents\squid-debugger and the tools repo at
+  ...\Documents\altium-board-tools (both were inside Documents\Wearable_body_temp_logger by accident of where the clone was
+  run on Dec 22). board_setup.pas OrderRoot follows. The other Altium scripts still hold an older root
+  (C:\Users\Public\Documents\Altium\Squid-Debugger\Squid-Debugger\): check a script's root constant before running it.
+  On exit Altium asks to save the project file with "Save to Server" pre-ticked: untick it for the hardware/ project.

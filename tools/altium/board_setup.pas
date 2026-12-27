@@ -404,7 +404,7 @@ End;
   Proven before: eCacheInvalid on a via (RunTentVias), C.Comment, pad group iterator. NEW here:
   eRule_PasteMaskExpansion, PasteMaskExpansionValid / PasteMaskExpansion on TPadCache, C.Comment.Text write. }
 
-Const OrderRoot = 'C:\Users\bjorn\OneDrive\Documents\Wearable_body_temp_logger\squid-debugger\';
+Const OrderRoot = 'C:\Users\bjorn\OneDrive\Documents\squid-debugger\';
 
 Procedure OrderReport(Board : IPCB_Board; S : TStringList; Head : String);
 Var It : IPCB_BoardIterator; C : IPCB_Component; G : IPCB_GroupIterator; Pd : IPCB_Pad; O : IPCB_Rule; PC : TPadCache; D : String;
