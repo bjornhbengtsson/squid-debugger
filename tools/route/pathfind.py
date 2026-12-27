@@ -283,11 +283,17 @@ class Router:
             return any(math.hypot(x - cx, y - cy) <= neck_radius for cx, cy in necks)
 
         own = set(start) | set(goal)
-        own_smd = [p["box"] for p in self.pads if p["net"] == net and p["layer"] != "Multi Layer"]
+        # Dec 27: the via HOLE keeps fab.via_hole_to_pad from every surface-mount pad of the net itself (pads of
+        # other nets are kept away by the clearance). Before, only the via centre was kept 2 mil outside the pad,
+        # so a hole could clip the pad edge. Thermal pads and the parts in via_in_pad.allow_parts are exempt.
+        hole_gap, thermal_mm, allow = bridge.via_pad_rule(self.constraints)
+        vm = vh / 2 + hole_gap
+        own_smd = [p["box"] for p in self.pads if p["net"] == net and p["layer"] != "Multi Layer"
+                   and not bridge.via_pad_exempt(p, thermal_mm, allow)]
 
         def via_spot(i, j):
             x, y = i * GRID, j * GRID
-            return not any(bx[0] - 2 <= x <= bx[2] + 2 and bx[1] - 2 <= y <= bx[3] + 2 for bx in own_smd)
+            return not any(bx[0] - vm <= x <= bx[2] + vm and bx[1] - vm <= y <= bx[3] + vm for bx in own_smd)
 
         def free(i, j, li):
             if not (0 <= i < self.nx and 0 <= j < self.ny):
@@ -379,6 +385,87 @@ class Router:
             k = m
         length = sum(math.hypot(o["x2"] - o["x1"], o["y2"] - o["y1"]) for o in tracks) * bridge.MIL
         return {"net": net, "tracks": tracks, "vias": vias, "length_mm": round(length, 2), "states": n}
+
+    def to_plane(self, net, a, width=None, via="default", layer=None, max_mm=8.0):
+        """Shortest track from anchor a (a pad reference or (x, y, layer)) to the nearest spot where a via fits, and
+        the via there. For nets that live on an inner plane (GND): the via is the connection, so there is no second
+        anchor. Stays on the anchor's own layer. The via keeps the clearance on both outer layers and its HOLE keeps
+        fab.via_hole_to_pad from every surface-mount pad of the net (Dec 27: this is the way out for a pad that has
+        no free via position right beside it, instead of putting the via in the pad).
+        Returns {'net','tracks','vias','length_mm'}; raises NoPath."""
+        cls = (self.constraints.get("net_classes") or {}).get(self.net_class.get(net, "")) or {}
+        width = float(width or cls.get("width_min_at_pins") or cls.get("width") or 0.25) / bridge.MIL
+        fab = self.constraints.get("fab") or {}
+        vdef = fab.get("via_power" if via == "power" else "via_default") or {"hole": 0.3, "diameter": 0.6}
+        if isinstance(via, str) and "/" in via:
+            vd, vh = (float(v) / bridge.MIL for v in via.split("/"))
+        else:
+            vd, vh = float(vdef["diameter"]) / bridge.MIL, float(vdef["hole"]) / bridge.MIL
+        f = self.field(net)
+        need_t = width / 2 + self.clr + MARGIN
+        need_v = vd / 2 + self.clr + MARGIN + 2.0
+        start, _ = self._anchor_cells(net, a)
+        if layer:
+            start = {c for c in start if c[2] == (0 if layer.upper().startswith("T") else 1)}
+        if not start:
+            raise NoPath(f"{net}: anchor {a} is not on an outer layer")
+        hole_gap, _thermal, _allow = bridge.via_pad_rule(self.constraints)
+        vm = vh / 2 + hole_gap
+        smd = [p["box"] for p in self.pads if p["net"] == net and p["layer"] != "Multi Layer"]     # no exemption here
+        same = [(v["x"], v["y"], v["h"]) for v in self.all_vias() if v.get("n") == net]
+        hole_min = 0.25 / bridge.MIL
+
+        def via_fits(i, j):
+            if min(f[0, i, j], f[1, i, j]) < need_v:
+                return False
+            x, y = i * GRID, j * GRID
+            if any(bx[0] - vm <= x <= bx[2] + vm and bx[1] - vm <= y <= bx[3] + vm for bx in smd):
+                return False
+            return not any(math.hypot(x - vx, y - vy) - vh / 2 - h2 / 2 < hole_min for vx, vy, h2 in same)
+
+        limit = max_mm / bridge.MIL
+        heap, best, came, done = [], {}, {}, None
+        for c in start:
+            best[c] = 0.0
+            heapq.heappush(heap, (0.0, c))
+        while heap:
+            g, s = heapq.heappop(heap)
+            if g > best.get(s, 1e18):
+                continue
+            i, j, li = s
+            if via_fits(i, j):
+                done = s
+                break
+            for nd in range(8):
+                ni, nj = i + DIRS[nd][0], j + DIRS[nd][1]
+                if not (0 <= ni < self.nx and 0 <= nj < self.ny):
+                    continue
+                t = (ni, nj, li)
+                if t not in start and f[li, ni, nj] < need_t:
+                    continue
+                ng = g + STEP[nd]
+                if ng <= limit and ng < best.get(t, 1e18):
+                    best[t] = ng
+                    came[t] = s
+                    heapq.heappush(heap, (ng, t))
+        if done is None:
+            raise NoPath(f"{net}: no via spot within {max_mm} mm of {a}")
+        cells = [done]
+        while cells[-1] in came:
+            cells.append(came[cells[-1]])
+        cells.reverse()
+        tracks, k = [], 0
+        while k < len(cells) - 1:
+            dvec = (cells[k + 1][0] - cells[k][0], cells[k + 1][1] - cells[k][1])
+            m = k + 1
+            while m < len(cells) - 1 and (cells[m + 1][0] - cells[m][0], cells[m + 1][1] - cells[m][1]) == dvec:
+                m += 1
+            tracks.append({"n": net, "l": LAYER_NAMES[cells[k][2]], "x1": cells[k][0] * GRID, "y1": cells[k][1] * GRID,
+                           "x2": cells[m][0] * GRID, "y2": cells[m][1] * GRID, "w": round(width, 2)})
+            k = m
+        vias = [{"n": net, "x": done[0] * GRID, "y": done[1] * GRID, "d": round(vd, 2), "h": round(vh, 2)}]
+        length = sum(math.hypot(o["x2"] - o["x1"], o["y2"] - o["y1"]) for o in tracks) * bridge.MIL
+        return {"net": net, "tracks": tracks, "vias": vias, "length_mm": round(length, 2)}
 
     def twin_vias(self, leg: dict, spacing_mm: float = 0.2) -> int:
         """Second via beside every via of the leg (power nets: two vias per layer change), joined on both layers by

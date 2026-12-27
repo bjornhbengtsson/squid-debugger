@@ -11,7 +11,7 @@
 - [x] **BOM xlsx U4/R5 fixed (#2):** U4 = MIC2544-1YMM-TR (active-high EN, EN tied to VBUS), R5 = 576 Ω (0.40 A).
 - [ ] **Fix the TCAN330 workspace component** (CMP-031-00060-1): set TXD = Input, RXD = Output, so "Update from
       Libraries" doesn't undo the local fix.
-- [ ] **Verify crystal Y1** (TXC 7M-16.000MAHL-T) load capacitance against C7/C8 = 22 pF.
+- [x] **Crystal Y1** is TXC 7M-16.000MAAJ-T (18 pF; the old code 7M-16.000MAHL-T does not exist). C7/C8 = 22 pF checked, kept (Dec 27).
 - [ ] **Verify the BAT54A/BAT54C pinout** against Nexperia's datasheet (the vendor symbols match the standard pinout).
 - [ ] **2N7002-7-F footprint:** uses 2.03 mm pad pitch; consider the standard SOT-23 footprint (`SOT95P230X110-3N`).
 - [ ] Optional: `100` → `100R` style values, so ohms are unambiguous.

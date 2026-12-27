@@ -25,8 +25,14 @@ fab:                            # JLCPCB 4-layer, 1 oz. RES §5.4. Design to "pr
   via_default: {hole: 0.30, diameter: 0.60}
   via_power:   {hole: 0.40, diameter: 0.80}
   hole_to_hole_diff_net: 0.50
+  via_hole_to_pad: 0.10         # Dec 27: via hole edge to the edge of any surface-mount pad. The boards are reflowed
+                                # with a stencil: a hole in or clipping a pad wicks the solder away. See via_in_pad.
   pad_to_track: 0.20
   copper_to_edge: 0.40
+
+via_in_pad:                     # Dec 27 (Bjorn): follow the SquidSat EPS. No via hole in or clipping a surface-mount
+  thermal_min_mm: 2.0           # pad, except: pads with both sides >= this (eFuse thermal pads, SMB TVS pads) ...
+  allow_parts: [U3, U5, U7, U8] # ... and the TPS2121 muxes, whose datasheet asks for vias under the power pins.
 
 net_classes:                    # priority 1 = highest (Altium/Specctra convention). RES §4, §5
   GND:

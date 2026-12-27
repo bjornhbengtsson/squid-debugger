@@ -42,7 +42,7 @@
 41,OK,U13,1,"Buck converter 3.3 V, TSOT-26",Diodes Inc.,AP63203WU-7,AP63203WU-7DICT-ND,FP-TSOT26-MFG,Top,3,0.80,2.40,
 42,OK,U14-U17,4,"eFuse, HSOP-8 with thermal pad",Texas Instruments,TPS259621DDAR,,SOIC127P600X170-9N,Bottom,9,1.20,10.80,Thermal pad needs paste and hot air
 43,CHECK,L1,1,Inductor 3.9 uH shielded 3.8 A,Wurth,744787039,732-4524-1-ND,WE-PD2SR_7850,Top,2,2.00,4.00,"Datasheet size is 7845, the footprint is WE-PD2SR_7850; check the land pattern"
-44,CHECK,Y1,1,"Crystal 16 MHz, 3.2 x 2.5 mm",TXC,7M-16.000MAHL-T,,FP-7M-MFG,Top,2,0.60,1.20,Schematic says MAHL-T; V0 parts list and reference/datasheets.md say MAAJ-T (18 pF). Load capacitance against C7/C8 = 22 pF was never checked
+44,OK,Y1,1,"Crystal 16 MHz, 18 pF, 3.2 x 2.5 mm",TXC,7M-16.000MAAJ-T,887-1125-1-ND,FP-7M-MFG,Top,2,0.60,1.20,"Was 7M-16.000MAHL-T, which is not a TXC code (fixed Dec 27). 18 pF load suits C7/C8 = 22 pF. JLCPCB assembly: YXC X322516MRB4SI (C70562)"
 45,OK,J1,1,"JST GH 12-position header, SMD",JST,BM12B-GHS-TBT,455-BM12B-GHS-TBTCT-ND,FP-BM12B-GHS-TBT_LF_SN-MFG,Top,2,1.20,2.40,"Board value is a library ID, so not compared"
 46,CHECK,P2,1,"Header 1x2, 2.54 mm, through-hole (UART)",Samtec,TSW-102-22-G-S,SAM13032-ND,SMTC-TSW-102-26-XX-S,Top,2,0.50,1.00,"Footprint is named TSW-102-26; V0 parts list ordered TSW-102-22-G-S. Any 1x2 2.54 mm header fits. Board value is a library ID, so not compared"
 47,OK,P3 P4,2,"Header 1x6, 2.54 mm, through-hole",Wurth,61300611121,732-5319-ND,61300611121,Top,4,0.35,1.40,

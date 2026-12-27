@@ -214,18 +214,43 @@ def test_undo_of_accept_and_lock_keeps_the_lock_and_its_reason():
     assert owners["A"]["state"] == "LOCKED" and owners["A"]["reason"] == "accepted and locked"
 
 
-# ------------------------------------------------------------ vias on pads (Bjorn, Nov 30)
-def test_via_in_a_small_pad_of_its_own_net_warns_but_does_not_block():
+# ------------------------------------------------------------ vias on pads (Bjorn, Nov 30; hard rule Dec 27)
+def test_via_in_a_small_pad_blocks_the_proposal():
     p = prop([track("A", 0, 0, 100, 0)], [{"n": "A", "x": 50, "y": 0, "d": 20, "h": 10}], nets=["A"])
     small = pad("A", 40, -15, 60, 15)
-    assert bridge.via_in_pad_check(p, [small])[0] == "warn"
+    assert bridge.via_in_pad_check(p, [small], CONSTRAINTS)[0] == "fail"
     thermal = pad("A", 0, -60, 100, 60)                          # 2.54 x 3.05 mm: thermal pad, vias wanted there
-    assert bridge.via_in_pad_check(p, [thermal]) is None
+    assert bridge.via_in_pad_check(p, [thermal], CONSTRAINTS) is None
     beside = pad("A", 70, 20, 90, 40)
-    assert bridge.via_in_pad_check(p, [beside]) is None
+    assert bridge.via_in_pad_check(p, [beside], CONSTRAINTS) is None
     r = pr.review(p, {"A"}, {}, CONSTRAINTS, {"A": "SIGNAL"}, [small], None)
-    assert r["status"] == "pending" and "via in pad: U9-1" in r["warnings"][0]
-    assert "WARNING: via in pad" in pr.card_text(r)
+    assert r["status"] == "blocked" and "U9-1 (in the pad)" in r["problems"][-1]
+    assert [c["status"] for c in r["checks"] if c["id"] == "HF-VIAPAD"] == ["fail"]
+
+
+def test_via_hole_clipping_a_pad_edge_blocks_too():
+    """The old check looked at the via centre only: a centre just outside the pad passed while the hole cut into it.
+    Hole 10 mil, so its edge is 5 mil from the centre; the rule asks for 0.10 mm (3.94 mil) between hole and pad."""
+    small = pad("A", 40, -15, 60, 15)
+    clip = prop([], [{"n": "A", "x": 63, "y": 0, "d": 20, "h": 10}], nets=["A"])       # hole edge 2 mil INSIDE the pad
+    assert bridge.via_in_pad_check(clip, [small], CONSTRAINTS)[0] == "fail"
+    near = prop([], [{"n": "A", "x": 67, "y": 0, "d": 20, "h": 10}], nets=["A"])       # hole edge 2 mil outside: too close
+    assert bridge.via_in_pad_check(near, [small], CONSTRAINTS)[0] == "fail"
+    clear = prop([], [{"n": "A", "x": 70, "y": 0, "d": 20, "h": 10}], nets=["A"])      # 5 mil = 0.127 mm: allowed
+    assert bridge.via_in_pad_check(clear, [small], CONSTRAINTS) is None
+
+
+def test_via_in_pad_is_allowed_for_the_parts_the_constraints_name():
+    """via_in_pad.allow_parts: the TPS2121 muxes want vias under their power pins (as on the SquidSat EPS)."""
+    p = prop([], [{"n": "A", "x": 50, "y": 0, "d": 20, "h": 10}], nets=["A"])
+    assert bridge.via_in_pad_check(p, [pad("A", 40, -15, 60, 15, des="U3", name="8")], CONSTRAINTS) is None
+    assert bridge.via_in_pad_check(p, [pad("A", 40, -15, 60, 15, des="U6", name="17")], CONSTRAINTS)[0] == "fail"
+
+
+def test_via_hole_in_a_pad_of_another_side_counts():
+    """A via goes through the board: a pad on the bottom is hit just the same."""
+    p = prop([], [{"n": "A", "x": 50, "y": 0, "d": 20, "h": 10}], nets=["A"])
+    assert bridge.via_in_pad_check(p, [pad("B", 40, -15, 60, 15, layer="Bottom Layer")], CONSTRAINTS)[0] == "fail"
 
 
 def test_dsn_patch_forbids_vias_on_smd_pads():
