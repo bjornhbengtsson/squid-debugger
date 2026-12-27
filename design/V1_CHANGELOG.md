@@ -1302,3 +1302,14 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   2.87 V (was 2.89 V), 5 V rail 4.35 V (was 4.41 V). The 10 uF part keeps 4.7 uF at 12 V (TDK CGA5L: 6.0 uF).
 - **Limits:** the TDK 1 uF part is "not recommended for new designs" at TDK; the Murata 22 uF first chosen was not compared.
 - **Also (Dec 27):** the repo folder moved to Documents/squid-debugger (see CLAUDE.md); no design change.
+
+## 89. Inner plane Gerbers made positive (Dec 27)
+- **What:** fab/DebugBoard.GP1 and .GP2 are positive files now: a dark region filling the board outline, then Altium's
+  own drawing under clear polarity (%LPC%). New tool tools/plane_positive.py does it and rebuilds the zip.
+- **Why:** JLCPCB's Gerber viewer showed Inner1 / Inner2 inverted (black, only the clearances drawn). Altium plots planes
+  negative and says so only in a comment (TF.FilePolarity,Negative), which the viewer does not read. Ordering on the hope
+  that the fab's engineer turns them round by hand was not worth the risk of a board without ground planes.
+- **Alternatives:** an order remark "GP1 / GP2 are negative" (depends on a person); Gerber X2 or ODB++ output from Altium
+  (new output set to check from scratch); planes turned into signal layers with pours (a board change).
+- **Check:** render of both files (pygerber) = solid copper, clearances at pins, jacks and board edge; the tool is
+  idempotent; zip holds the same 12 files. STILL OPEN: Bjorn's look at the new zip in JLCPCB's viewer.
