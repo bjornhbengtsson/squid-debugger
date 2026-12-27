@@ -1335,3 +1335,10 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Why:** the plug-in terminator of changelog 77 had no part numbers. Mouser, not DigiKey: stock at Mouser could be read
   (24,082 and 2,766); DigiKey blocks the lookup and a Mouser order is placed anyway.
 - **Not checked:** the socket datasheet was not read; it is the mating part of the same Wurth 2.54 mm family as P4.
+
+## 92. Mouser and LCSC carts made; U13 quantity 3 -> 11 (Dec 27)
+- **What:** Mouser BOM uploaded: 7 lines, all matched (Littelfuse SMBJ5.0A, Bourns SMBJ13A) and in stock; shared cart link in
+  V1_ORDERING.md. LCSC cart: AP63203WU-7 x 11 (was 3) and GHR-12V-S x 5.
+- **Why 11:** LCSC charges a 3 USD handling fee under 15 USD of parts. 8 more converters cost 11.59 USD and remove the fee
+  (net about 8.60 USD), and U13 has no other authorized seller. Bjorn chose 11.
+- **Alternative:** keep 3 and pay the fee (16.16 USD in all, with 8.38 USD shipping, 10-18 business days).
