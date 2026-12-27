@@ -1,10 +1,10 @@
-# Squid Debugger V1: bill of materials and JLCPCB order
+# Squid Debugger V1: bill of materials and order
 
-Parts for one board, read from the board (`tools/altium/pcb_dump.txt`, 161 designators) and reconciled against the six schematic sheets: every designator sits on exactly one line. Spreadsheet copies: [`V1_ORDER.csv`](V1_ORDER.csv) (everything, with quantities) and [`V1_BOM_JLCPCB.csv`](V1_BOM_JLCPCB.csv) (the file JLCPCB's assembly upload takes).
+Decided Dec 27 2026: bare boards and one stencil from JLCPCB, all parts from DigiKey in one cart (Mouser as backup), soldered by hand with paste and a reflow oven. Parts are bought for **2 boards plus spares**; JLCPCB's minimum is 5 bare boards.
 
-**Do not place the order yet.** [`ORDER_READINESS_REVIEW.md`](ORDER_READINESS_REVIEW.md) (Dec 27 2026) is NO-GO until its blockers B1, B2 and B4 are fixed and Gerbers have been generated and checked. This table already includes the review's parts fixes: crystal Y1, Pico H, the P2 header, and substitutes for the lines DigiKey could not supply.
+Files: [`V1_DIGIKEY_CART.csv`](V1_DIGIKEY_CART.csv) (the cart, one line per part), [`../fab/SquidDebugger_V1_gerbers.zip`](../fab/SquidDebugger_V1_gerbers.zip) (upload to JLCPCB). The review that led here is [`ORDER_READINESS_REVIEW.md`](ORDER_READINESS_REVIEW.md); its four blockers are fixed in the board and the files (changelog 71 to 75).
 
-**Per board:** 146 parts placed by JLCPCB on 42 lines (67 top, 79 bottom), 11 parts fitted by hand, 4 mounting holes. JLCPCB class: 13 Basic, 2 Preferred, 27 Extended lines.
+Before ordering: look at JLCPCB's preview of the upload (two solid inner planes, outline found) and at the DigiKey cart for stock.
 
 ## 1. PCB order at JLCPCB
 
@@ -22,7 +22,78 @@ Parts for one board, read from the board (`tools/altium/pcb_dump.txt`, 161 desig
 | Smallest track and gap | 0.15 mm / 0.15 mm |
 | Files | [`fab/SquidDebugger_V1_gerbers.zip`](../fab/SquidDebugger_V1_gerbers.zip): Gerber + NC drill, see [`fab/README.md`](../fab/README.md). In JLCPCB's preview check that the two inner layers are solid planes |
 
-## 2. Parts JLCPCB places
+## 2. Parts from DigiKey, 2 boards plus spares
+
+Upload [`V1_DIGIKEY_CART.csv`](V1_DIGIKEY_CART.csv) on DigiKey (cart or list upload: map the Quantity, Manufacturer Part Number and Customer Reference columns). 50 lines, 429 pieces.
+
+Spares: resistors, capacitors, diodes, LEDs and FETs get 10 % extra, at least 2. Each IC, the inductor and the crystal get 1 extra. The Pico, connectors, the switch and the jacks get none.
+
+Not checked on Dec 27: stock and price. DigiKey's site refuses automated access, so the cart itself is the check. 31 lines carry no DigiKey number and are matched by manufacturer part number; the Yageo resistor numbers follow the RC0805FR-07 naming rule and were not looked up one by one. If DigiKey has no stock of a line, take the same value and package from another maker or from Mouser.
+
+| # | Order | Per board | Spares | Designators | Description | Manufacturer | Part number | DigiKey number |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 36 | 16 | 4 | C1 C4 C9 C21 C22 C30 C33 C36 C39 C42-C48 | Capacitor 100 nF 50 V X7R 0805 | KEMET | `C0805C104J5RACTU` | 399-C0805C104J5RACTUCT-ND |
+| 2 | 6 | 2 | 2 | C7 C8 | Capacitor 22 pF 50 V C0G 0805, crystal load | KEMET | `C0805C220J5GAC7210` | 399-C0805C220J5GAC7210CT-ND |
+| 3 | 22 | 10 | 2 | C2 C3 C6 C23-C29 | Capacitor 1 uF 50 V X7R 0805 | Samsung | `CL21B105KBFNNNE` | - |
+| 4 | 8 | 3 | 2 | C18 C40 C41 | Capacitor 10 uF 35 V X7R 1206 | Taiyo Yuden | `GMK316AB7106KL-TR` | - |
+| 5 | 18 | 8 | 2 | C19 C20 C31 C32 C34 C35 C37 C38 | Capacitor 22 uF 10 V X7R 1206 | Murata | `GRM31CR71A226KE15L` | - |
+| 6 | 8 | 3 | 2 | D1-D3 | LED red 1206 | Wurth | `150120SS75000` | 732-1206-1-ND |
+| 7 | 8 | 3 | 2 | D4-D6 | TVS diode 5.0 V standoff, SMB | Littelfuse | `SMBJ5.0A` | - |
+| 8 | 4 | 1 | 2 | D7 | TVS diode 13 V standoff, SMB | Littelfuse | `SMBJ13A` | - |
+| 9 | 8 | 3 | 2 | D8-D10 | Schottky pair, common cathode, SOT-23 | Nexperia | `BAT54C,215` | - |
+| 10 | 10 | 4 | 2 | D12 D14-D16 | Schottky pair, common anode, SOT-23 | Nexperia | `BAT54A,215` | - |
+| 11 | 6 | 2 | 2 | D11 D13 | Zener 4.7 V SOT-23 | Nexperia | `BZX84-C4V7,215` | - |
+| 12 | 10 | 4 | 2 | Q1-Q4 | N-channel FET 60 V SOT-23 | Diodes Inc. | `2N7002-7-F` | - |
+| 13 | 18 | 8 | 2 | R2 R4 R8 R11 R39 R42 R45 R48 | Resistor 100 ohm 1% 0805 | Yageo | `RC0805FR-07100RL` | - |
+| 14 | 4 | 1 | 2 | R3 | Resistor 261 ohm 1% 0805, fault LED | Yageo | `RC0805FR-07261RL` | 311-261CRCT-ND |
+| 15 | 4 | 1 | 2 | R5 | Resistor 576 ohm 1% 0805, USB current limit | Yageo | `RC0805FR-07576RL` | 311-576CRCT-ND |
+| 16 | 6 | 2 | 2 | R9 R12 | Resistor 1.00 k 1% 0805 | Yageo | `RC0805FR-071KL` | - |
+| 17 | 10 | 4 | 2 | R60 R63 R67 R71 | Resistor 1.02 k 1% 0805, eFuse current limit | Yageo | `RC0805FR-071K02L` | - |
+| 18 | 4 | 1 | 2 | R13 | Resistor 2.00 k 1% 0805 | Yageo | `RC0805FR-072KL` | - |
+| 19 | 4 | 1 | 2 | R14 | Resistor 2.10 k 1% 0805 | Yageo | `RC0805FR-072K1L` | - |
+| 20 | 6 | 2 | 2 | R6 R7 | Resistor 2.2 k 1% 0805, UART LEDs | Yageo | `RC0805FR-072K2L` | - |
+| 21 | 10 | 4 | 2 | R38 R41 R44 R47 | Resistor 4.7 k 1% 0805 | Yageo | `RC0805FR-074K7L` | - |
+| 22 | 4 | 1 | 2 | R23 | Resistor 8.25 k 1% 0805 | Yageo | `RC0805FR-078K25L` | - |
+| 23 | 27 | 12 | 3 | R1 R10 R15 R17 R19 R21 R24 R26 R28 R30 R33 R36 | Resistor 10.0 k 1% 0805 | Yageo | `RC0805FR-0710KL` | 311-10.0KCRCT-ND |
+| 24 | 6 | 2 | 2 | R18 R20 | Resistor 26.1 k 1% 0805 | Yageo | `RC0805FR-0726K1L` | - |
+| 25 | 8 | 3 | 2 | R27 R29 R32 | Resistor 44.2 k 1% 0805 | Yageo | `RC0805FR-0744K2L` | - |
+| 26 | 4 | 1 | 2 | R50 | Resistor 49.9 k 1% 0805 | Yageo | `RC0805FR-0749K9L` | - |
+| 27 | 4 | 1 | 2 | R16 | Resistor 54.9 k 1% 0805 | Yageo | `RC0805FR-0754K9L` | - |
+| 28 | 47 | 21 | 5 | R22 R31 R34 R37 R40 R43 R46 R49 R51-R53 R55-R59 R61 R62 R65 R66 R70 | Resistor 100 k 1% 0805 | Yageo | `RC0805FR-07100KL` | - |
+| 29 | 4 | 1 | 2 | R35 | Resistor 118 k 1% 0805 | Yageo | `RC0805FR-07118KL` | - |
+| 30 | 4 | 1 | 2 | R25 | Resistor 150 k 1% 0805 | Yageo | `RC0805FR-07150KL` | - |
+| 31 | 6 | 2 | 2 | R64 R68 | Resistor 402 k 1% 0805 | Yageo | `RC0805FR-07402KL` | - |
+| 32 | 6 | 2 | 2 | R54 R69 | Resistor 470 k 1% 0805 | Yageo | `RC0805FR-07470KL` | - |
+| 33 | 2 | 1 | 0 | U1 | Raspberry Pi Pico H (headers fitted) | Raspberry Pi | `SC0917` | 2648-SC0917-ND |
+| 34 | 3 | 1 | 1 | U2 | CAN transceiver 3.3 V, SOT-23-8 | Texas Instruments | `TCAN330GDCNR` | - |
+| 35 | 9 | 4 | 1 | U3 U5 U7 U8 | Power mux, 12-VQFN-HR 2.0 x 2.5 mm | Texas Instruments | `TPS2121RUXR` | 296-53410-1-ND |
+| 36 | 3 | 1 | 1 | U4 | USB current limit switch, MSOP-8 | Microchip | `MIC2544-1YMM-TR` | MIC2544-1YMM-CT-ND |
+| 37 | 3 | 1 | 1 | U6 | CAN controller, SOIC-18 wide | Microchip | `MCP2515-I/SO` | MCP2515-I/SO-ND |
+| 38 | 3 | 1 | 1 | U9 | LDO 3.3 V, SOT-23-5 | Texas Instruments | `TLV70433DBVR` | - |
+| 39 | 3 | 1 | 1 | U10 | Voltage reference 2.5 V, B grade, SOT-23 | Texas Instruments | `LM4040BIM3-2.5/NOPB` | - |
+| 40 | 3 | 1 | 1 | U13 | Buck converter 3.3 V, TSOT-26 | Diodes Inc. | `AP63203WU-7` | AP63203WU-7DICT-ND |
+| 41 | 9 | 4 | 1 | U14-U17 | eFuse, HSOP-8 with thermal pad | Texas Instruments | `TPS259621DDAR` | - |
+| 42 | 3 | 1 | 1 | L1 | Inductor 3.9 uH shielded 3.8 A | Wurth | `744787039` | 732-4524-1-ND |
+| 43 | 3 | 1 | 1 | Y1 | Crystal 16 MHz, 18 pF, 3.2 x 2.5 mm | TXC | `7M-16.000MAAJ-T` | 887-1125-1-ND |
+| 44 | 2 | 1 | 0 | J1 | JST GH 12-position header, SMD | JST | `BM12B-GHS-TBT` | 455-BM12B-GHS-TBTCT-ND |
+| 45 | 2 | 1 | 0 | P2 | Header 1x2, 2.54 mm, through-hole, 3 mm tail (UART) | Wurth | `61300211121` | 732-5315-ND |
+| 46 | 4 | 2 | 0 | P3 P4 | Header 1x6, 2.54 mm, through-hole | Wurth | `61300611121` | 732-5319-ND |
+| 47 | 2 | 1 | 0 | SW1 | DIP switch, 4 position, SMD | CTS | `219-4MST` | - |
+| 48 | 10 | 5 | 0 | TP1-TP5 | Banana jack, PCB mount | Keystone | `575-4` | 36-575-4-ND |
+| 49 | 5 | 2 | 1 | J1 cable housing | GH 12-position cable housing | JST | `GHR-12V-S` | 455-1602-ND |
+| 50 | 30 | 12 | 6 | J1 cable leads | Pre-crimped GH lead, AWG 28, 305 mm | JST | `AGHGH28K305` | 455-3074-ND |
+
+M3 standoffs and screws for the four 3.2 mm holes are not in the cart: the height is not chosen.
+
+The J1 cable is wired pin N to pin N. Check continuity (1-1, 3-3, 12-12, and 3 open to 10) before the first rail is enabled: a mirrored cable puts +12 V on SWCLK.
+
+## 3. Not bought
+
+MH1-MH4 are mounting holes and the logo is artwork.
+
+## 4. Not used: parts list for JLCPCB assembly
+
+Kept in case a later run is machine-assembled. It is not the plan for this order. LCSC numbers were checked on Dec 27 2026.
 
 Upload [`V1_BOM_JLCPCB.csv`](V1_BOM_JLCPCB.csv) with a pick-and-place file exported from Altium. Which side JLCPCB assembles is set by the pick-and-place file: for top side only, leave the bottom parts out of it and solder those by hand.
 
@@ -78,32 +149,7 @@ Before confirming the JLCPCB order:
 - Check the rotation of U3, U5, U7, U8, U14-U17, U2, U6, U13, Y1, J1, SW1 and every diode in the preview.
 - The paste layer must be regenerated first (review B4).
 
-## 3. Parts fitted by hand (DigiKey)
-
-| # | Qty per board | Order (2 boards) | Designators | Value | Description | Manufacturer | Part number | DigiKey | Note |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 1 | 3 | U1 | Raspberry Pi Pico H | RP2040 module with headers fitted, through-hole | Raspberry Pi | [SC0917](https://www.digikey.com/en/products/result?keywords=SC0917) | 2648-SC0917-ND | Board footprint is 40 plated holes: the bare Pico (SC0915) needs 2x 1x20 headers |
-| 2 | 1 | 3 | U4 | MIC2544-1 | USB current-limit switch, active-high enable, MSOP-8 | Microchip | [MIC2544-1YMM-TR](https://www.digikey.com/en/products/result?keywords=MIC2544-1YMM-TR) | MIC2544-1YMM-CT-ND | No JLCPCB stock on Dec 27 |
-| 3 | 1 | 3 | L1 | 3.9 µH | Shielded inductor, 3.8 A, 7.8 x 7.0 x 5.0 mm | Würth | [744787039](https://www.digikey.com/en/products/result?keywords=744787039) | 732-4524-1-ND | No JLCPCB stock on Dec 27 |
-| 4 | 5 | 12 | TP1-TP5 | Banana jack | Solder-mount jack, 15 A, 5.2 mm shank | Keystone | [575-4](https://www.digikey.com/en/products/result?keywords=575-4) | 36-575-4-ND |  |
-| 5 | 1 | 3 | P2 | Header 1x2 | 2.54 mm, through-hole, 3 mm tail (UART) | Würth | [61300211121](https://www.digikey.com/en/products/result?keywords=61300211121) | 732-5315-ND | Replaces TSW-102-22-G-S (7.6 mm tail) |
-| 6 | 2 | 5 | P3, P4 | Header 1x6 | 2.54 mm, through-hole (rail and signal breakouts) | Würth | [61300611121](https://www.digikey.com/en/products/result?keywords=61300611121) | 732-5319-ND | Optional |
-
-## 4. Cable and hardware
-
-| Item | Qty | Order | Manufacturer | Part number | DigiKey | Note |
-| --- | --- | --- | --- | --- | --- | --- |
-| J1 cable housing | 2 per cable | 6 | JST | GHR-12V-S | 455-1602-ND | LCSC C489720 |
-| J1 cable leads, pre-crimped, AWG 28, 305 mm | 12 per cable | 40 | JST | AGHGH28K305 | 455-3074-ND | Cut in half only if both ends are re-crimped; otherwise one lead per wire |
-| M3 standoffs and screws | 4 per board | 10 | any | - | - | For the 3.2 mm holes MH1-MH4; height not chosen |
-
-The J1 cable is wired pin N to pin N. Check continuity (1-1, 3-3, 12-12, and 3 open to 10) before the first rail is enabled: a mirrored cable puts +12 V on SWCLK.
-
-## 5. Not bought
-
-MH1-MH4 are mounting holes and the logo is artwork.
-
-## 6. Changes against the draft `V1_BOM.csv`
+## 5. Changes against the draft `V1_BOM.csv` (as made for the JLCPCB assembly list)
 
 | Line | Was | Now | Why |
 | --- | --- | --- | --- |

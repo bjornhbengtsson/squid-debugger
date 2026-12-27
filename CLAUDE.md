@@ -431,3 +431,7 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   In the Gerber Setup dialog only the GROUP tick boxes answer to clicks (row boxes do not; clicking a file name edits it).
   Each run opens an unsaved CAMtastic tab (Cancel its drill import, Return on the error box). Check = drill hits vs
   pcbdoc holes + pygerber pictures (pygerber 2.4.3 is installed). Planes plot NEGATIVE (.GP1/.GP2): check JLCPCB's preview.
+- DIGIKEY CART Dec 27 (changelog #76): design/V1_DIGIKEY_CART.csv = parts for 2 boards + spares (made once from V1_BOM.csv
+  with the review's substitutions; no generator kept in tools/). V1_ORDERING.md sections: 1 PCB order, 2 DigiKey, 3 not
+  bought, 4 JLCPCB assembly list (not used), 5 changes. digikey.com answers the built-in browser with a bot check: do not
+  try to get past it; stock is checked by Bjorn in the cart.
