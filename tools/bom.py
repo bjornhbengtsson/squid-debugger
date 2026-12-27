@@ -59,7 +59,7 @@ LINES = [
      "Littelfuse", "SMBJ5.0A", "", "S", "OK", 0.45,
      "5.0 V, not SMBJ50A. The library part is named SMBJ13A; the value on the board is right"),
     ("D5-D7", "SMBJ13A", "TVS diode 13 V standoff, SMB (5V, 5V RF and 12V jacks)",
-     "Littelfuse", "SMBJ13A", "", "S", "OK", 0.45,
+     "Bourns", "SMBJ13A", "", "S", "OK", 0.45,
      "13 V, not SMBJ130A. D5, D6 were SMBJ5.0A until Dec 27 (changelog 78)"),
     ("D8-D10", "BAT54C", "Schottky pair, common cathode, SOT-23",
      "Nexperia", "BAT54C,215", "", "S", "OK", 0.15, ""),

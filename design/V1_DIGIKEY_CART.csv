@@ -6,7 +6,7 @@
 18,CL31B226KPHNNNE,,C19 C20 C31 C32 C34 C35 C37 C38,Samsung Electro-Mechanics,Capacitor 22 uF 10 V X7R 1206,8,2,"small part: 10 %, at least 2","substitute for GRM31CR71A226KE15L, which has no DigiKey stock (changelog 80); stock Dec 27: DigiKey 48,799"
 8,150120SS75000,,D1-D3,Wurth,LED red 1206,3,2,"small part: 10 %, at least 2","DigiKey number removed Dec 27: 732-1206-1-ND is a Wurth inductor (744771004), not this LED"
 4,SMBJ5.0A,,D4,Littelfuse,"TVS diode 5.0 V standoff, SMB (3V3 jack)",1,2,"small part: 10 %, at least 2",": check, else Mouser or an equal part; DigiKey list Dec 27: no exact match for this number: pick the Littelfuse part by search"
-8,SMBJ13A,,D5-D7,Littelfuse,"TVS diode 13 V standoff, SMB (5V, 5V RF and 12V jacks)",3,2,"small part: 10 %, at least 2",DigiKey list Dec 27: no exact match for this number: pick the Littelfuse part by search
+8,SMBJ13A,,D5-D7,Bourns,"TVS diode 13 V standoff, SMB (5V, 5V RF and 12V jacks)",3,2,"small part: 10 %, at least 2","Bourns, not Littelfuse (changelog 83): Mouser 652-SMBJ13A, 8,409 in stock per Findchips Dec 27. Datasheet checked: VBR 14.4-15.9 V, clamp 21.5 V at 28 A"
 8,"BAT54C,215",,D8-D10,Nexperia,"Schottky pair, common cathode, SOT-23",3,2,"small part: 10 %, at least 2",
 10,BAT54ALT1G,,D12 D14-D16,onsemi,"Schottky pair, common anode, SOT-23",4,2,"small part: 10 %, at least 2","substitute for BAT54A,215, which has no DigiKey stock (changelog 80); stock Dec 27: DigiKey 452,037"
 6,BZX84C4V7LT1G,,D11 D13,onsemi,Zener 4.7 V SOT-23,2,2,"small part: 10 %, at least 2","substitute for BZX84-C4V7,215, which has no DigiKey stock (changelog 80); stock Dec 27: DigiKey 157,119"
