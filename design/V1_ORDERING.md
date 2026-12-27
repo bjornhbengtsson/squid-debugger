@@ -69,7 +69,9 @@ Also at Mouser: Littelfuse `SMBJ5.0A` 74,854; Littelfuse `SMBJ13A` 0 (Bourns `SM
 | Yageo `RC0805FR-07470KL` | Yageo `AC0805FR-07470KL` | 12,371 | as above |
 | Yageo `RC0805FR-07100RL` | Yageo `AC0805FR-07100RL` | not checked | chosen by the same naming; Mouser shows 343,912 |
 
-The values in this table come from DigiKey's and the makers' part descriptions on the list page; no datasheet of a substitute was opened. DigiKey showed reel order numbers for them, so the cart carries the manufacturer number only. `TLV70433DBVR` is replaced by `TLV70433DBVT` (same part, small reel). Still open: `AP63203WU-7` (no stock at DigiKey, Mouser, Newark, TME or Future), `GHR-12V-S`, `TCAN330GDCNR` (Mouser only) and the maker of `SMBJ13A`.
+The values in this table come from DigiKey's and the makers' part descriptions on the list page; no datasheet of a substitute was opened. DigiKey showed reel order numbers for them, so the cart carries the manufacturer number only. `TLV70433DBVR` is replaced by `TLV70433DBVT` (same part, small reel). **U13 `AP63203WU-7`:** no stock at DigiKey, Mouser, Newark, TME or Future, and none of its automotive twin `AP63203QWU-7`. The same part is in stock at LCSC: [C780769](https://www.lcsc.com/search?q=AP63203WU-7), 75 pieces at $1.45 on Dec 27 (JLCPCB's assembly library holds 1,253 more, which cannot be shipped loose). Order 3 there. A different part was not chosen: on the board FB (pin 1) is tied straight to the output, so only a fixed 3.3 V converter with the pin order FB, EN, VIN, GND, SW, BST fits, and the adjustable siblings AP63200 / AP63201 would regulate to their 0.8 V reference. No other maker's part was checked against that pin order.
+
+Still open: `GHR-12V-S`, `TCAN330GDCNR` (Mouser only) and the maker of `SMBJ13A`.
 
 | # | Order | Per board | Spares | Designators | Description | Manufacturer | Part number | DigiKey number |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -113,7 +115,7 @@ The values in this table come from DigiKey's and the makers' part descriptions o
 | 38 | 3 | 1 | 1 | U6 | CAN controller, SOIC-18 wide | Microchip | `MCP2515-I/SO` | MCP2515-I/SO-ND |
 | 39 | 3 | 1 | 1 | U9 | LDO 3.3 V, SOT-23-5 | Texas Instruments | `TLV70433DBVT` | - |
 | 40 | 3 | 1 | 1 | U10 | Voltage reference 2.5 V, B grade, SOT-23 | Texas Instruments | `LM4040BIM3-2.5/NOPB` | - |
-| 41 | 3 | 1 | 1 | U13 | Buck converter 3.3 V, TSOT-26 | Diodes Inc. | `AP63203WU-7` | AP63203WU-7DICT-ND |
+| 41 | 3 | 1 | 1 | U13 | Buck converter 3.3 V, TSOT-26 | Diodes Inc. | `AP63203WU-7` | - (LCSC C780769) |
 | 42 | 9 | 4 | 1 | U14-U17 | eFuse, HSOP-8 with thermal pad | Texas Instruments | `TPS259621DDAR` | - |
 | 43 | 3 | 1 | 1 | L1 | Inductor 3.9 uH shielded 3.8 A | Wurth | `744787039` | 732-4524-1-ND |
 | 44 | 3 | 1 | 1 | Y1 | Crystal 16 MHz, 18 pF, 3.2 x 2.5 mm | TXC | `7M-16.000MAAJ-T` | 887-1125-1-ND |

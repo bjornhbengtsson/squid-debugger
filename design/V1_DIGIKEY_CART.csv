@@ -39,7 +39,7 @@
 3,MCP2515-I/SO,MCP2515-I/SO-ND,U6,Microchip,"CAN controller, SOIC-18 wide",1,1,1 spare,
 3,TLV70433DBVT,,U9,Texas Instruments,"LDO 3.3 V, SOT-23-5",1,1,1 spare,"same part on the small reel; DBVR has no stock at DigiKey or Mouser; DBVT: Mouser 6,057 per Findchips Dec 27, DigiKey not checked"
 3,LM4040BIM3-2.5/NOPB,,U10,Texas Instruments,"Voltage reference 2.5 V, B grade, SOT-23",1,1,1 spare,
-3,AP63203WU-7,AP63203WU-7DICT-ND,U13,Diodes Inc.,"Buck converter 3.3 V, TSOT-26",1,1,1 spare,"OPEN: 0 at DigiKey (28-Jun-2027), Mouser, Newark, TME, Future; only broker-type stock seen. No substitute chosen"
+3,AP63203WU-7,,U13,Diodes Inc.,"Buck converter 3.3 V, TSOT-26",1,1,1 spare,"NOT at DigiKey (0 until 28-Jun-2027) or Mouser: buy the same part at LCSC, C780769, 75 in stock on Dec 27 (lcsc.com). Automotive twin AP63203QWU-7 also has no stock"
 9,TPS259621DDAR,,U14-U17,Texas Instruments,"eFuse, HSOP-8 with thermal pad",4,1,1 spare,
 3,744787039,732-4524-1-ND,L1,Wurth,Inductor 3.9 uH shielded 3.8 A,1,1,1 spare,
 3,7M-16.000MAAJ-T,887-1125-1-ND,Y1,TXC,"Crystal 16 MHz, 18 pF, 3.2 x 2.5 mm",1,1,1 spare,

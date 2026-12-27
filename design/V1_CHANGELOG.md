@@ -1239,3 +1239,11 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   same package, X7R stays X7R, known maker.
 - **Not done:** no substitute datasheet opened (values from distributor descriptions). U13 AP63203WU-7 has no stock at any
   authorized distributor seen; J1 housing GHR-12V-S and U2 TCAN330GDCNR (Mouser, 71) are open; SMBJ13A maker open.
+
+## 81. U13 buck converter: same part from LCSC (Dec 27)
+- **What:** AP63203WU-7 stays. It is bought at LCSC (C780769, 75 in stock, $1.45) instead of DigiKey. Cart note and
+  ordering table changed; no schematic or board change.
+- **Why:** no stock at DigiKey (June 2027), Mouser, Newark, TME, Future; the automotive twin AP63203QWU-7 is out too.
+- **Alternatives:** a different converter. Rejected for now: FB is tied to the output on the board, so only a fixed 3.3 V
+  part with the same six-pin order drops in; the adjustable AP63200 / AP63201 would give 0.8 V. No other maker checked.
+  Leaving U13 off the board (bench jacks still work) is the fallback.
