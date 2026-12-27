@@ -2,7 +2,7 @@
 
 Decided Dec 27 2026: bare boards and one stencil from JLCPCB, all parts from DigiKey in one cart (Mouser as backup), soldered by hand with paste and a reflow oven. Parts are bought for **2 boards plus spares**; JLCPCB's minimum is 5 bare boards.
 
-Files: [`V1_DIGIKEY_CART.csv`](V1_DIGIKEY_CART.csv) (the cart, one line per part), [`../fab/SquidDebugger_V1_gerbers.zip`](../fab/SquidDebugger_V1_gerbers.zip) (upload to JLCPCB). The review that led here is [`ORDER_READINESS_REVIEW.md`](ORDER_READINESS_REVIEW.md); its four blockers are fixed in the board and the files (changelog 71 to 75).
+Files: [`V1_ORDER_DIGIKEY.csv`](V1_ORDER_DIGIKEY.csv), [`V1_ORDER_MOUSER.csv`](V1_ORDER_MOUSER.csv), [`V1_ORDER_LCSC.csv`](V1_ORDER_LCSC.csv) (one order list per seller, one line per part), [`../fab/SquidDebugger_V1_gerbers.zip`](../fab/SquidDebugger_V1_gerbers.zip) (upload to JLCPCB). The review that led here is [`ORDER_READINESS_REVIEW.md`](ORDER_READINESS_REVIEW.md); its four blockers are fixed in the board and the files (changelog 71 to 75).
 
 Before ordering: sign in at JLCPCB and look at the inner planes in its Gerber viewer (section 1), and replace the DigiKey lines that have no stock (section 2).
 
@@ -25,7 +25,9 @@ Before ordering: sign in at JLCPCB and look at the inner planes in its Gerber vi
 
 ## 2. Parts from DigiKey, 2 boards plus spares
 
-Upload [`V1_DIGIKEY_CART.csv`](V1_DIGIKEY_CART.csv) on DigiKey (cart or list upload: map the Quantity, Manufacturer Part Number and Customer Reference columns). 51 lines, 430 pieces.
+**Three orders since Dec 27 (changelog 84).** DigiKey: 44 lines, 386 pieces. Mouser: 5 lines, 36 pieces (U2, U9, D4, D5-D7, the 100 Ω resistors). LCSC: 2 lines, 8 pieces (U13 and the J1 cable housing `GHR-12V-S`, C489720, 24,575 in stock). Each file is in the same column layout with that seller's part number in column 3. The table below still lists all lines together; the Note column of each file says where the stock figure came from. The Mouser numbers were built from the Findchips listing and were not seen on mouser.com.
+
+Upload [`V1_ORDER_DIGIKEY.csv`](V1_ORDER_DIGIKEY.csv) on DigiKey (cart or list upload: map the Quantity, Manufacturer Part Number and Customer Reference columns). 51 lines, 430 pieces.
 
 Spares: resistors, capacitors, diodes, LEDs and FETs get 10 % extra, at least 2. Each IC, the inductor and the crystal get 1 extra. The Pico, connectors, the switch and the jacks get none.
 
@@ -73,7 +75,7 @@ The values in this table come from DigiKey's and the makers' part descriptions o
 
 **D5-D7 `SMBJ13A`:** Bourns instead of Littelfuse (Littelfuse has no stock at Mouser). Bourns datasheet, electrical table: stand-off 13 V, breakdown 14.4 to 15.9 V at 1 mA, leakage 1 µA, clamp 21.5 V at 28.0 A (10/1000 µs), 600 W, DO-214AA. These are the figures the design used for the Littelfuse part, so nothing in the protection maths changes. Mouser 652-SMBJ13A, 8,409 in stock per Findchips on Dec 27.
 
-Still open: `GHR-12V-S`, `TCAN330GDCNR` (Mouser only).
+`GHR-12V-S` comes from LCSC and `TCAN330GDCNR` from Mouser (see the order files).
 
 | # | Order | Per board | Spares | Designators | Description | Manufacturer | Part number | DigiKey number |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

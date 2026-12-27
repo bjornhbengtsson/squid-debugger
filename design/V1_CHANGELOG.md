@@ -1263,3 +1263,11 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Check (Bourns SMBJ datasheet, electrical table):** V_RWM 13 V, V_BR 14.4-15.9 V at 1 mA, I_R 1 uA, V_C 21.5 V at
   28.0 A (10/1000 us), 600 W. Identical to the values used in changelog 78, so the margin to the eFuse (21 V abs max)
   is unchanged: nil at the full rated pulse, about 5 V at a few amps.
+
+## 84. One order file per seller (Dec 27)
+- **What:** design/V1_DIGIKEY_CART.csv renamed to V1_ORDER_DIGIKEY.csv and split: V1_ORDER_MOUSER.csv (U2 TCAN330GDCNR,
+  U9 TLV70433DBVT, D4 SMBJ5.0A, D5-D7 Bourns SMBJ13A, 100 ohm AC0805FR-07100RL) and V1_ORDER_LCSC.csv (U13 AP63203WU-7
+  C780769, J1 cable housing GHR-12V-S C489720). README and V1_ORDERING.md link the three files.
+- **Why:** Bjorn's decision; the parts DigiKey lacks or does not match are bought where they are in stock, and each file
+  uploads as is.
+- **Not checked:** Mouser's own site (stock and order numbers come from Findchips); DigiKey stock of the LED.

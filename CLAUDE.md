@@ -454,3 +454,5 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   docs/01). v1.1 (12 V position, third ground, UART / BOOT, cable) is to be settled with Alex before any target uses J1.
 - D5-D7 Dec 27 (changelog #83): SMBJ13A is bought from BOURNS (Mouser 652-SMBJ13A); datasheet read (14.4-15.9 V, 21.5 V at
   28 A). D4 SMBJ5.0A stays Littelfuse (Mouser has it; DigiKey needs it picked by search).
+- ORDER FILES Dec 27 (changelog #84): design/V1_ORDER_DIGIKEY.csv (was V1_DIGIKEY_CART.csv), V1_ORDER_MOUSER.csv, V1_ORDER_LCSC.csv
+  = one upload list per seller; edit these by hand (no generator). LCSC: U13 C780769, GHR-12V-S C489720 (24,575 in stock).
