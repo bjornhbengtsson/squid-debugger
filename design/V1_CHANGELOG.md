@@ -1196,3 +1196,12 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Why:** Bjorn's decisions Dec 27: parts for 2 boards, DigiKey in one cart, Mouser as backup.
 - **Not checked:** DigiKey stock and price (the site refuses automated access); 31 lines have no DigiKey number and are
   matched by manufacturer part number in the upload.
+
+## 77. CAN terminator = plug on P4; "Debugging process" section (Dec 27)
+- **What:** no terminator on the V1 board. A 120 ohm resistor in a 2-pin socket plugs onto P4 pins 5 and 6 (CAN_L, CAN_H).
+  README has a new section "Debugging process" with one table row per use case (bare board without terminator, board with
+  its own terminator, live stack, no PC, USB only); docs/07 7.3 and docs/06 updated.
+- **Why:** Bjorn's decision (review M4): OBC Rev2 plus the debugger has no terminator; the plug needs no board change and
+  keeps the fab files final.
+- **Alternatives:** 120 ohm with a solder jumper or with a header and shunt on the board (top side above P4 has room;
+  kept for a V2); no terminator.

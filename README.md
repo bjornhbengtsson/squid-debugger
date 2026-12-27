@@ -19,6 +19,22 @@ Bench and flight debugger for **SquidSat**, the modular 3U CubeSat of the Sun De
 - [`design/V1_DIGIKEY_CART.csv`](design/V1_DIGIKEY_CART.csv): the DigiKey cart, parts for 2 boards plus spares
 - [`fab/`](fab/): Gerber and drill files for the board order
 
+## Debugging process
+
+Work with everything off first: rails off (DIP switch SW1 all off), bench supply off, USB unplugged. Connect ground, then the J1 cable, then USB, and only then enable rails. Full steps and the reasons: [bench procedure](docs/07-bench-procedure.md).
+
+The CAN terminator is a 120 Ω resistor in a 2-pin plug that goes on header P4 pins 5 and 6 (CAN_L, CAN_H). Before power-up, measure CAN_H to CAN_L with a multimeter and compare with the table.
+
+| Use case | Debugger rails | CAN terminator plug | CAN_H to CAN_L, power off | Notes |
+|---|---|---|---|---|
+| One board on the bench that has no terminator (OBC Rev2) | On as needed, from the PC tool | Fitted | about 120 Ω | One terminator is enough on a short cable |
+| One board on the bench that has its own 120 Ω (EPS V1, antenna Rev1) | On as needed, from the PC tool | Fitted | about 60 Ω | Two terminators, the normal case |
+| Board in a powered, terminated stack | All off: the stack powers the board | Removed | about 60 Ω | Use SWD, UART, CAN and GND only. A third terminator gives 40 Ω and weakens the bus |
+| Bench power without a PC | On by DIP switch SW1 | As in the rows above | as above | Power the USB port from any 5 V source first, so the Pico is not fed through the signal pins |
+| USB only, no bench supply | 3.3 V and 5 V only, 0.3 A in total | As in the rows above | as above | 12 V and 5 V RF come from the bench supply only |
+
+Kilohms between CAN_H and CAN_L means no terminator at all: CAN will not work reliably. Today's SquidSat boards carry a 2x6 2.54 mm debug header, not the JST-GH port, so they need an adapter cable.
+
 ## Schematic
 
 All six sheets as one PDF: [`screenshots/V1_schematic.pdf`](screenshots/V1_schematic.pdf).

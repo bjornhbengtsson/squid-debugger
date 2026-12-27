@@ -28,8 +28,10 @@ When the target sits in a powered SquidSat stack:
 ## 7.3 Single target on the bench
 
 - **CAN termination: closed, at both ends.** A two-node bench bus needs 120 Ω at the debugger and 120 Ω at the
-  target (60 Ω measured between CAN_H and CAN_L with power off). The V1 board has no fitted terminator yet (open
-  item): until then, put 120 Ω across CAN_H / CAN_L at P4.
+  target (60 Ω measured between CAN_H and CAN_L with power off). The V1 board has no terminator on it. Decided
+  Dec 27 2026: the terminator is a 120 Ω resistor in a 2-pin socket that plugs onto P4 pins 5 and 6 (CAN_L, CAN_H).
+  A target without its own terminator (OBC Rev2) then measures 120 Ω, which is enough on a short cable.
+- The plug covers the two CAN pins of P4: probe CAN at the target while it is fitted. Keep the plug with the board.
 - Budget ≤ 0.8 A per rail. On USB alone, ≤ 0.3 A total.
 
 ## 7.4 Ground loops

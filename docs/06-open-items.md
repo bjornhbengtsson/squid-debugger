@@ -1,8 +1,8 @@
 # 6. Open items before ordering boards
 
 ## Schematic / BOM
-- [ ] **Switchable 120 Ω CAN termination**: a 2-pin jumper (or solder jumper) with silkscreen text
-      "CAN TERM: open in stack, closed on bench" (or split 2×60 Ω + 4.7 nF).
+- [x] **CAN termination**: decided Dec 27 2026 for V1: no board change; a 120 Ω resistor in a 2-pin plug on P4 pins
+      5 and 6 (docs/07 §7.3, README "Debugging process"). For a V2: 120 Ω with a 2-pin header and shunt near J1.
 - [ ] **Ioff buffers on SWO / UART_RX** (or all debug lines), so a powered target cannot feed an unpowered Pico
       (about 3 mA per line today, see docs/02 §2.8).
 - [ ] Optional: eFuse `FLT` pins wire-ORed to Pico GP22, so firmware sees an over-current directly.
