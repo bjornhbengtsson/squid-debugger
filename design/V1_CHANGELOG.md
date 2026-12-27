@@ -1288,3 +1288,8 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   The values under PROJECT REVISION, DOCUMENT REVISION and DESIGN ITEM are blank (the labels =VersionControl_... and
   =Item were replaced by a space); the three headings stay. tools/titleblock.py.
 - **Why:** Bjorn's request; the version-control fields showed a long git hash that overran its box.
+
+## 87. Schematic pictures renewed (Dec 27)
+- **What:** screenshots/V1_sheet1..6 PNGs are Bjorn's own Altium screenshots of the six sheets (filled title blocks,
+  SMBJ13A / 220k values, his hand layout); V1_schematic.pdf is built from the same six pictures (image PDF, not vector).
+- **Why:** the old pictures showed the values and title blocks from before Dec 27.
