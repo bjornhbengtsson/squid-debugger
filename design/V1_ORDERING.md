@@ -26,6 +26,8 @@ Before ordering: sign in at JLCPCB and look at the inner planes in its Gerber vi
 
 ## 2. Parts from DigiKey, 2 boards plus spares
 
+**DigiKey list (public, read-only):** <https://www.digikey.com/en/mylists/list/6IPKZ2NBQV> = `V1_ORDER_DIGIKEY.csv` as uploaded on Dec 27: 44 lines, all matched and in stock, 134.47 USD. Open it and press Add to Cart (Assemblies 1: the quantities already cover two boards plus spares).
+
 **Three orders since Dec 27 (changelog 84).** DigiKey: 44 lines, 386 pieces. Mouser: 5 lines, 36 pieces (U2, U9, D4, D5-D7, the 100 Ω resistors). LCSC: 2 lines, 8 pieces (U13 and the J1 cable housing `GHR-12V-S`, C489720, 24,575 in stock). Each file is in the same column layout with that seller's part number in column 3. The table below still lists all lines together; the Note column of each file says where the stock figure came from. The Mouser numbers were built from the Findchips listing and were not seen on mouser.com.
 
 Upload [`V1_ORDER_DIGIKEY.csv`](V1_ORDER_DIGIKEY.csv) on DigiKey (cart or list upload: map the Quantity, Manufacturer Part Number and Customer Reference columns). 51 lines, 430 pieces.
