@@ -412,3 +412,7 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   Comment.Text write, script reload from disk without reopening. Leaving the DRC report tab needs a DOUBLE click on the
   PcbDoc tab (the tab row shifts: zoom on it first). NEVER git stash / checkout hardware/*.PcbDoc while Altium has it open.
   STILL OPEN: fab outputs (blocker 1), ordering table for DigiKey, pcb_dump.txt is stale for the moved vias (DumpV1 path).
+- Dec 27 later: re-laid copper reviewed from pictures drawn off the saved PcbDoc (matplotlib; scratch script, not in tools/).
+  Hand fixes go through the same route_session/via_moves.txt (X / T lines) -> RunMoveVias. R15 +3V3_TGT feed back to 1.0 mm,
+  C3 single path, 14 duplicate tracks removed. The grid router leaves duplicate / overlapping tracks when a ripped group has
+  more than two terminals: dedupe after plan --rip. 0.5 mm 1 oz outer = 1.45 A at 10 C rise (4 C at 0.97 A).

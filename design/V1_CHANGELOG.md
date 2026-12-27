@@ -1136,3 +1136,15 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Why:** the four blockers of the order review (#70) and the via-in-pad finding.
 - **Alternatives:** filled and capped vias (cost, not used on the other SquidSat boards); leave all 61 in place.
 - **Not done yet:** fabrication outputs (Gerber, drill, stencil layers), ordering table rebuilt for DigiKey.
+- **Review of the re-laid copper (Dec 27, later):** the six spots were drawn from the saved board (before / after) and
+  read by eye. R70, C30, C2: clean. Found and fixed by hand (X / T lines through RunMoveVias):
+  - R15: the +3V3_TGT feed from U3-1 had come out 0.5 mm wide for about 8 mm. Laid again 1.0 mm wide, one run at
+    x = 4.83 mm, 0.16 mm clear of the new GND via.
+  - C3: the router had left four overlapping +VBUS_PROT paths to U5-2. One path kept.
+  - 14 exact duplicate tracks removed (+VBUS_PROT 6, OV2_5V 4, +3V3_TGT 3, ADC_3V3 1).
+  - C42: ADC_3V3 loops around the new GND via (the GND stub has to cross above C42-1). Left: 0.2 mm filter node.
+  Widths now: +3V3_TGT 70.6 mm at 0.5 / 67.2 mm at 1.0 (before today 70.3 / 66.5); +VBUS_PROT 2.7 mm at 0.5.
+- **0.5 mm against the 0.9 A limit (IPC-2221 outer layer, 1 oz, I = 0.048 dT^0.44 A^0.725, A in mil^2):**
+  0.5 mm = 27.1 mil^2 -> 1.45 A for 10 C rise; at the eFuse maximum 0.97 A the rise is 4.0 C; at the TPS2121 worst
+  case 1.65 A it is 13.5 C. Resistance 0.98 mOhm per mm -> 0.95 mV per mm at 0.97 A. 0.6 mm +VBUS_PROT at 0.48 A: 0.6 C.
+  DRC unchanged at 54 (0 unrouted / clearance / short / width / antenna); viapad.py check = 0.
