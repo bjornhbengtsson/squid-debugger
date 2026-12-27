@@ -16,6 +16,7 @@ Parts for one board, read from the board (`tools/altium/pcb_dump.txt`, 161 desig
 | Copper | 1 oz outer, 0.5 oz inner |
 | Finish | ENIG (decided Dec 27: stencil and reflow, fine-pitch TPS2121 pads) |
 | Stencil | One frameless sheet with top and bottom side by side, 0.12 mm, ordered with the boards (decided Dec 27: printed by hand). Paste openings = pad size |
+| Order number | "Specify a location": the text `JLCJLCJLCJLC` is on the top silkscreen under the Pico (changelog 73) |
 | Vias | Tented both sides. Smallest via 0.458 mm with a 0.203 mm hole |
 | Via-in-pad | No filled vias. 30 vias stay in thermal pads and under the TPS2121 (U3, U5, U7, U8); the other 32 were moved off their pads on Dec 27 (changelog 71) |
 | Smallest track and gap | 0.15 mm / 0.15 mm |
