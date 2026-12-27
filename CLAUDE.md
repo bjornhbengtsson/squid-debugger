@@ -468,3 +468,10 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   already six sheets + placed board); Altium showed "Conflict Prevention" (yellow !!). Fixed with `git reset origin/master`
   (mixed: files kept, base moved to the server tip). Before copying hardware/ there next time: compare `git status -sb`
   with origin/master first; git fetch needs Altium's own sign-in (fails from the shell), Altium refreshes origin itself.
+- A365 FULL SYNC Dec 27 14:19 (Bjorn said: do all you need): server tip f564c2d = board, six sheets, project file and 84
+  library files, byte-identical to hardware/ (except one blank line at the end of Documentation.OutJob). Altium's Save to
+  Server only lists PROJECT documents: files outside the project (Libraries sources, STEP) must be `git add` + committed
+  in the Public folder from the shell; Altium shows no push for a local commit, so change one tracked project document
+  (e.g. a blank line in an OutJob), Refresh (Project > History & Version Control > Refresh), then Save to Server pushes
+  everything. The compiled IntLib is not on the server (.gitignore: Project Outputs*/). That one go-ahead was for Dec 27
+  only: Save to Server stays Bjorn's click unless he says so again.
