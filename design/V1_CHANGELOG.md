@@ -1173,3 +1173,14 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Why:** Bjorn's decision: one minimum via size on the board; the via rule (hole >= 0.25, diameter >= 0.50 mm) is met.
 - **Alternatives:** relax the rule to 0.45 / 0.20 mm; leave the five DRC items.
 - DRC 54 -> 49 (48 SMD neck-down, 1 silk to mask); via style 0. viapad.py check = 0. Board saved locally.
+
+## 75. Fabrication files in fab/ (Dec 27)
+- **What:** Gerber (RS-274X, mm, 4:4) and NC drill files generated in Altium (File > Fabrication Outputs) and copied to the
+  tracked folder `fab/` with a zip for JLCPCB and a README. 4 copper layers (the two planes are negative files .GP1 / .GP2),
+  mask, paste, silkscreen, outline (Altium's profile .GM, renamed .GKO), drill.
+- **Why:** blocker B1 of the order review: no fabrication data existed. Bjorn's decision: commit them in fab/.
+- **Checked:** 464 drill hits = 464 holes in the board file (position and size); 237 + 196 paste openings = one per SMD pad;
+  every layer drawn with pygerber and looked at; TP4 has its mask opening on both sides.
+- **Not checked:** how JLCPCB reads the negative plane files and the outline: look at its preview after upload.
+- **Alternatives:** keep the files local; attach the zip to a GitHub release. Gerber X2 was not used: plain RS-274X with
+  Altium's standard extensions is the safer choice for the fab's reader.
