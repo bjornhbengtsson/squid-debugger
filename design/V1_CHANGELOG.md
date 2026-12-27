@@ -1255,3 +1255,11 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   now would hold the order for a decision that needs Alex.
 - **Open for v1.1 (review M1, M2, M3, M5):** 12 V between two 5 V pins, two ground pins for four rails, cable definition,
   UART and BOOT. Cost of deciding later: a debugger revision or an adapter cable if v1.1 differs.
+
+## 83. D5-D7: Bourns SMBJ13A (Dec 27)
+- **What:** the 13 V TVS diodes are bought from Bourns (Mouser 652-SMBJ13A) instead of Littelfuse. Cart, bom.py /
+  V1_BOM.csv, ordering table, datasheet list. Same footprint (DO-214AA), no schematic or board change.
+- **Why:** Littelfuse SMBJ13A has no stock at Mouser and DigiKey did not match the bare number; Bjorn chose Bourns.
+- **Check (Bourns SMBJ datasheet, electrical table):** V_RWM 13 V, V_BR 14.4-15.9 V at 1 mA, I_R 1 uA, V_C 21.5 V at
+  28.0 A (10/1000 us), 600 W. Identical to the values used in changelog 78, so the margin to the eFuse (21 V abs max)
+  is unchanged: nil at the full rated pulse, about 5 V at a few amps.

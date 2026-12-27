@@ -71,7 +71,9 @@ Also at Mouser: Littelfuse `SMBJ5.0A` 74,854; Littelfuse `SMBJ13A` 0 (Bourns `SM
 
 The values in this table come from DigiKey's and the makers' part descriptions on the list page; no datasheet of a substitute was opened. DigiKey showed reel order numbers for them, so the cart carries the manufacturer number only. `TLV70433DBVR` is replaced by `TLV70433DBVT` (same part, small reel). **U13 `AP63203WU-7`:** no stock at DigiKey, Mouser, Newark, TME or Future, and none of its automotive twin `AP63203QWU-7`. The same part is in stock at LCSC: [C780769](https://www.lcsc.com/search?q=AP63203WU-7), 75 pieces at $1.45 on Dec 27 (JLCPCB's assembly library holds 1,253 more, which cannot be shipped loose). Order 3 there. A different part was not chosen: on the board FB (pin 1) is tied straight to the output, so only a fixed 3.3 V converter with the pin order FB, EN, VIN, GND, SW, BST fits, and the adjustable siblings AP63200 / AP63201 would regulate to their 0.8 V reference. No other maker's part was checked against that pin order.
 
-Still open: `GHR-12V-S`, `TCAN330GDCNR` (Mouser only) and the maker of `SMBJ13A`.
+**D5-D7 `SMBJ13A`:** Bourns instead of Littelfuse (Littelfuse has no stock at Mouser). Bourns datasheet, electrical table: stand-off 13 V, breakdown 14.4 to 15.9 V at 1 mA, leakage 1 µA, clamp 21.5 V at 28.0 A (10/1000 µs), 600 W, DO-214AA. These are the figures the design used for the Littelfuse part, so nothing in the protection maths changes. Mouser 652-SMBJ13A, 8,409 in stock per Findchips on Dec 27.
+
+Still open: `GHR-12V-S`, `TCAN330GDCNR` (Mouser only).
 
 | # | Order | Per board | Spares | Designators | Description | Manufacturer | Part number | DigiKey number |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -82,7 +84,7 @@ Still open: `GHR-12V-S`, `TCAN330GDCNR` (Mouser only) and the maker of `SMBJ13A`
 | 5 | 18 | 8 | 2 | C19 C20 C31 C32 C34 C35 C37 C38 | Capacitor 22 uF 10 V X7R 1206 | Samsung Electro-Mechanics | `CL31B226KPHNNNE` | - |
 | 6 | 8 | 3 | 2 | D1-D3 | LED red 1206 | Wurth | `150120SS75000` | - |
 | 7 | 4 | 1 | 2 | D4 | TVS diode 5.0 V standoff, SMB (3V3 jack) | Littelfuse | `SMBJ5.0A` | - |
-| 8 | 8 | 3 | 2 | D5-D7 | TVS diode 13 V standoff, SMB (5V, 5V RF and 12V jacks) | Littelfuse | `SMBJ13A` | - |
+| 8 | 8 | 3 | 2 | D5-D7 | TVS diode 13 V standoff, SMB (5V, 5V RF and 12V jacks) | Bourns | `SMBJ13A` | - (Mouser 652-SMBJ13A) |
 | 9 | 8 | 3 | 2 | D8-D10 | Schottky pair, common cathode, SOT-23 | Nexperia | `BAT54C,215` | - |
 | 10 | 10 | 4 | 2 | D12 D14-D16 | Schottky pair, common anode, SOT-23 | onsemi | `BAT54ALT1G` | - |
 | 11 | 6 | 2 | 2 | D11 D13 | Zener 4.7 V SOT-23 | onsemi | `BZX84C4V7LT1G` | - |
