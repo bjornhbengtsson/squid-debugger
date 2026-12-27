@@ -103,7 +103,7 @@ T['TVS5'] = tvs5_template()
 
 # Inputs: TVS at the banana jacks. Mux input caps (1 uF, one per TPS2121 IN pin) live in each mux box.
 blk = []
-for rail, tvs in (('+3V3_PSU', 'SMBJ5.0A'), ('+5V_PSU', 'SMBJ5.0A'), ('+5V_RF_PSU', 'SMBJ5.0A'), ('+12V_PSU', 'SMBJ13A')):
+for rail, tvs in (('+3V3_PSU', 'SMBJ5.0A'), ('+5V_PSU', 'SMBJ13A'), ('+5V_RF_PSU', 'SMBJ13A'), ('+12V_PSU', 'SMBJ13A')):   # 5 V jacks: 13 V TVS since Dec 27 (changelog 78), a 12 V lead in the wrong jack does no damage
     blk.append(('TVS' if tvs == 'SMBJ13A' else 'TVS5', nx('D'), tvs, {'C': rail, 'A': 'GND'}))
 CIN = {   # rail -> input cap (designators kept stable; C2/C3/C6 moved here from sheet 1)
     '+5V_RF_LIM': C('C1U25', '1uF 25V', '+5V_RF_LIM'),
@@ -177,8 +177,8 @@ blocks.append(('Rail Monitors', blk))
 # clamp: GND = 3.8 V, 402 k = 5.7 V, open = 13.8 V. EN/UVLO needs a divider (abs max 7 V): on above ~2.4 V / ~6.8 V.
 blk = []
 cnt['U'] = 14
-for tag, psu, en_top, ovc in (('3V3', '+3V3_PSU', '100k', 'GND'), ('5V', '+5V_PSU', '100k', '402k'),
-                              ('5VRF', '+5V_RF_PSU', '100k', '402k'), ('12V', '+12V_PSU', '470k', None)):
+for tag, psu, en_top, ovc in (('3V3', '+3V3_PSU', '100k', 'GND'), ('5V', '+5V_PSU', '220k', '402k'),
+                              ('5VRF', '+5V_RF_PSU', '220k', '402k'), ('12V', '+12V_PSU', '470k', None)):
     en, ilm, ovn = f'EN_LIM_{tag}', f'ILM_LIM_{tag}', f'OVC_{tag}'
     pins = {'4': psu, '5': LIM[psu], '1': 'GND', '3': en, '7': ilm}
     if ovc == 'GND': pins['8'] = 'GND'

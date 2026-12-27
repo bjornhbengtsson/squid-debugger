@@ -24,11 +24,11 @@ Before ordering: look at JLCPCB's preview of the upload (two solid inner planes,
 
 ## 2. Parts from DigiKey, 2 boards plus spares
 
-Upload [`V1_DIGIKEY_CART.csv`](V1_DIGIKEY_CART.csv) on DigiKey (cart or list upload: map the Quantity, Manufacturer Part Number and Customer Reference columns). 50 lines, 429 pieces.
+Upload [`V1_DIGIKEY_CART.csv`](V1_DIGIKEY_CART.csv) on DigiKey (cart or list upload: map the Quantity, Manufacturer Part Number and Customer Reference columns). 51 lines, 430 pieces.
 
 Spares: resistors, capacitors, diodes, LEDs and FETs get 10 % extra, at least 2. Each IC, the inductor and the crystal get 1 extra. The Pico, connectors, the switch and the jacks get none.
 
-Not checked on Dec 27: stock and price. DigiKey's site refuses automated access, so the cart itself is the check. 31 lines carry no DigiKey number and are matched by manufacturer part number; the Yageo resistor numbers follow the RC0805FR-07 naming rule and were not looked up one by one. The review's look-up on Dec 27 found five of these lines out of stock at DigiKey: SMBJ5.0A (D4-D6), BAT54A,215, the 100 k resistor, TCAN330GDCNR (U2) and TLV70433DBVR (U9); they are marked in the cart file. If DigiKey has no stock of a line, take the same value and package from another maker or from Mouser.
+Not checked on Dec 27: stock and price. DigiKey's site refuses automated access, so the cart itself is the check. 32 lines carry no DigiKey number and are matched by manufacturer part number; the Yageo resistor numbers follow the RC0805FR-07 naming rule and were not looked up one by one. The review's look-up on Dec 27 found five of these lines out of stock at DigiKey: SMBJ5.0A (now D4 only), BAT54A,215, the 100 k resistor, TCAN330GDCNR (U2) and TLV70433DBVR (U9); they are marked in the cart file. If DigiKey has no stock of a line, take the same value and package from another maker or from Mouser.
 
 | # | Order | Per board | Spares | Designators | Description | Manufacturer | Part number | DigiKey number |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -38,8 +38,8 @@ Not checked on Dec 27: stock and price. DigiKey's site refuses automated access,
 | 4 | 8 | 3 | 2 | C18 C40 C41 | Capacitor 10 uF 35 V X7R 1206 | Taiyo Yuden | `GMK316AB7106KL-TR` | - |
 | 5 | 18 | 8 | 2 | C19 C20 C31 C32 C34 C35 C37 C38 | Capacitor 22 uF 10 V X7R 1206 | Murata | `GRM31CR71A226KE15L` | - |
 | 6 | 8 | 3 | 2 | D1-D3 | LED red 1206 | Wurth | `150120SS75000` | 732-1206-1-ND |
-| 7 | 8 | 3 | 2 | D4-D6 | TVS diode 5.0 V standoff, SMB | Littelfuse | `SMBJ5.0A` | - |
-| 8 | 4 | 1 | 2 | D7 | TVS diode 13 V standoff, SMB | Littelfuse | `SMBJ13A` | - |
+| 7 | 4 | 1 | 2 | D4 | TVS diode 5.0 V standoff, SMB (3V3 jack) | Littelfuse | `SMBJ5.0A` | - |
+| 8 | 8 | 3 | 2 | D5-D7 | TVS diode 13 V standoff, SMB (5V, 5V RF and 12V jacks) | Littelfuse | `SMBJ13A` | - |
 | 9 | 8 | 3 | 2 | D8-D10 | Schottky pair, common cathode, SOT-23 | Nexperia | `BAT54C,215` | - |
 | 10 | 10 | 4 | 2 | D12 D14-D16 | Schottky pair, common anode, SOT-23 | Nexperia | `BAT54A,215` | - |
 | 11 | 6 | 2 | 2 | D11 D13 | Zener 4.7 V SOT-23 | Nexperia | `BZX84-C4V7,215` | - |
@@ -59,29 +59,30 @@ Not checked on Dec 27: stock and price. DigiKey's site refuses automated access,
 | 25 | 8 | 3 | 2 | R27 R29 R32 | Resistor 44.2 k 1% 0805 | Yageo | `RC0805FR-0744K2L` | - |
 | 26 | 4 | 1 | 2 | R50 | Resistor 49.9 k 1% 0805 | Yageo | `RC0805FR-0749K9L` | - |
 | 27 | 4 | 1 | 2 | R16 | Resistor 54.9 k 1% 0805 | Yageo | `RC0805FR-0754K9L` | - |
-| 28 | 47 | 21 | 5 | R22 R31 R34 R37 R40 R43 R46 R49 R51-R53 R55-R59 R61 R62 R65 R66 R70 | Resistor 100 k 1% 0805 | Yageo | `RC0805FR-07100KL` | - |
+| 28 | 42 | 19 | 4 | R22 R31 R34 R37 R40 R43 R46 R49 R51-R53 R55-R59 R62 R66 R70 | Resistor 100 k 1% 0805 | Yageo | `RC0805FR-07100KL` | - |
 | 29 | 4 | 1 | 2 | R35 | Resistor 118 k 1% 0805 | Yageo | `RC0805FR-07118KL` | - |
 | 30 | 4 | 1 | 2 | R25 | Resistor 150 k 1% 0805 | Yageo | `RC0805FR-07150KL` | - |
-| 31 | 6 | 2 | 2 | R64 R68 | Resistor 402 k 1% 0805 | Yageo | `RC0805FR-07402KL` | - |
-| 32 | 6 | 2 | 2 | R54 R69 | Resistor 470 k 1% 0805 | Yageo | `RC0805FR-07470KL` | - |
-| 33 | 2 | 1 | 0 | U1 | Raspberry Pi Pico H (headers fitted) | Raspberry Pi | `SC0917` | 2648-SC0917-ND |
-| 34 | 3 | 1 | 1 | U2 | CAN transceiver 3.3 V, SOT-23-8 | Texas Instruments | `TCAN330GDCNR` | - |
-| 35 | 9 | 4 | 1 | U3 U5 U7 U8 | Power mux, 12-VQFN-HR 2.0 x 2.5 mm | Texas Instruments | `TPS2121RUXR` | 296-53410-1-ND |
-| 36 | 3 | 1 | 1 | U4 | USB current limit switch, MSOP-8 | Microchip | `MIC2544-1YMM-TR` | MIC2544-1YMM-CT-ND |
-| 37 | 3 | 1 | 1 | U6 | CAN controller, SOIC-18 wide | Microchip | `MCP2515-I/SO` | MCP2515-I/SO-ND |
-| 38 | 3 | 1 | 1 | U9 | LDO 3.3 V, SOT-23-5 | Texas Instruments | `TLV70433DBVR` | - |
-| 39 | 3 | 1 | 1 | U10 | Voltage reference 2.5 V, B grade, SOT-23 | Texas Instruments | `LM4040BIM3-2.5/NOPB` | - |
-| 40 | 3 | 1 | 1 | U13 | Buck converter 3.3 V, TSOT-26 | Diodes Inc. | `AP63203WU-7` | AP63203WU-7DICT-ND |
-| 41 | 9 | 4 | 1 | U14-U17 | eFuse, HSOP-8 with thermal pad | Texas Instruments | `TPS259621DDAR` | - |
-| 42 | 3 | 1 | 1 | L1 | Inductor 3.9 uH shielded 3.8 A | Wurth | `744787039` | 732-4524-1-ND |
-| 43 | 3 | 1 | 1 | Y1 | Crystal 16 MHz, 18 pF, 3.2 x 2.5 mm | TXC | `7M-16.000MAAJ-T` | 887-1125-1-ND |
-| 44 | 2 | 1 | 0 | J1 | JST GH 12-position header, SMD | JST | `BM12B-GHS-TBT` | 455-BM12B-GHS-TBTCT-ND |
-| 45 | 2 | 1 | 0 | P2 | Header 1x2, 2.54 mm, through-hole, 3 mm tail (UART) | Wurth | `61300211121` | 732-5315-ND |
-| 46 | 4 | 2 | 0 | P3 P4 | Header 1x6, 2.54 mm, through-hole | Wurth | `61300611121` | 732-5319-ND |
-| 47 | 2 | 1 | 0 | SW1 | DIP switch, 4 position, SMD | CTS | `219-4MST` | - |
-| 48 | 10 | 5 | 0 | TP1-TP5 | Banana jack, PCB mount | Keystone | `575-4` | 36-575-4-ND |
-| 49 | 5 | 2 | 1 | J1 cable housing | GH 12-position cable housing | JST | `GHR-12V-S` | 455-1602-ND |
-| 50 | 30 | 12 | 6 | J1 cable leads | Pre-crimped GH lead, AWG 28, 305 mm | JST | `AGHGH28K305` | 455-3074-ND |
+| 31 | 6 | 2 | 2 | R61 R65 | Resistor 220 k 1% 0805, eFuse enable divider on the 5 V jacks | Yageo | `RC0805FR-07220KL` | - |
+| 32 | 6 | 2 | 2 | R64 R68 | Resistor 402 k 1% 0805 | Yageo | `RC0805FR-07402KL` | - |
+| 33 | 6 | 2 | 2 | R54 R69 | Resistor 470 k 1% 0805 | Yageo | `RC0805FR-07470KL` | - |
+| 34 | 2 | 1 | 0 | U1 | Raspberry Pi Pico H (headers fitted) | Raspberry Pi | `SC0917` | 2648-SC0917-ND |
+| 35 | 3 | 1 | 1 | U2 | CAN transceiver 3.3 V, SOT-23-8 | Texas Instruments | `TCAN330GDCNR` | - |
+| 36 | 9 | 4 | 1 | U3 U5 U7 U8 | Power mux, 12-VQFN-HR 2.0 x 2.5 mm | Texas Instruments | `TPS2121RUXR` | 296-53410-1-ND |
+| 37 | 3 | 1 | 1 | U4 | USB current limit switch, MSOP-8 | Microchip | `MIC2544-1YMM-TR` | MIC2544-1YMM-CT-ND |
+| 38 | 3 | 1 | 1 | U6 | CAN controller, SOIC-18 wide | Microchip | `MCP2515-I/SO` | MCP2515-I/SO-ND |
+| 39 | 3 | 1 | 1 | U9 | LDO 3.3 V, SOT-23-5 | Texas Instruments | `TLV70433DBVR` | - |
+| 40 | 3 | 1 | 1 | U10 | Voltage reference 2.5 V, B grade, SOT-23 | Texas Instruments | `LM4040BIM3-2.5/NOPB` | - |
+| 41 | 3 | 1 | 1 | U13 | Buck converter 3.3 V, TSOT-26 | Diodes Inc. | `AP63203WU-7` | AP63203WU-7DICT-ND |
+| 42 | 9 | 4 | 1 | U14-U17 | eFuse, HSOP-8 with thermal pad | Texas Instruments | `TPS259621DDAR` | - |
+| 43 | 3 | 1 | 1 | L1 | Inductor 3.9 uH shielded 3.8 A | Wurth | `744787039` | 732-4524-1-ND |
+| 44 | 3 | 1 | 1 | Y1 | Crystal 16 MHz, 18 pF, 3.2 x 2.5 mm | TXC | `7M-16.000MAAJ-T` | 887-1125-1-ND |
+| 45 | 2 | 1 | 0 | J1 | JST GH 12-position header, SMD | JST | `BM12B-GHS-TBT` | 455-BM12B-GHS-TBTCT-ND |
+| 46 | 2 | 1 | 0 | P2 | Header 1x2, 2.54 mm, through-hole, 3 mm tail (UART) | Wurth | `61300211121` | 732-5315-ND |
+| 47 | 4 | 2 | 0 | P3 P4 | Header 1x6, 2.54 mm, through-hole | Wurth | `61300611121` | 732-5319-ND |
+| 48 | 2 | 1 | 0 | SW1 | DIP switch, 4 position, SMD | CTS | `219-4MST` | - |
+| 49 | 10 | 5 | 0 | TP1-TP5 | Banana jack, PCB mount | Keystone | `575-4` | 36-575-4-ND |
+| 50 | 5 | 2 | 1 | J1 cable housing | GH 12-position cable housing | JST | `GHR-12V-S` | 455-1602-ND |
+| 51 | 30 | 12 | 6 | J1 cable leads | Pre-crimped GH lead, AWG 28, 305 mm | JST | `AGHGH28K305` | 455-3074-ND |
 
 M3 standoffs and screws for the four 3.2 mm holes are not in the cart: the height is not chosen.
 
@@ -168,4 +169,4 @@ Before confirming the JLCPCB order:
 | SW1 | CTS 219-4MST, tube | 219-4MSTR, reel | Same part; reel has the stock |
 | Resistors | Yageo RC0805FR-07 | UniOhm 0805W8F where JLCPCB has it as Basic | Fewer extended-part fees; same 1% 0805 |
 
-Open decisions from the review that would change this list: D5, D6 to SMBJ13A with R61, R65 to 220 kΩ (M9); R38, R41 to 1.5 kΩ (m1); a 120 Ω CAN terminator (M4); D3 and R7 not fitted (m6).
+Decided Dec 27 and already in section 2: D5, D6 = SMBJ13A with R61, R65 = 220 kΩ (M9, changelog 78); the JLCPCB list in section 4 and its CSV files predate that. Open decisions from the review that would change this list: R38, R41 to 1.5 kΩ (m1); a 120 Ω CAN terminator (M4); D3 and R7 not fitted (m6).

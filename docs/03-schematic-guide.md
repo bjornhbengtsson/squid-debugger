@@ -82,8 +82,8 @@ OV nodes to the `DIS_x` port, and the OUT rail leaves at the top right over its 
 The two cathodes of the BAT54A go K1 → OV2 and K2 → OV1. The diodes are identical, and this order avoids a wire crossing.
 
 ### Bench Inputs
-- **D4–D6 SMBJ5.0A, D7 SMBJ13A**: TVS clamps on +3V3_PSU, +5V_PSU, +5V_RF_PSU and +12V_PSU.
-  - Note: D4–D6 use the SMBJ13A symbol with comment "SMBJ5.0A". Set the right part choice before the BOM goes out.
+- **D4 SMBJ5.0A, D5–D7 SMBJ13A**: TVS clamps on +3V3_PSU, +5V_PSU, +5V_RF_PSU and +12V_PSU.
+  - Note: D4 uses the SMBJ13A symbol with comment "SMBJ5.0A". Set the right part choice before the BOM goes out.
 
 ### AUX Supply & 2.5V Reference
 - **D8–D10 BAT54C** (common cathode): diode-OR of all inputs into `VAUX`.
@@ -129,8 +129,8 @@ middle, and `+x_LIM` leaves on the right towards IN1 of that rail's TPS2121. Mat
 | Rail | eFuse | Input cap | EN/UVLO divider (top / bottom) | Limit resistor | Clamp-select resistor |
 |---|---|---|---|---|---|
 | 3V3 | U14 | C45 100 nF | R58 100 k / R59 100 k | R60 1.02 k | pin tied to GND (3.8 V clamp) |
-| 5V | U15 | C46 100 nF | R61 100 k / R62 100 k | R63 1.02 k | R64 402 k (5.7 V clamp) |
-| 5V RF | U16 | C47 100 nF | R65 100 k / R66 100 k | R67 1.02 k | R68 402 k (5.7 V clamp) |
+| 5V | U15 | C46 100 nF | R61 220 k / R62 100 k | R63 1.02 k | R64 402 k (5.7 V clamp) |
+| 5V RF | U16 | C47 100 nF | R65 220 k / R66 100 k | R67 1.02 k | R68 402 k (5.7 V clamp) |
 | 12V | U17 | C48 100 nF | R69 470 k / R70 100 k | R71 1.02 k | pin open (13.8 V clamp) |
 
 - **U14–U17 TPS259621DDAR** pins: 1 GND, 2 dVdt (open), 3 EN/UVLO, 4 IN, 5 OUT, 6 FLT (open, No-ERC), 7 ILM,
