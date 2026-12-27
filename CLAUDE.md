@@ -485,3 +485,7 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   droop 2.87 V / 4.35 V. Curves are readable on the makers' product pages from the built-in browser (Chart.instances on
   product.samsungsem.com/mlcc/PART.do and product.tdk.com ...info?part_no=PART); yageo.com is now yageogroup.com
   (datasheets under /content/Resource%20Library/Datasheet/). TDK C2012X7R1H105K085AC is NRND.
+- PLANES POSITIVE Dec 27 (changelog #89): JLCPCB's viewer (signed in, Layers tab, Inner1 / Inner2 alone) showed Altium's negative
+  plane files INVERTED. fab/DebugBoard.GP1 / .GP2 are now positive, made by tools/plane_positive.py (board fill + original
+  drawing as %LPC%; rebuilds the zip; outline size is a constant in the script). Run it after EVERY new Gerber run, before
+  upload. pygerber's COPPER_ALPHA picture: dark green = copper, light green = cleared. Open: Bjorn's look at the new zip.

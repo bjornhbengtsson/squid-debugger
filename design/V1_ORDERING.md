@@ -21,7 +21,7 @@ Before ordering: sign in at JLCPCB and look at the inner planes in its Gerber vi
 | Via-in-pad | No filled vias. 30 vias stay in thermal pads and under the TPS2121 (U3, U5, U7, U8); the other 32 were moved off their pads on Dec 27 (changelog 71) |
 | Smallest track and gap | 0.15 mm / 0.15 mm |
 | Files | [`fab/SquidDebugger_V1_gerbers.zip`](../fab/SquidDebugger_V1_gerbers.zip): Gerber + NC drill, see [`fab/README.md`](../fab/README.md). In JLCPCB's preview check that the two inner layers are solid planes |
-| Upload check, Dec 27 | The zip was uploaded to the JLCPCB quote page: "Detected 4 layer board of 110x61mm", so the outline and all four copper layers are found and the 2D preview shows the top side correctly. The layer-by-layer Gerber viewer needs a JLCPCB sign-in: the two inner planes (negative files) are still to be looked at there. Nothing was put in a cart. |
+| Upload check, Dec 27 | The zip was uploaded to the JLCPCB quote page: "Detected 4 layer board of 110x61mm", so the outline and all four copper layers are found and the 2D preview shows the top side correctly. The layer-by-layer Gerber viewer needs a JLCPCB sign-in: the two inner planes (negative files) are were then looked at by Bjorn in the viewer and showed inverted (clearances drawn as copper). Fixed the same day: the plane files in the zip are positive now (`tools/plane_positive.py`, changelog 89). Upload the new zip and look at Inner1 / Inner2 again before ordering |
 
 ## 2. Parts from DigiKey, 2 boards plus spares
 

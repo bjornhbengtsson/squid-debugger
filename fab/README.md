@@ -8,8 +8,8 @@ Upload `SquidDebugger_V1_gerbers.zip` to JLCPCB. It holds the files below; `Debu
 | File | Layer |
 | --- | --- |
 | `DebugBoard.GTL` | Top copper |
-| `DebugBoard.GP1` | Inner layer 1, GND plane (negative: drawn shapes are clearances) |
-| `DebugBoard.GP2` | Inner layer 2, GND plane (negative) |
+| `DebugBoard.GP1` | Inner layer 1, GND plane. POSITIVE: converted from Altium's negative file by `tools/plane_positive.py` |
+| `DebugBoard.GP2` | Inner layer 2, GND plane, positive (same) |
 | `DebugBoard.GBL` | Bottom copper |
 | `DebugBoard.GTS`, `.GBS` | Solder mask, top and bottom |
 | `DebugBoard.GTP`, `.GBP` | Paste, top and bottom (stencil): openings = pad size |
@@ -25,9 +25,13 @@ Checked on Dec 27 2026:
 - pictures of every layer were looked at: both copper layers, both planes, mask openings on all five jacks on both
   sides, outline closed.
 
-Dec 27 2026: uploaded to the JLCPCB quote page, which reported "Detected 4 layer board of 110x61mm" (outline and four copper layers found). Its Gerber viewer needs a sign-in, so the inner planes are still unchecked.
+Dec 27 2026: uploaded to the JLCPCB quote page, which reported "Detected 4 layer board of 110x61mm". In its Gerber viewer
+(layers Inner1 / Inner2 alone) the two planes showed INVERTED: black with only the clearances drawn. Altium plots planes
+negative and marks that only in a comment, which the viewer ignores. The plane files were therefore made positive
+(a filled board outline, then Altium's drawing as clear polarity) and the zip rebuilt. A render of both files shows solid
+copper with clearances at the pins and at the board edge.
 
-Check in JLCPCB's preview after upload: the two inner layers must show as solid ground planes (they are negative files),
-and the outline must be found.
+After any new Gerber run from Altium: copy the files here, then `python tools/plane_positive.py` (it rewrites `.GP1` / `.GP2`
+and rebuilds the zip). Check in JLCPCB's viewer that Inner1 and Inner2 are filled, before ordering.
 
 Order settings are in [`design/V1_ORDERING.md`](../design/V1_ORDERING.md). Regenerate these files after any board change.
