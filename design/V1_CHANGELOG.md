@@ -1271,3 +1271,14 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Why:** Bjorn's decision; the parts DigiKey lacks or does not match are bought where they are in stock, and each file
   uploads as is.
 - **Not checked:** Mouser's own site (stock and order numbers come from Findchips); DigiKey stock of the LED.
+
+## 85. Schematic title blocks filled in (Dec 27)
+- **What:** all six sheets: project "Squid Debugger", a title per sheet, ENG B. Bengtsson, DSN BB + A. Jaber, dates
+  12/27/26, CHK "-", drawing number SQD-DBG-V1-SCH, BOM V1_BOM.csv, FAB fab/, PCB DebugBoard, ASSY and CAGE N/A, scale
+  NTS, REV V1. Written by the new tools/titleblock.py, which edits only the title block records IN PLACE (sheet
+  parameters and three labels); it does not regenerate, so Bjorn's hand layout of the sheets stays.
+- **Why:** the template placeholders (*, <SCH DWG NO>, "ItemRevision not interpreted") were on every sheet.
+- **Limits:** REV was an Altium 365 release field (=ItemRevision): replaced by the plain text V1. The address lines sit
+  under the template's Altium logo, so only "ASU" is shown. Project / document revision still come from version control
+  (a git hash that overruns its box). The Altium logo is part of the sheet template: replace it by hand if wanted.
+- **Check:** verify_gen 115/115 errors=0, verify_sheet1 46/46 errors=0; only records 41 and 4 differ; seen in Altium.
