@@ -5,10 +5,10 @@
 8,GMK316AB7106KL-TR,,C18 C40 C41,Taiyo Yuden,Capacitor 10 uF 35 V X7R 1206,3,2,"small part: 10 %, at least 2",TDK part had no stock at DigiKey on Dec 27
 18,GRM31CR71A226KE15L,,C19 C20 C31 C32 C34 C35 C37 C38,Murata,Capacitor 22 uF 10 V X7R 1206,8,2,"small part: 10 %, at least 2",GCM part had no stock on Dec 27; commercial grade of the same part
 8,150120SS75000,732-1206-1-ND,D1-D3,Wurth,LED red 1206,3,2,"small part: 10 %, at least 2",
-8,SMBJ5.0A,,D4-D6,Littelfuse,"TVS diode 5.0 V standoff, SMB",3,2,"small part: 10 %, at least 2",
+8,SMBJ5.0A,,D4-D6,Littelfuse,"TVS diode 5.0 V standoff, SMB",3,2,"small part: 10 %, at least 2","reported out of stock at DigiKey on Dec 27 (review M11): check, else Mouser or an equal part"
 4,SMBJ13A,,D7,Littelfuse,"TVS diode 13 V standoff, SMB",1,2,"small part: 10 %, at least 2",
 8,"BAT54C,215",,D8-D10,Nexperia,"Schottky pair, common cathode, SOT-23",3,2,"small part: 10 %, at least 2",
-10,"BAT54A,215",,D12 D14-D16,Nexperia,"Schottky pair, common anode, SOT-23",4,2,"small part: 10 %, at least 2",
+10,"BAT54A,215",,D12 D14-D16,Nexperia,"Schottky pair, common anode, SOT-23",4,2,"small part: 10 %, at least 2","reported out of stock at DigiKey on Dec 27 (review M11): check, else Mouser or an equal part"
 6,"BZX84-C4V7,215",,D11 D13,Nexperia,Zener 4.7 V SOT-23,2,2,"small part: 10 %, at least 2",
 10,2N7002-7-F,,Q1-Q4,Diodes Inc.,N-channel FET 60 V SOT-23,4,2,"small part: 10 %, at least 2",
 18,RC0805FR-07100RL,,R2 R4 R8 R11 R39 R42 R45 R48,Yageo,Resistor 100 ohm 1% 0805,8,2,"small part: 10 %, at least 2",
@@ -26,17 +26,17 @@
 8,RC0805FR-0744K2L,,R27 R29 R32,Yageo,Resistor 44.2 k 1% 0805,3,2,"small part: 10 %, at least 2",
 4,RC0805FR-0749K9L,,R50,Yageo,Resistor 49.9 k 1% 0805,1,2,"small part: 10 %, at least 2",
 4,RC0805FR-0754K9L,,R16,Yageo,Resistor 54.9 k 1% 0805,1,2,"small part: 10 %, at least 2",
-47,RC0805FR-07100KL,,R22 R31 R34 R37 R40 R43 R46 R49 R51-R53 R55-R59 R61 R62 R65 R66 R70,Yageo,Resistor 100 k 1% 0805,21,5,"small part: 10 %, at least 2",
+47,RC0805FR-07100KL,,R22 R31 R34 R37 R40 R43 R46 R49 R51-R53 R55-R59 R61 R62 R65 R66 R70,Yageo,Resistor 100 k 1% 0805,21,5,"small part: 10 %, at least 2","reported out of stock at DigiKey on Dec 27 (review M11): check, else Mouser or an equal part"
 4,RC0805FR-07118KL,,R35,Yageo,Resistor 118 k 1% 0805,1,2,"small part: 10 %, at least 2",
 4,RC0805FR-07150KL,,R25,Yageo,Resistor 150 k 1% 0805,1,2,"small part: 10 %, at least 2",
 6,RC0805FR-07402KL,,R64 R68,Yageo,Resistor 402 k 1% 0805,2,2,"small part: 10 %, at least 2",
 6,RC0805FR-07470KL,,R54 R69,Yageo,Resistor 470 k 1% 0805,2,2,"small part: 10 %, at least 2",
 2,SC0917,2648-SC0917-ND,U1,Raspberry Pi,Raspberry Pi Pico H (headers fitted),1,0,no spare,footprint is through-hole
-3,TCAN330GDCNR,,U2,Texas Instruments,"CAN transceiver 3.3 V, SOT-23-8",1,1,1 spare,
+3,TCAN330GDCNR,,U2,Texas Instruments,"CAN transceiver 3.3 V, SOT-23-8",1,1,1 spare,"reported out of stock at DigiKey on Dec 27 (review M11): check, else Mouser or an equal part"
 9,TPS2121RUXR,296-53410-1-ND,U3 U5 U7 U8,Texas Instruments,"Power mux, 12-VQFN-HR 2.0 x 2.5 mm",4,1,1 spare,
 3,MIC2544-1YMM-TR,MIC2544-1YMM-CT-ND,U4,Microchip,"USB current limit switch, MSOP-8",1,1,1 spare,
 3,MCP2515-I/SO,MCP2515-I/SO-ND,U6,Microchip,"CAN controller, SOIC-18 wide",1,1,1 spare,
-3,TLV70433DBVR,,U9,Texas Instruments,"LDO 3.3 V, SOT-23-5",1,1,1 spare,
+3,TLV70433DBVR,,U9,Texas Instruments,"LDO 3.3 V, SOT-23-5",1,1,1 spare,"reported out of stock at DigiKey on Dec 27 (review M11): check, else Mouser or an equal part"
 3,LM4040BIM3-2.5/NOPB,,U10,Texas Instruments,"Voltage reference 2.5 V, B grade, SOT-23",1,1,1 spare,
 3,AP63203WU-7,AP63203WU-7DICT-ND,U13,Diodes Inc.,"Buck converter 3.3 V, TSOT-26",1,1,1 spare,
 9,TPS259621DDAR,,U14-U17,Texas Instruments,"eFuse, HSOP-8 with thermal pad",4,1,1 spare,

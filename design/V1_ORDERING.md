@@ -28,7 +28,7 @@ Upload [`V1_DIGIKEY_CART.csv`](V1_DIGIKEY_CART.csv) on DigiKey (cart or list upl
 
 Spares: resistors, capacitors, diodes, LEDs and FETs get 10 % extra, at least 2. Each IC, the inductor and the crystal get 1 extra. The Pico, connectors, the switch and the jacks get none.
 
-Not checked on Dec 27: stock and price. DigiKey's site refuses automated access, so the cart itself is the check. 31 lines carry no DigiKey number and are matched by manufacturer part number; the Yageo resistor numbers follow the RC0805FR-07 naming rule and were not looked up one by one. If DigiKey has no stock of a line, take the same value and package from another maker or from Mouser.
+Not checked on Dec 27: stock and price. DigiKey's site refuses automated access, so the cart itself is the check. 31 lines carry no DigiKey number and are matched by manufacturer part number; the Yageo resistor numbers follow the RC0805FR-07 naming rule and were not looked up one by one. The review's look-up on Dec 27 found five of these lines out of stock at DigiKey: SMBJ5.0A (D4-D6), BAT54A,215, the 100 k resistor, TCAN330GDCNR (U2) and TLV70433DBVR (U9); they are marked in the cart file. If DigiKey has no stock of a line, take the same value and package from another maker or from Mouser.
 
 | # | Order | Per board | Spares | Designators | Description | Manufacturer | Part number | DigiKey number |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
