@@ -20,7 +20,7 @@ Parts for one board, read from the board (`tools/altium/pcb_dump.txt`, 161 desig
 | Vias | Tented both sides. Smallest via 0.52 mm with a 0.25 mm hole |
 | Via-in-pad | No filled vias. 30 vias stay in thermal pads and under the TPS2121 (U3, U5, U7, U8); the other 32 were moved off their pads on Dec 27 (changelog 71) |
 | Smallest track and gap | 0.15 mm / 0.15 mm |
-| Files | Gerber X2 + NC drill from Altium. They do not exist yet (review B1) |
+| Files | [`fab/SquidDebugger_V1_gerbers.zip`](../fab/SquidDebugger_V1_gerbers.zip): Gerber + NC drill, see [`fab/README.md`](../fab/README.md). In JLCPCB's preview check that the two inner layers are solid planes |
 
 ## 2. Parts JLCPCB places
 

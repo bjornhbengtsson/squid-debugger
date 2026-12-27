@@ -425,3 +425,9 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   Decided Dec 27: ENIG; one frameless stencil sheet (top + bottom, 0.12 mm), printed by hand; no fiducials.
 - VIAS Dec 27 (changelog #74): the five 0.458/0.203 GND vias are 0.52/0.25 now (V lines with new size in via_moves.txt ->
   RunMoveVias). Smallest via on the board = 0.52 / 0.25 mm. DRC 49 = 48 neck-down + 1 silk to mask; via style 0.
+- FAB FILES Dec 27 (changelog #75): fab/ (tracked) = Gerber RS-274X + NC drill + SquidDebugger_V1_gerbers.zip + README, from
+  File > Fabrication Outputs > Gerber Files / NC Drill Files (mm, 4:4, relative origin = Board_Origin 127592758|70450592).
+  Copy from hardware/Project Outputs (gitignored); outline = DebugBoard.GM renamed .GKO. Regenerate after ANY board change.
+  In the Gerber Setup dialog only the GROUP tick boxes answer to clicks (row boxes do not; clicking a file name edits it).
+  Each run opens an unsaved CAMtastic tab (Cancel its drill import, Return on the error box). Check = drill hits vs
+  pcbdoc holes + pygerber pictures (pygerber 2.4.3 is installed). Planes plot NEGATIVE (.GP1/.GP2): check JLCPCB's preview.
