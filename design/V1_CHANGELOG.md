@@ -1105,3 +1105,29 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   capacitors and LEDs, JLCPCB Basic resistors. Table in V1_ORDERING.md section 6.
 - **Alternatives:** order parts from DigiKey and solder by hand (V1_BOM.csv has those numbers); JLCPCB top side only.
 - **No design file was changed.** Nothing in hardware/ was saved.
+
+## 71. Order blockers: TP4 mask, paste rule, crystal, vias out of pads (Dec 27)
+- **Decisions (Bjorn, Dec 27):** the team solders by hand with a stencil and a reflow oven, so the paste layer must be
+  right. Parts come from DigiKey in one cart, Mouser as backup. Vias follow the EPS board: allowed under the TPS2121
+  (U3, U5, U7, U8) and in thermal pads, not in other pads; no filled vias.
+- **What, board (saved locally, not to the server):**
+  - TP4 pad: solder-mask and paste expansion back to "from rule" (the mask was a manual -99999 mil = no opening).
+  - Rule PasteMaskExpansion: +10 mil -> 0 (stencil opening = pad).
+  - Y1 comment 7M-16.000MAHL-T (does not exist) -> TXC 7M-16.000MAAJ-T (DigiKey 887-1125-1-ND), also in the schematic,
+    the sheet-1 templates, tools/bom.py and V1_BOM.csv.
+  - 32 vias sat in or cut into small pads. 26 fixed: 18 moved 0.05-0.25 mm beside the pad with a stub, 6 re-routed by
+    the grid router (1.1-2.4 mm), 2 removed with the pad joined to a GND via already there. One old open track removed.
+    Teardrops removed before and added again after. DRC 53: 5 via style (0.46/0.20 mm vias, one more than before),
+    47 neck-down, 1 silk to mask; 0 unrouted / clearance / short / hole / antenna.
+  - **Still in a pad (6, all GND):** C2-2, C3-2, C30-2, C42-2, R15-2, R70-2. Each pad is walled in by power copper of
+    other nets: no via fits within 8 mm of track and no path to another GND via. Needs neighbouring copper moved, or
+    an accepted exception.
+- **What, tools:** new rule in routing_constraints.yaml (fab.via_hole_to_pad 0.10 mm, via_in_pad thermal_min_mm and
+  allow_parts). bridge.via_in_pad_check is now a hard check (HF-VIAPAD blocks a proposal; it was a warning on the via
+  centre only). pathfind keeps the via hole off the net's own pads and has Router.to_plane (pad to nearest via spot).
+  tools/pcbdoc.py reads pads / vias / tracks from the saved PcbDoc. tools/route/viapad.py check | plan writes
+  route_session/via_moves.txt for board_setup.pas RunMoveVias (V move, R remove, N extra via, X drop old track,
+  T new track; one undo). RunOrderProbe / RunOrderFixes for the TP4, paste and Y1 fixes. 149 tests.
+- **Why:** the four blockers of the order review (#70) and the via-in-pad finding.
+- **Alternatives:** filled and capped vias (cost, not used on the other SquidSat boards); leave all 61 in place.
+- **Not done yet:** fabrication outputs (Gerber, drill, stencil layers), ordering table rebuilt for DigiKey.

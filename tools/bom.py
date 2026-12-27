@@ -135,10 +135,10 @@ LINES = [
     ("L1", "3.9UH", "Inductor 3.9 uH shielded 3.8 A",
      "Wurth", "744787039", "732-4524-1-ND", "X", "CHECK", 2.00,
      "Datasheet size is 7845, the footprint is WE-PD2SR_7850; check the land pattern"),
-    ("Y1", "7M-16.000MAHL-T", "Crystal 16 MHz, 3.2 x 2.5 mm",
-     "TXC", "7M-16.000MAHL-T", "", "X", "CHECK", 0.60,
-     "Schematic says MAHL-T; V0 parts list and reference/datasheets.md say MAAJ-T (18 pF). "
-     "Load capacitance against C7/C8 = 22 pF was never checked"),
+    ("Y1", "7M-16.000MAAJ-T", "Crystal 16 MHz, 18 pF, 3.2 x 2.5 mm",
+     "TXC", "7M-16.000MAAJ-T", "887-1125-1-ND", "X", "OK", 0.60,
+     "Was 7M-16.000MAHL-T, which is not a TXC code (fixed Dec 27). 18 pF load suits C7/C8 = 22 pF. "
+     "JLCPCB assembly: YXC X322516MRB4SI (C70562)"),
     ("J1", "", "JST GH 12-position header, SMD",
      "JST", "BM12B-GHS-TBT", "455-BM12B-GHS-TBTCT-ND", "X", "OK", 1.20,
      "Board value is a library ID, so not compared"),

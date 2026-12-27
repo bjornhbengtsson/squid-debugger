@@ -395,3 +395,268 @@ Begin
   Board.ViewManager_FullUpdate;
   ShowMessage('RunTentVias: ' + IntToStr(N) + ' vias tented top and bottom. Ctrl+Z undoes it. Board not saved.');
 End;
+
+
+{ ORDER FIXES, Dec 27 2026 (design/ORDER_READINESS_REVIEW.md B2, B3, B4). RunOrderProbe is READ-ONLY.
+  RunOrderFixes CHANGES THE BOARD: (1) pad TP4-1 solder mask and paste expansion back to 'from rule' (they were a
+  manual -100000 mil = no opening), (2) every paste mask expansion rule to 0 (was +10 mil), (3) Y1 comment to
+  7M-16.000MAAJ-T. One undo step. Does not save. Report: route_session\order_fixes.txt.
+  Proven before: eCacheInvalid on a via (RunTentVias), C.Comment, pad group iterator. NEW here:
+  eRule_PasteMaskExpansion, PasteMaskExpansionValid / PasteMaskExpansion on TPadCache, C.Comment.Text write. }
+
+Const OrderRoot = 'C:\Users\bjorn\OneDrive\Documents\Wearable_body_temp_logger\squid-debugger\';
+
+Procedure OrderReport(Board : IPCB_Board; S : TStringList; Head : String);
+Var It : IPCB_BoardIterator; C : IPCB_Component; G : IPCB_GroupIterator; Pd : IPCB_Pad; O : IPCB_Rule; PC : TPadCache; D : String;
+Begin
+  S.Add('== ' + Head);
+  It := Board.BoardIterator_Create; It.AddFilter_ObjectSet(MkSet(eComponentObject));
+  It.AddFilter_LayerSet(AllLayers); It.AddFilter_Method(eProcessAll);
+  C := It.FirstPCBObject;
+  While C <> Nil Do Begin
+    D := C.Name.Text;
+    If (D = 'TP1') Or (D = 'TP2') Or (D = 'TP3') Or (D = 'TP4') Or (D = 'TP5') Or (D = 'R1') Then Begin
+      G := C.GroupIterator_Create; G.AddFilter_ObjectSet(MkSet(ePadObject));
+      Pd := G.FirstPCBObject;
+      While Pd <> Nil Do Begin
+        PC := Pd.Cache;
+        S.Add('PAD ' + D + '-' + Pd.Name + ' mask mode ' + IntToStr(PC.SolderMaskExpansionValid) + ' value ' + IntToStr(PC.SolderMaskExpansion)
+          + ' paste mode ' + IntToStr(PC.PasteMaskExpansionValid) + ' value ' + IntToStr(PC.PasteMaskExpansion));
+        Pd := G.NextPCBObject;
+      End;
+      C.GroupIterator_Destroy(G);
+    End;
+    If D = 'Y1' Then S.Add('Y1 comment ' + C.Comment.Text);
+    C := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+  It := Board.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(eRuleObject)); It.AddFilter_LayerSet(AllLayers); It.AddFilter_Method(eProcessAll);
+  O := It.FirstPCBObject;
+  While O <> Nil Do Begin
+    If O.RuleKind = eRule_PasteMaskExpansion Then
+      S.Add('PASTE RULE "' + O.Name + '" scope [' + O.Scope1Expression + '] expansion ' + IntToStr(O.Expansion));
+    If O.RuleKind = eRule_SolderMaskExpansion Then
+      S.Add('MASK RULE "' + O.Name + '" scope [' + O.Scope1Expression + '] expansion ' + IntToStr(O.Expansion));
+    O := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+End;
+
+Procedure RunOrderProbe;
+Var Board : IPCB_Board; S : TStringList;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin ShowMessage('Open DebugBoard.PcbDoc first'); Exit; End;
+  S := TStringList.Create;
+  S.Add(Board.FileName);
+  OrderReport(Board, S, 'probe (internal units, 10000 per mil; mode 0 invalid, 1 valid = from rule, 2 manual)');
+  S.SaveToFile(OrderRoot + 'route_session\order_probe.txt');
+  S.Free;
+  ShowMessage('RunOrderProbe: written, nothing changed');
+End;
+
+Procedure RunOrderFixes;
+Var Board : IPCB_Board; It : IPCB_BoardIterator; C : IPCB_Component; G : IPCB_GroupIterator; Pd : IPCB_Pad; O : IPCB_Rule;
+    PC : TPadCache; S : TStringList; NP, NR, NY : Integer;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin ShowMessage('Open DebugBoard.PcbDoc first'); Exit; End;
+  S := TStringList.Create;
+  S.Add(Board.FileName);
+  OrderReport(Board, S, 'before');
+  NP := 0; NR := 0; NY := 0;
+  PCBServer.PreProcess;
+  It := Board.BoardIterator_Create; It.AddFilter_ObjectSet(MkSet(eComponentObject));
+  It.AddFilter_LayerSet(AllLayers); It.AddFilter_Method(eProcessAll);
+  C := It.FirstPCBObject;
+  While C <> Nil Do Begin
+    If C.Name.Text = 'TP4' Then Begin
+      G := C.GroupIterator_Create; G.AddFilter_ObjectSet(MkSet(ePadObject));
+      Pd := G.FirstPCBObject;
+      While Pd <> Nil Do Begin
+        Pd.BeginModify;
+        PC := Pd.Cache;
+        PC.SolderMaskExpansionValid := eCacheInvalid;
+        PC.PasteMaskExpansionValid := eCacheInvalid;
+        Pd.Cache := PC;
+        Pd.EndModify;
+        NP := NP + 1;
+        Pd := G.NextPCBObject;
+      End;
+      C.GroupIterator_Destroy(G);
+    End;
+    If C.Name.Text = 'Y1' Then Begin
+      C.Comment.BeginModify;
+      C.Comment.Text := '7M-16.000MAAJ-T';
+      C.Comment.EndModify;
+      NY := NY + 1;
+    End;
+    C := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+  It := Board.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(eRuleObject)); It.AddFilter_LayerSet(AllLayers); It.AddFilter_Method(eProcessAll);
+  O := It.FirstPCBObject;
+  While O <> Nil Do Begin
+    If O.RuleKind = eRule_PasteMaskExpansion Then Begin
+      O.BeginModify;
+      O.Expansion := 0;
+      O.EndModify;
+      NR := NR + 1;
+    End;
+    O := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+  PCBServer.PostProcess;
+  Board.ViewManager_FullUpdate;
+  OrderReport(Board, S, 'after');
+  S.SaveToFile(OrderRoot + 'route_session\order_fixes.txt');
+  S.Free;
+  ShowMessage('RunOrderFixes: ' + IntToStr(NP) + ' TP4 pad(s) back to rule, ' + IntToStr(NR) + ' paste rule(s) set to 0, '
+    + IntToStr(NY) + ' Y1 comment. Ctrl+Z undoes it. Board not saved.');
+End;
+
+
+{ MOVE VIAS OFF PADS, Dec 27 2026 (changelog #71). Reads route_session\via_moves.txt, written by
+  python tools/route/viapad.py plan. All numbers are Altium internal units (10000 per mil), absolute.
+    V|old x|old y|new x|new y|diameter|hole|     the free via at (old x, old y) goes to (new x, new y) with this size
+    R|old x|old y|                               remove the free via there (its pad gets tracks to another via)
+    X|TOP or BOTTOM|x1|y1|x2|y2|                 remove this free track (an old track left with an open end)
+    N|x|y|diameter|hole|                         one more via on that net (a plane net: one via per side)
+    T|TOP or BOTTOM|net|x1|y1|x2|y2|width|       a new track, on the net of the V line before it
+  The old via is removed and a new one created (tented top and bottom, mask from rule, as RunTentVias does), so the
+  calls are the ones already run in this Altium: RemovePCBObject on a free via, PCBObjectFactory(eViaObject) with
+  Size / HoleSize / LowLayer / HighLayer / Net, PCBObjectFactory(eTrackObject) with Net, AddPCBObject, eCacheInvalid.
+  A V line whose via is not found is skipped together with its T lines and counted. One undo step. Does not save.
+  REMOVE THE TEARDROPS FIRST (Tools > Teardrops > Remove) and add them again after. Report: route_session\via_moves_done.txt. }
+Function MvField(S : String; N : Integer) : String;   { field N (1 = first) of a |-separated line }
+Var I, K, St : Integer;
+Begin
+  Result := ''; K := 1; St := 1;
+  For I := 1 To Length(S) Do
+    If S[I] = '|' Then Begin
+      If K = N Then Begin Result := Copy(S, St, I - St); Exit; End;
+      K := K + 1; St := I + 1;
+    End;
+End;
+
+Procedure RunMoveVias;
+Var Board : IPCB_Board; It : IPCB_BoardIterator; Vi, Old, Nv : IPCB_Via; Tr : IPCB_Track; L, Rep : TStringList;
+    Vias, Trks : TInterfaceList; I, J, Ox, Oy, NMoved, NMissing, NTracks, NDropped, X1, Y1, X2, Y2 : Integer; Ot, Hit : IPCB_Track; S, F, Kind : String; CurNet : IPCB_Net;
+    HaveNet : Boolean; PC : TPadCache;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin ShowMessage('Open DebugBoard.PcbDoc first'); Exit; End;
+  F := OrderRoot + 'route_session\via_moves.txt';
+  If Not FileExists(F) Then Begin ShowMessage('RunMoveVias: no route_session\via_moves.txt'); Exit; End;
+  L := TStringList.Create;
+  L.LoadFromFile(F);
+  Rep := TStringList.Create;
+  Rep.Add(Board.FileName);
+  Vias := TInterfaceList.Create;
+  It := Board.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(eViaObject)); It.AddFilter_LayerSet(AllLayers); It.AddFilter_Method(eProcessAll);
+  Vi := It.FirstPCBObject;
+  While Vi <> Nil Do Begin
+    If Not Vi.InComponent Then Vias.Add(Vi);
+    Vi := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+  Trks := TInterfaceList.Create;
+  It := Board.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(eTrackObject)); It.AddFilter_LayerSet(MkSet(eTopLayer, eBottomLayer)); It.AddFilter_Method(eProcessAll);
+  Ot := It.FirstPCBObject;
+  While Ot <> Nil Do Begin
+    If Not Ot.InComponent Then Trks.Add(Ot);
+    Ot := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+  NMoved := 0; NMissing := 0; NTracks := 0; NDropped := 0; HaveNet := False; CurNet := Nil;
+  PCBServer.PreProcess;
+  For I := 0 To L.Count - 1 Do Begin
+    S := L.Strings[I];
+    Kind := MvField(S, 1);
+    If (Kind = 'V') Or (Kind = 'R') Then Begin
+      Ox := StrToInt(MvField(S, 2)); Oy := StrToInt(MvField(S, 3));
+      Old := Nil;
+      For J := 0 To Vias.Count - 1 Do Begin
+        Vi := Vias.Items[J];
+        If (Abs(Vi.x - Ox) <= 50) And (Abs(Vi.y - Oy) <= 50) Then Old := Vi;
+      End;
+      If Old = Nil Then Begin
+        HaveNet := False; NMissing := NMissing + 1;
+        Rep.Add('NOT FOUND ' + S);
+      End Else Begin
+        CurNet := Old.Net; HaveNet := True;
+        Vias.Remove(Old);
+        Board.RemovePCBObject(Old);
+        If Kind = 'R' Then Begin
+          NMoved := NMoved + 1;
+          Rep.Add('removed ' + S);
+        End;
+      End;
+      If (Kind = 'V') And (Old <> Nil) Then Begin
+        Nv := PCBServer.PCBObjectFactory(eViaObject, eNoDimension, eCreate_Default);
+        Nv.x := StrToInt(MvField(S, 4)); Nv.y := StrToInt(MvField(S, 5));
+        Nv.Size := StrToInt(MvField(S, 6)); Nv.HoleSize := StrToInt(MvField(S, 7));
+        Nv.LowLayer := eTopLayer; Nv.HighLayer := eBottomLayer;
+        Nv.Net := CurNet;
+        Nv.IsTenting_Top := True; Nv.IsTenting_Bottom := True;
+        PC := Nv.Cache;
+        PC.SolderMaskExpansionValid := eCacheInvalid;
+        Nv.Cache := PC;
+        Board.AddPCBObject(Nv);
+        NMoved := NMoved + 1;
+        Rep.Add('moved ' + S);
+      End;
+    End;
+    If Kind = 'X' Then Begin
+      X1 := StrToInt(MvField(S, 3)); Y1 := StrToInt(MvField(S, 4)); X2 := StrToInt(MvField(S, 5)); Y2 := StrToInt(MvField(S, 6));
+      Hit := Nil;
+      For J := 0 To Trks.Count - 1 Do Begin
+        Ot := Trks.Items[J];
+        If ((MvField(S, 2) = 'TOP') And (Ot.Layer = eTopLayer)) Or ((MvField(S, 2) = 'BOTTOM') And (Ot.Layer = eBottomLayer)) Then
+          If (Abs(Ot.x1 - X1) <= 50) And (Abs(Ot.y1 - Y1) <= 50) And (Abs(Ot.x2 - X2) <= 50) And (Abs(Ot.y2 - Y2) <= 50) Then Hit := Ot;
+      End;
+      If Hit = Nil Then Begin
+        NMissing := NMissing + 1; Rep.Add('NOT FOUND ' + S);
+      End Else Begin
+        Trks.Remove(Hit);
+        Board.RemovePCBObject(Hit);
+        NDropped := NDropped + 1; Rep.Add('dropped ' + S);
+      End;
+    End;
+    If (Kind = 'N') And HaveNet Then Begin
+      Nv := PCBServer.PCBObjectFactory(eViaObject, eNoDimension, eCreate_Default);
+      Nv.x := StrToInt(MvField(S, 2)); Nv.y := StrToInt(MvField(S, 3));
+      Nv.Size := StrToInt(MvField(S, 4)); Nv.HoleSize := StrToInt(MvField(S, 5));
+      Nv.LowLayer := eTopLayer; Nv.HighLayer := eBottomLayer;
+      Nv.Net := CurNet;
+      Nv.IsTenting_Top := True; Nv.IsTenting_Bottom := True;
+      PC := Nv.Cache;
+      PC.SolderMaskExpansionValid := eCacheInvalid;
+      Nv.Cache := PC;
+      Board.AddPCBObject(Nv);
+      NMoved := NMoved + 1;
+      Rep.Add('added ' + S);
+    End;
+    If (Kind = 'T') And HaveNet Then Begin
+      Tr := PCBServer.PCBObjectFactory(eTrackObject, eNoDimension, eCreate_Default);
+      If MvField(S, 2) = 'TOP' Then Tr.Layer := eTopLayer Else Tr.Layer := eBottomLayer;
+      Tr.x1 := StrToInt(MvField(S, 4)); Tr.y1 := StrToInt(MvField(S, 5));
+      Tr.x2 := StrToInt(MvField(S, 6)); Tr.y2 := StrToInt(MvField(S, 7));
+      Tr.Width := StrToInt(MvField(S, 8));
+      Tr.Net := CurNet;
+      Board.AddPCBObject(Tr);
+      NTracks := NTracks + 1;
+    End;
+  End;
+  PCBServer.PostProcess;
+  Board.ViewManager_FullUpdate;
+  Rep.Add(IntToStr(NMoved) + ' moved, ' + IntToStr(NMissing) + ' not found, ' + IntToStr(NTracks) + ' tracks added, ' + IntToStr(NDropped) + ' old tracks removed');
+  Rep.SaveToFile(OrderRoot + 'route_session\via_moves_done.txt');
+  Rep.Free; L.Free; Vias.Free; Trks.Free;
+  ShowMessage('RunMoveVias: ' + IntToStr(NMoved) + ' via(s) moved, ' + IntToStr(NMissing) + ' not found, '
+    + IntToStr(NTracks) + ' track(s) added, ' + IntToStr(NDropped) + ' old track(s) removed. Ctrl+Z undoes it. Board not saved.');
+End;

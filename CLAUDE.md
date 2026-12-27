@@ -401,3 +401,13 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
 - reference/ Notes.docx, BOM xlsx, SquidSat SSC26 paper, TI §10.4 excerpt.
 - screenshots/ V1_sheet1..5 PNGs + V1_schematic.pdf (Altium Smart PDF -> PyMuPDF 250 dpi, cropped; redo after
   schematic edits), V0 PCB/schematics, whiteboard, J1 close-ups, OBC Rev2 board and crops.
+- ORDER BLOCKERS Dec 27 (changelog #71, branch fix/order-blockers): Bjorn's decisions: HAND SOLDER with stencil + reflow oven
+  (JLCPCB = bare boards + stencil, no assembly); parts from DIGIKEY in one cart, Mouser backup; vias allowed only under
+  TPS2121 (U3/U5/U7/U8) and in thermal pads (>= 2 mm), like the EPS board; no filled vias. Board SAVED locally with: TP4
+  mask/paste from rule, paste rule 0, Y1 = TXC 7M-16.000MAAJ-T, 26 of 32 pad vias moved. 6 GND vias still in pads (C2-2,
+  C3-2, C30-2, C42-2, R15-2, R70-2: walled in by power copper). DRC 53. Check: python tools/route/viapad.py check; plan
+  writes route_session/via_moves.txt for board_setup.pas RunMoveVias (remove teardrops first, add after). HF-VIAPAD now
+  blocks proposals. tools/pcbdoc.py reads the saved PcbDoc. Proven in Altium: eRule_PasteMaskExpansion, PasteMaskExpansionValid,
+  Comment.Text write, script reload from disk without reopening. Leaving the DRC report tab needs a DOUBLE click on the
+  PcbDoc tab (the tab row shifts: zoom on it first). NEVER git stash / checkout hardware/*.PcbDoc while Altium has it open.
+  STILL OPEN: fab outputs (blocker 1), ordering table for DigiKey, pcb_dump.txt is stale for the moved vias (DumpV1 path).
