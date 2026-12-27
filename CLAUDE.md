@@ -464,3 +464,7 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   still held the Oct 26 two-sheet V0 state (the Nov 27 copy was never saved to the server). hardware/ copied over it again
   (robocopy /E, without History / Project Outputs / __Previews / Project Logs); backup beside it: "... backup before V1 copy
   20261227_1410". Bjorn clicks Save to Server on THAT project; never on hardware/.
+- A365 CORRECTION Dec 27 14:20: the Public folder's local git was 4 commits BEHIND the server (server tip b943717, Nov 29,
+  already six sheets + placed board); Altium showed "Conflict Prevention" (yellow !!). Fixed with `git reset origin/master`
+  (mixed: files kept, base moved to the server tip). Before copying hardware/ there next time: compare `git status -sb`
+  with origin/master first; git fetch needs Altium's own sign-in (fails from the shell), Altium refreshes origin itself.
