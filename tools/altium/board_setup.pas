@@ -774,3 +774,39 @@ Begin
   S.Free;
   ShowMessage('RunJlcMark: text added under the Pico. Ctrl+Z undoes it. Board not saved.');
 End;
+
+
+{ 5 V JACKS TOLERATE A 12 V LEAD, Dec 27 2026 (changelog #78; Bjorn's decision, review M9).
+  Part values in the board file only: D5, D6 comment -> SMBJ13A; R61, R65 comment -> 220k. Same footprints, no copper,
+  no silkscreen (comments are hidden). Calls as in RunOrderFixes (C.Name.Text, C.Comment.Text write).
+  One undo step. Does not save. Report: route_session\tvs13.txt. }
+Procedure RunTvs13;
+Var Board : IPCB_Board; It : IPCB_BoardIterator; C : IPCB_Component; S : TStringList; N : Integer; D, V : String;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin ShowMessage('Open DebugBoard.PcbDoc first'); Exit; End;
+  S := TStringList.Create; N := 0;
+  PCBServer.PreProcess;
+  It := Board.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(eComponentObject)); It.AddFilter_LayerSet(AllLayers); It.AddFilter_Method(eProcessAll);
+  C := It.FirstPCBObject;
+  While C <> Nil Do Begin
+    D := C.Name.Text; V := '';
+    If (D = 'D5') Or (D = 'D6') Then V := 'SMBJ13A';
+    If (D = 'R61') Or (D = 'R65') Then V := '220k';
+    If (D = 'D4') Or (D = 'D7') Or (D = 'R62') Or (D = 'R66') Then S.Add(D + ' unchanged: ' + C.Comment.Text);
+    If V <> '' Then Begin
+      S.Add(D + ': ' + C.Comment.Text + ' -> ' + V);
+      C.Comment.BeginModify;
+      C.Comment.Text := V;
+      C.Comment.EndModify;
+      N := N + 1;
+    End;
+    C := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+  PCBServer.PostProcess;
+  S.SaveToFile(OrderRoot + 'route_session\tvs13.txt');
+  S.Free;
+  ShowMessage('RunTvs13: ' + IntToStr(N) + ' part value(s) changed (expect 4). Board not saved.');
+End;

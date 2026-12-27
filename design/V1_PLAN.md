@@ -103,7 +103,7 @@ For U7 and U8, one BAT54A provides both diodes: one cathode goes to OV1 and the 
 - SW1: 4-position SMD DIP switch, each position from `DIS_x` to GND.
 
 **Banana inputs.**
-- TVS: **SMBJ5.0A ×3** (3V3, 5V, 5V_RF) and SMBJ13A (12V), all Littelfuse. SMBJ3.3A was dropped Nov 26: only no-name
+- TVS: SMBJ5.0A (3V3) and **SMBJ13A ×3** (5V, 5V_RF, 12V), all Littelfuse (5 V jacks changed from SMBJ5.0A on Dec 27 2026, changelog 78; eFuse EN top resistor 220 k there). SMBJ3.3A was dropped Nov 26: only no-name
   makers, with no Altium models. On 3V3, SMBJ5.0A gives V_BR ≥ 6.4 V (no conduction even with 5 V plugged in) and
   clamps ≤ 9.2 V. That clamp is safe for TPS2121 IN (24 V abs) and OV1 (2.55 V), and PR1 is covered by the 4.7 V zener (item 5).
 - 1 µF on each input.

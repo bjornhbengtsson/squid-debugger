@@ -1205,3 +1205,18 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   keeps the fab files final.
 - **Alternatives:** 120 ohm with a solder jumper or with a header and shunt on the board (top side above P4 has room;
   kept for a V2); no terminator.
+
+## 78. 5 V jacks tolerate a 12 V lead: D5, D6 = SMBJ13A, R61, R65 = 220 k (Dec 27)
+- **What:** D5 (+5V_PSU) and D6 (+5V_RF_PSU) SMBJ5.0A -> SMBJ13A; eFuse enable dividers R61 / R65 100 k -> 220 k (over
+  R62 / R66 100 k). Same footprints: values only, in gen_sheet2.py (sheets 2 and 6 regenerated, verify_gen 115/115), in
+  the board file (board_setup.pas RunTvs13), bom.py / V1_BOM.csv, the DigiKey cart and docs 02 / 03.
+- **Why:** review M9, Bjorn's decision. A 12 V lead in a 5 V jack made the SMBJ5.0A conduct (breakdown 6.4-7.0 V) at about
+  9 W until it failed. SMBJ13A (breakdown 14.4-15.9 V) does not conduct at 12 V.
+- **Math (TPS2596 datasheet SLVSET8A):** divider k = 100 / (220 + 100) = 0.3125. V_UVLO rising 1.20 V (1.18-1.22) ->
+  on at 1.20 / k = 3.84 V (3.78-3.90). Falling 1.10 V (1.08-1.13) -> off at 3.52 V (3.46-3.62). EN pin at the 21.5 V
+  clamp: 21.5 x k = 6.7 V; at 12 V steady: 3.75 V. With 100 k / 100 k the EN pin would see 10.75 V at the clamp.
+- **Cost:** margin on the eFuse IN pin (21 V abs max) during a surge: clamp 21.5 V at the full rated pulse (27.9 A)
+  instead of 9.2 V; about 5 V of margin at a few amps. Same as the 12 V rail (D7). The target is protected by the eFuse
+  output clamp (5.7 V, 5 us) and the mux OV (5.75 V) as before.
+- **Alternatives:** keep SMBJ5.0A and replace the diode after a mistake; procedure only. The 3V3 jack has no such fix.
+- No copper or silkscreen changed: fab files stay valid. V1_BOM_JLCPCB.csv / V1_ORDER.csv (not used) were not updated.

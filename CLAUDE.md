@@ -437,3 +437,6 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   try to get past it; stock is checked by Bjorn in the cart.
 - CAN TERM Dec 27 (changelog #77): decided: NO terminator on V1; 120 ohm in a 2-pin plug on P4 pins 5/6. README section
   "Debugging process" (Bjorn's wording; he said "we'll begin to create" it: extend that section, keep the README short).
+- 5 V JACK TVS Dec 27 (changelog #78): D5, D6 = SMBJ13A (D4 stays SMBJ5.0A), R61 / R65 = 220k (EN divider top; on 3.84 V,
+  off 3.52 V). In gen_sheet2.py, board (RunTvs13), bom.py, cart. pcb_dump.txt values live on the "B|des|..|..|value" lines
+  (not the C lines). V1_BOM_JLCPCB.csv and V1_ORDER.csv are stale on purpose (JLCPCB assembly is not used).
