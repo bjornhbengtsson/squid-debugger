@@ -1338,7 +1338,7 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 
 ## 92. Mouser and LCSC carts made (Dec 27)
 - **What:** Mouser BOM uploaded: 7 lines, all matched (Littelfuse SMBJ5.0A, Bourns SMBJ13A) and in stock; shared cart link in
-  V1_ORDERING.md. LCSC cart: AP63203WU-7 x 3 and GHR-12V-S x 5, as in V1_ORDER_LCSC.csv: 4.78 USD of parts + 8.38 USD
-  shipping (10-18 business days) + 3 USD handling fee = 16.16 USD.
+  V1_ORDERING.md. LCSC cart: AP63203WU-7 x 5 (was 3; Bjorn's choice) and GHR-12V-S x 5, as in V1_ORDER_LCSC.csv: 7.67 USD of parts + 8.38 USD
+  shipping (10-18 business days) + 3 USD handling fee = 19.05 USD.
 - **Tried and dropped:** 11 converters + 10 housings lift the parts over 15 USD and waive the handling fee (23.61 USD in
-  all). Bjorn went back to the original quantities.
+  all). Bjorn chose 5 converters and 5 housings instead.
