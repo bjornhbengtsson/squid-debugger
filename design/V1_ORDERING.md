@@ -56,21 +56,36 @@ Spares: resistors, capacitors, diodes, LEDs and FETs get 10 % extra, at least 2.
 
 Also at Mouser: Littelfuse `SMBJ5.0A` 74,854; Littelfuse `SMBJ13A` 0 (Bourns `SMBJ13A` 8,409); LED `150120SS75000` 43,240. Seven of the twelve lines can come from Mouser as designed; five stay open.
 
+**Substitutes written into the cart, Dec 27 2026** (rule: same value, same or better tolerance and voltage, same package, X7R stays X7R, known maker; stock = DigiKey's substitute list for the uploaded cart):
+
+| Was | Now | DigiKey stock | Check |
+|---|---|---|---|
+| Samsung `CL21B105KBFNNNE` 1 µF 50 V X7R 0805 | TDK `C2012X7R1H105K085AC` | 48,111 | same value, voltage, dielectric, size; 0.85 mm high |
+| Taiyo Yuden `GMK316AB7106KL-TR` 10 µF 35 V X7R 1206 | Samsung `CL31B106KLHNNNE` | 520,968 | 10 µF 35 V X7R 1206 |
+| Murata `GRM31CR71A226KE15L` 22 µF 10 V X7R 1206 | Samsung `CL31B226KPHNNNE` | 48,799 | 22 µF 10 V X7R 1206 |
+| Nexperia `BAT54A,215` | onsemi `BAT54ALT1G` | 452,037 | BAT54A, common anode, SOT-23 |
+| Nexperia `BZX84-C4V7,215` | onsemi `BZX84C4V7LT1G` | 157,119 | 4.7 V 5 % zener, SOT-23 |
+| Yageo `RC0805FR-07100KL` | Yageo `AC0805FR-07100KL` | 124,163 | same series in the automotive grade, 1 % 0805 |
+| Yageo `RC0805FR-07470KL` | Yageo `AC0805FR-07470KL` | 12,371 | as above |
+| Yageo `RC0805FR-07100RL` | Yageo `AC0805FR-07100RL` | not checked | chosen by the same naming; Mouser shows 343,912 |
+
+The values in this table come from DigiKey's and the makers' part descriptions on the list page; no datasheet of a substitute was opened. DigiKey showed reel order numbers for them, so the cart carries the manufacturer number only. `TLV70433DBVR` is replaced by `TLV70433DBVT` (same part, small reel). Still open: `AP63203WU-7` (no stock at DigiKey, Mouser, Newark, TME or Future), `GHR-12V-S`, `TCAN330GDCNR` (Mouser only) and the maker of `SMBJ13A`.
+
 | # | Order | Per board | Spares | Designators | Description | Manufacturer | Part number | DigiKey number |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 36 | 16 | 4 | C1 C4 C9 C21 C22 C30 C33 C36 C39 C42-C48 | Capacitor 100 nF 50 V X7R 0805 | KEMET | `C0805C104J5RACTU` | 399-C0805C104J5RACTUCT-ND |
 | 2 | 6 | 2 | 2 | C7 C8 | Capacitor 22 pF 50 V C0G 0805, crystal load | KEMET | `C0805C220J5GAC7210` | 399-C0805C220J5GAC7210CT-ND |
-| 3 | 22 | 10 | 2 | C2 C3 C6 C23-C29 | Capacitor 1 uF 50 V X7R 0805 | Samsung | `CL21B105KBFNNNE` | - |
-| 4 | 8 | 3 | 2 | C18 C40 C41 | Capacitor 10 uF 35 V X7R 1206 | Taiyo Yuden | `GMK316AB7106KL-TR` | - |
-| 5 | 18 | 8 | 2 | C19 C20 C31 C32 C34 C35 C37 C38 | Capacitor 22 uF 10 V X7R 1206 | Murata | `GRM31CR71A226KE15L` | - |
+| 3 | 22 | 10 | 2 | C2 C3 C6 C23-C29 | Capacitor 1 uF 50 V X7R 0805 | TDK | `C2012X7R1H105K085AC` | - |
+| 4 | 8 | 3 | 2 | C18 C40 C41 | Capacitor 10 uF 35 V X7R 1206 | Samsung Electro-Mechanics | `CL31B106KLHNNNE` | - |
+| 5 | 18 | 8 | 2 | C19 C20 C31 C32 C34 C35 C37 C38 | Capacitor 22 uF 10 V X7R 1206 | Samsung Electro-Mechanics | `CL31B226KPHNNNE` | - |
 | 6 | 8 | 3 | 2 | D1-D3 | LED red 1206 | Wurth | `150120SS75000` | - |
 | 7 | 4 | 1 | 2 | D4 | TVS diode 5.0 V standoff, SMB (3V3 jack) | Littelfuse | `SMBJ5.0A` | - |
 | 8 | 8 | 3 | 2 | D5-D7 | TVS diode 13 V standoff, SMB (5V, 5V RF and 12V jacks) | Littelfuse | `SMBJ13A` | - |
 | 9 | 8 | 3 | 2 | D8-D10 | Schottky pair, common cathode, SOT-23 | Nexperia | `BAT54C,215` | - |
-| 10 | 10 | 4 | 2 | D12 D14-D16 | Schottky pair, common anode, SOT-23 | Nexperia | `BAT54A,215` | - |
-| 11 | 6 | 2 | 2 | D11 D13 | Zener 4.7 V SOT-23 | Nexperia | `BZX84-C4V7,215` | - |
+| 10 | 10 | 4 | 2 | D12 D14-D16 | Schottky pair, common anode, SOT-23 | onsemi | `BAT54ALT1G` | - |
+| 11 | 6 | 2 | 2 | D11 D13 | Zener 4.7 V SOT-23 | onsemi | `BZX84C4V7LT1G` | - |
 | 12 | 10 | 4 | 2 | Q1-Q4 | N-channel FET 60 V SOT-23 | Diodes Inc. | `2N7002-7-F` | - |
-| 13 | 18 | 8 | 2 | R2 R4 R8 R11 R39 R42 R45 R48 | Resistor 100 ohm 1% 0805 | Yageo | `RC0805FR-07100RL` | - |
+| 13 | 18 | 8 | 2 | R2 R4 R8 R11 R39 R42 R45 R48 | Resistor 100 ohm 1% 0805 | Yageo | `AC0805FR-07100RL` | - |
 | 14 | 4 | 1 | 2 | R3 | Resistor 261 ohm 1% 0805, fault LED | Yageo | `RC0805FR-07261RL` | 311-261CRCT-ND |
 | 15 | 4 | 1 | 2 | R5 | Resistor 576 ohm 1% 0805, USB current limit | Yageo | `RC0805FR-07576RL` | 311-576CRCT-ND |
 | 16 | 6 | 2 | 2 | R9 R12 | Resistor 1.00 k 1% 0805 | Yageo | `RC0805FR-071KL` | - |
@@ -85,18 +100,18 @@ Also at Mouser: Littelfuse `SMBJ5.0A` 74,854; Littelfuse `SMBJ13A` 0 (Bourns `SM
 | 25 | 8 | 3 | 2 | R27 R29 R32 | Resistor 44.2 k 1% 0805 | Yageo | `RC0805FR-0744K2L` | - |
 | 26 | 4 | 1 | 2 | R50 | Resistor 49.9 k 1% 0805 | Yageo | `RC0805FR-0749K9L` | - |
 | 27 | 4 | 1 | 2 | R16 | Resistor 54.9 k 1% 0805 | Yageo | `RC0805FR-0754K9L` | - |
-| 28 | 42 | 19 | 4 | R22 R31 R34 R37 R40 R43 R46 R49 R51-R53 R55-R59 R62 R66 R70 | Resistor 100 k 1% 0805 | Yageo | `RC0805FR-07100KL` | - |
+| 28 | 42 | 19 | 4 | R22 R31 R34 R37 R40 R43 R46 R49 R51-R53 R55-R59 R62 R66 R70 | Resistor 100 k 1% 0805 | Yageo | `AC0805FR-07100KL` | - |
 | 29 | 4 | 1 | 2 | R35 | Resistor 118 k 1% 0805 | Yageo | `RC0805FR-07118KL` | - |
 | 30 | 4 | 1 | 2 | R25 | Resistor 150 k 1% 0805 | Yageo | `RC0805FR-07150KL` | - |
 | 31 | 6 | 2 | 2 | R61 R65 | Resistor 220 k 1% 0805, eFuse enable divider on the 5 V jacks | Yageo | `RC0805FR-07220KL` | - |
 | 32 | 6 | 2 | 2 | R64 R68 | Resistor 402 k 1% 0805 | Yageo | `RC0805FR-07402KL` | - |
-| 33 | 6 | 2 | 2 | R54 R69 | Resistor 470 k 1% 0805 | Yageo | `RC0805FR-07470KL` | - |
+| 33 | 6 | 2 | 2 | R54 R69 | Resistor 470 k 1% 0805 | Yageo | `AC0805FR-07470KL` | - |
 | 34 | 2 | 1 | 0 | U1 | Raspberry Pi Pico H (headers fitted) | Raspberry Pi | `SC0917` | 2648-SC0917-ND |
 | 35 | 3 | 1 | 1 | U2 | CAN transceiver 3.3 V, SOT-23-8 | Texas Instruments | `TCAN330GDCNR` | - |
 | 36 | 9 | 4 | 1 | U3 U5 U7 U8 | Power mux, 12-VQFN-HR 2.0 x 2.5 mm | Texas Instruments | `TPS2121RUXR` | 296-53410-1-ND |
 | 37 | 3 | 1 | 1 | U4 | USB current limit switch, MSOP-8 | Microchip | `MIC2544-1YMM-TR` | MIC2544-1YMM-CT-ND |
 | 38 | 3 | 1 | 1 | U6 | CAN controller, SOIC-18 wide | Microchip | `MCP2515-I/SO` | MCP2515-I/SO-ND |
-| 39 | 3 | 1 | 1 | U9 | LDO 3.3 V, SOT-23-5 | Texas Instruments | `TLV70433DBVR` | - |
+| 39 | 3 | 1 | 1 | U9 | LDO 3.3 V, SOT-23-5 | Texas Instruments | `TLV70433DBVT` | - |
 | 40 | 3 | 1 | 1 | U10 | Voltage reference 2.5 V, B grade, SOT-23 | Texas Instruments | `LM4040BIM3-2.5/NOPB` | - |
 | 41 | 3 | 1 | 1 | U13 | Buck converter 3.3 V, TSOT-26 | Diodes Inc. | `AP63203WU-7` | AP63203WU-7DICT-ND |
 | 42 | 9 | 4 | 1 | U14-U17 | eFuse, HSOP-8 with thermal pad | Texas Instruments | `TPS259621DDAR` | - |

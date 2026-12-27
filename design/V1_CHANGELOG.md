@@ -1229,3 +1229,13 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   planes are not yet seen. DigiKey: 37 of 51 lines in stock, 12 with 0 in stock, SMBJ5.0A / SMBJ13A not matched by the
   bare number.
 - **Open:** substitutes for the 12 lines; inner planes in the viewer. No order placed, nothing put in a cart.
+
+## 80. Substitutes for parts without DigiKey stock (Dec 27)
+- **What:** eight generic lines in the DigiKey cart changed to in-stock equivalents (table in V1_ORDERING.md section 2):
+  1 uF -> TDK C2012X7R1H105K085AC, 10 uF -> Samsung CL31B106KLHNNNE, 22 uF -> Samsung CL31B226KPHNNNE, BAT54A -> onsemi
+  BAT54ALT1G, 4.7 V zener -> onsemi BZX84C4V7LT1G, 100 k / 470 k / 100 ohm -> Yageo AC0805FR-07 series. U9 -> TLV70433DBVT
+  (same part, small reel). bom.py / V1_BOM.csv follow for the diodes, resistors and U9.
+- **Why:** 12 cart lines had no DigiKey stock. Rule agreed with Bjorn: same value, same or better tolerance and voltage,
+  same package, X7R stays X7R, known maker.
+- **Not done:** no substitute datasheet opened (values from distributor descriptions). U13 AP63203WU-7 has no stock at any
+  authorized distributor seen; J1 housing GHR-12V-S and U2 TCAN330GDCNR (Mouser, 71) are open; SMBJ13A maker open.

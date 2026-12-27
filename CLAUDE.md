@@ -444,3 +444,7 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   of 110x61mm"; its Gerber Viewer needs a sign-in (Bjorn's), inner planes NOT yet seen. DigiKey: digikey.com/en/mylists
   accepts the cart CSV as a guest (second file input; map columns 3/4) and shows stock; product search pages give the bot
   check. 12 cart lines have 0 stock (list in V1_ORDERING.md section 2), substitutes NOT chosen. LED DigiKey number was wrong.
+- SUBSTITUTES Dec 27 (changelog #80): cart lines changed to in-stock parts (table in V1_ORDERING.md section 2); the schematic
+  and board keep the VALUES, only order numbers changed. OPEN: U13 AP63203WU-7 has no authorized stock anywhere seen
+  (DigiKey says Jun 2027); GHR-12V-S; U2 only at Mouser. Stock source when DigiKey / Mouser block the browser: findchips.com
+  (fetch /search/PART works from the built-in browser). Claude in Chrome was not connected to this account on Dec 27.
