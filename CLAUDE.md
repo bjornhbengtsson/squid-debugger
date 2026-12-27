@@ -489,3 +489,10 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   plane files INVERTED. fab/DebugBoard.GP1 / .GP2 are now positive, made by tools/plane_positive.py (board fill + original
   drawing as %LPC%; rebuilds the zip; outline size is a constant in the script). Run it after EVERY new Gerber run, before
   upload. pygerber's COPPER_ALPHA picture: dark green = copper, light green = cleared. Bjorn uploaded the new zip Dec 27: both planes show filled in the viewer (check passed).
+- HOLES 0.30 Dec 27 (changelog #90): smallest via = 0.52 / 0.30 mm (128 vias, board_setup.pas RunHole030); rule MinimumAnnularRing
+  4 mil; DRC 49. Reason: JLCPCB adds 37.55 USD for holes < 0.3 mm. fab/ renewed (drill 0.30 x 284). viapad.py check shows 4
+  GND vias 0.08-0.10 mm from a pad: accepted (plugged vias). JLCPCB quote page facts (Bjorn's screenshots): Via Covering
+  "Plugged" (Tented greyed out), Mark on PCB "Remove Mark", Specify Stackup Yes > JLC04161H-7628, Confirm Production file
+  Yes + "Do not confirm automatically"; stencil custom size ~200 x 170 mm (the 380 x 280 sheet adds ~11 USD shipping).
+  Invoke-Item on a file while Altium shows a modal box starts stuck extra X2.exe: open files with File > Open Project >
+  Browse (type the path) or a double click in the Projects panel. Altium asks for updates at start: answer No.
