@@ -496,3 +496,7 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   Yes + "Do not confirm automatically"; stencil custom size ~200 x 170 mm (the 380 x 280 sheet adds ~11 USD shipping).
   Invoke-Item on a file while Altium shows a modal box starts stuck extra X2.exe: open files with File > Open Project >
   Browse (type the path) or a double click in the Projects panel. Altium asks for updates at start: answer No.
+- A365 Dec 27 15:20 (Bjorn: "do the opening and the click", that once): server tip a66e23d = board with 0.30 mm holes. Opening the
+  Public project by File > Open Project > Browse now asks "Location of project files has changed": answer "Use this as a new
+  location" (NOT "Make project local"). So the Public folder is the workspace's default path again; opening hardware/ may ask
+  the same question: Cancel there. Both projects were left open in Altium (upper = hardware/, lower = Public).
