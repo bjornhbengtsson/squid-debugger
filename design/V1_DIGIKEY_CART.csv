@@ -1,17 +1,17 @@
 ﻿Quantity,Manufacturer Part Number,DigiKey Part Number,Customer Reference,Manufacturer,Description,Qty per board,Spares,Spare rule,Note
 36,C0805C104J5RACTU,399-C0805C104J5RACTUCT-ND,C1 C4 C9 C21 C22 C30 C33 C36 C39 C42-C48,KEMET,Capacitor 100 nF 50 V X7R 0805,16,4,"small part: 10 %, at least 2",
 6,C0805C220J5GAC7210,399-C0805C220J5GAC7210CT-ND,C7 C8,KEMET,"Capacitor 22 pF 50 V C0G 0805, crystal load",2,2,"small part: 10 %, at least 2",
-22,CL21B105KBFNNNE,,C2 C3 C6 C23-C29,Samsung,Capacitor 1 uF 50 V X7R 0805,10,2,"small part: 10 %, at least 2",one 50 V line for all ten 1 uF (review Dec 27)
-8,GMK316AB7106KL-TR,,C18 C40 C41,Taiyo Yuden,Capacitor 10 uF 35 V X7R 1206,3,2,"small part: 10 %, at least 2",TDK part had no stock at DigiKey on Dec 27
-18,GRM31CR71A226KE15L,,C19 C20 C31 C32 C34 C35 C37 C38,Murata,Capacitor 22 uF 10 V X7R 1206,8,2,"small part: 10 %, at least 2",GCM part had no stock on Dec 27; commercial grade of the same part
-8,150120SS75000,732-1206-1-ND,D1-D3,Wurth,LED red 1206,3,2,"small part: 10 %, at least 2",
-4,SMBJ5.0A,,D4,Littelfuse,"TVS diode 5.0 V standoff, SMB (3V3 jack)",1,2,"small part: 10 %, at least 2","reported out of stock at DigiKey on Dec 27 (review M11): check, else Mouser or an equal part"
-8,SMBJ13A,,D5-D7,Littelfuse,"TVS diode 13 V standoff, SMB (5V, 5V RF and 12V jacks)",3,2,"small part: 10 %, at least 2",
+22,CL21B105KBFNNNE,,C2 C3 C6 C23-C29,Samsung,Capacitor 1 uF 50 V X7R 0805,10,2,"small part: 10 %, at least 2",one 50 V line for all ten 1 uF (review Dec 27); DigiKey list Dec 27: 0 in stock (24-May-2027): pick a substitute or use Mouser
+8,GMK316AB7106KL-TR,,C18 C40 C41,Taiyo Yuden,Capacitor 10 uF 35 V X7R 1206,3,2,"small part: 10 %, at least 2",TDK part had no stock at DigiKey on Dec 27; DigiKey list Dec 27: 0 in stock (01-Mar-2027): pick a substitute or use Mouser
+18,GRM31CR71A226KE15L,,C19 C20 C31 C32 C34 C35 C37 C38,Murata,Capacitor 22 uF 10 V X7R 1206,8,2,"small part: 10 %, at least 2",GCM part had no stock on Dec 27; commercial grade of the same part; DigiKey list Dec 27: 0 in stock (10-Feb-2027): pick a substitute or use Mouser
+8,150120SS75000,,D1-D3,Wurth,LED red 1206,3,2,"small part: 10 %, at least 2","DigiKey number removed Dec 27: 732-1206-1-ND is a Wurth inductor (744771004), not this LED"
+4,SMBJ5.0A,,D4,Littelfuse,"TVS diode 5.0 V standoff, SMB (3V3 jack)",1,2,"small part: 10 %, at least 2",": check, else Mouser or an equal part; DigiKey list Dec 27: no exact match for this number: pick the Littelfuse part by search"
+8,SMBJ13A,,D5-D7,Littelfuse,"TVS diode 13 V standoff, SMB (5V, 5V RF and 12V jacks)",3,2,"small part: 10 %, at least 2",DigiKey list Dec 27: no exact match for this number: pick the Littelfuse part by search
 8,"BAT54C,215",,D8-D10,Nexperia,"Schottky pair, common cathode, SOT-23",3,2,"small part: 10 %, at least 2",
-10,"BAT54A,215",,D12 D14-D16,Nexperia,"Schottky pair, common anode, SOT-23",4,2,"small part: 10 %, at least 2","reported out of stock at DigiKey on Dec 27 (review M11): check, else Mouser or an equal part"
-6,"BZX84-C4V7,215",,D11 D13,Nexperia,Zener 4.7 V SOT-23,2,2,"small part: 10 %, at least 2",
+10,"BAT54A,215",,D12 D14-D16,Nexperia,"Schottky pair, common anode, SOT-23",4,2,"small part: 10 %, at least 2",": check, else Mouser or an equal part; DigiKey list Dec 27: 0 in stock (07-Dec-2027): pick a substitute or use Mouser"
+6,"BZX84-C4V7,215",,D11 D13,Nexperia,Zener 4.7 V SOT-23,2,2,"small part: 10 %, at least 2",DigiKey list Dec 27: 0 in stock (15-Mar-2027): pick a substitute or use Mouser
 10,2N7002-7-F,,Q1-Q4,Diodes Inc.,N-channel FET 60 V SOT-23,4,2,"small part: 10 %, at least 2",
-18,RC0805FR-07100RL,,R2 R4 R8 R11 R39 R42 R45 R48,Yageo,Resistor 100 ohm 1% 0805,8,2,"small part: 10 %, at least 2",
+18,RC0805FR-07100RL,,R2 R4 R8 R11 R39 R42 R45 R48,Yageo,Resistor 100 ohm 1% 0805,8,2,"small part: 10 %, at least 2",DigiKey list Dec 27: 0 in stock (past due): pick a substitute or use Mouser
 4,RC0805FR-07261RL,311-261CRCT-ND,R3,Yageo,"Resistor 261 ohm 1% 0805, fault LED",1,2,"small part: 10 %, at least 2",
 4,RC0805FR-07576RL,311-576CRCT-ND,R5,Yageo,"Resistor 576 ohm 1% 0805, USB current limit",1,2,"small part: 10 %, at least 2",
 6,RC0805FR-071KL,,R9 R12,Yageo,Resistor 1.00 k 1% 0805,2,2,"small part: 10 %, at least 2",
@@ -26,20 +26,20 @@
 8,RC0805FR-0744K2L,,R27 R29 R32,Yageo,Resistor 44.2 k 1% 0805,3,2,"small part: 10 %, at least 2",
 4,RC0805FR-0749K9L,,R50,Yageo,Resistor 49.9 k 1% 0805,1,2,"small part: 10 %, at least 2",
 4,RC0805FR-0754K9L,,R16,Yageo,Resistor 54.9 k 1% 0805,1,2,"small part: 10 %, at least 2",
-42,RC0805FR-07100KL,,R22 R31 R34 R37 R40 R43 R46 R49 R51-R53 R55-R59 R62 R66 R70,Yageo,Resistor 100 k 1% 0805,19,4,"small part: 10 %, at least 2","reported out of stock at DigiKey on Dec 27 (review M11): check, else Mouser or an equal part"
+42,RC0805FR-07100KL,,R22 R31 R34 R37 R40 R43 R46 R49 R51-R53 R55-R59 R62 R66 R70,Yageo,Resistor 100 k 1% 0805,19,4,"small part: 10 %, at least 2",": check, else Mouser or an equal part; DigiKey list Dec 27: 0 in stock (past due): pick a substitute or use Mouser"
 4,RC0805FR-07118KL,,R35,Yageo,Resistor 118 k 1% 0805,1,2,"small part: 10 %, at least 2",
 4,RC0805FR-07150KL,,R25,Yageo,Resistor 150 k 1% 0805,1,2,"small part: 10 %, at least 2",
 6,RC0805FR-07220KL,,R61 R65,Yageo,"Resistor 220 k 1% 0805, eFuse enable divider on the 5 V jacks",2,2,"small part: 10 %, at least 2",
 6,RC0805FR-07402KL,,R64 R68,Yageo,Resistor 402 k 1% 0805,2,2,"small part: 10 %, at least 2",
-6,RC0805FR-07470KL,,R54 R69,Yageo,Resistor 470 k 1% 0805,2,2,"small part: 10 %, at least 2",
+6,RC0805FR-07470KL,,R54 R69,Yageo,Resistor 470 k 1% 0805,2,2,"small part: 10 %, at least 2",DigiKey list Dec 27: 0 in stock (12-Jan-2027): pick a substitute or use Mouser
 2,SC0917,2648-SC0917-ND,U1,Raspberry Pi,Raspberry Pi Pico H (headers fitted),1,0,no spare,footprint is through-hole
-3,TCAN330GDCNR,,U2,Texas Instruments,"CAN transceiver 3.3 V, SOT-23-8",1,1,1 spare,"reported out of stock at DigiKey on Dec 27 (review M11): check, else Mouser or an equal part"
+3,TCAN330GDCNR,,U2,Texas Instruments,"CAN transceiver 3.3 V, SOT-23-8",1,1,1 spare,": check, else Mouser or an equal part; DigiKey list Dec 27: 0 in stock (17-Jun-2027): pick a substitute or use Mouser"
 9,TPS2121RUXR,296-53410-1-ND,U3 U5 U7 U8,Texas Instruments,"Power mux, 12-VQFN-HR 2.0 x 2.5 mm",4,1,1 spare,
 3,MIC2544-1YMM-TR,MIC2544-1YMM-CT-ND,U4,Microchip,"USB current limit switch, MSOP-8",1,1,1 spare,
 3,MCP2515-I/SO,MCP2515-I/SO-ND,U6,Microchip,"CAN controller, SOIC-18 wide",1,1,1 spare,
-3,TLV70433DBVR,,U9,Texas Instruments,"LDO 3.3 V, SOT-23-5",1,1,1 spare,"reported out of stock at DigiKey on Dec 27 (review M11): check, else Mouser or an equal part"
+3,TLV70433DBVR,,U9,Texas Instruments,"LDO 3.3 V, SOT-23-5",1,1,1 spare,": check, else Mouser or an equal part; DigiKey list Dec 27: 0 in stock (31-Dec-2026): pick a substitute or use Mouser"
 3,LM4040BIM3-2.5/NOPB,,U10,Texas Instruments,"Voltage reference 2.5 V, B grade, SOT-23",1,1,1 spare,
-3,AP63203WU-7,AP63203WU-7DICT-ND,U13,Diodes Inc.,"Buck converter 3.3 V, TSOT-26",1,1,1 spare,
+3,AP63203WU-7,AP63203WU-7DICT-ND,U13,Diodes Inc.,"Buck converter 3.3 V, TSOT-26",1,1,1 spare,DigiKey list Dec 27: 0 in stock (28-Jun-2027): pick a substitute or use Mouser
 9,TPS259621DDAR,,U14-U17,Texas Instruments,"eFuse, HSOP-8 with thermal pad",4,1,1 spare,
 3,744787039,732-4524-1-ND,L1,Wurth,Inductor 3.9 uH shielded 3.8 A,1,1,1 spare,
 3,7M-16.000MAAJ-T,887-1125-1-ND,Y1,TXC,"Crystal 16 MHz, 18 pF, 3.2 x 2.5 mm",1,1,1 spare,
@@ -48,5 +48,5 @@
 4,61300611121,732-5319-ND,P3 P4,Wurth,"Header 1x6, 2.54 mm, through-hole",2,0,no spare,
 2,219-4MST,,SW1,CTS,"DIP switch, 4 position, SMD",1,0,no spare,
 10,575-4,36-575-4-ND,TP1-TP5,Keystone,"Banana jack, PCB mount",5,0,no spare,
-5,GHR-12V-S,455-1602-ND,J1 cable housing,JST,GH 12-position cable housing,2,1,"2 per cable, 1 spare",one cable per board
+5,GHR-12V-S,455-1602-ND,J1 cable housing,JST,GH 12-position cable housing,2,1,"2 per cable, 1 spare",one cable per board; DigiKey list Dec 27: 0 in stock (11-Jan-2027): pick a substitute or use Mouser
 30,AGHGH28K305,455-3074-ND,J1 cable leads,JST,"Pre-crimped GH lead, AWG 28, 305 mm",12,6,"12 per cable, 6 spare",one cable per board

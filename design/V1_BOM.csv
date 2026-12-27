@@ -5,7 +5,7 @@
 4,CHECK,C25 C27,2,"Capacitor 1 uF 50 V X7R 0805, 12 V inputs",Murata,GRM21BR71H105KA12L,,CAPC2012X135N,Top,10,0.15,1.50,Part number was a suggestion from memory
 5,OK,C18 C40 C41,3,Capacitor 10 uF 35 V X7R 1206,TDK,CGA5L1X7R1V106K160AE,445-172483-1-ND,CAPC3216X190N / FP-CGA5L-0_3-0_1-IPC_A,Top,10,0.60,6.00,
 6,OK,C19 C20 C31 C32 C34 C35 C37 C38,8,Capacitor 22 uF 10 V X7R 1206,Murata,GCM31CR71A226KE02K,490-GCM31CR71A226KE02KCT-ND,CAPC3116X180N / FP-GCM31C-0_2-e0_3_0_8-IPC_A,Top,20,0.70,14.00,
-7,OK,D1-D3,3,LED red 1206,Wurth,150120SS75000,732-1206-1-ND,LED_1206_RED,Top,8,0.20,1.60,
+7,CHECK,D1-D3,3,LED red 1206,Wurth,150120SS75000,,LED_1206_RED,Top,8,0.20,1.60,732-1206-1-ND was wrong (it is a Wurth inductor); find the number by search
 8,OK,D4,1,"TVS diode 5.0 V standoff, SMB (3V3 jack)",Littelfuse,SMBJ5.0A,,DIOM4336X265N,Top,4,0.45,1.80,"5.0 V, not SMBJ50A. The library part is named SMBJ13A; the value on the board is right"
 9,OK,D5-D7,3,"TVS diode 13 V standoff, SMB (5V, 5V RF and 12V jacks)",Littelfuse,SMBJ13A,,DIOM4336X265N,Top,8,0.45,3.60,"13 V, not SMBJ130A. D5, D6 were SMBJ5.0A until Dec 27 (changelog 78)"
 10,OK,D8-D10,3,"Schottky pair, common cathode, SOT-23",Nexperia,"BAT54C,215",,BAT54C215,Top,8,0.15,1.20,

@@ -53,7 +53,8 @@ LINES = [
      "Murata", "GCM31CR71A226KE02K", "490-GCM31CR71A226KE02KCT-ND", "P", "OK", 0.70, ""),
     # diodes, LEDs, FETs
     ("D1-D3", "LED_1206_RED", "LED red 1206",
-     "Wurth", "150120SS75000", "732-1206-1-ND", "S", "OK", 0.20, ""),
+     "Wurth", "150120SS75000", "", "S", "CHECK", 0.20,
+     "732-1206-1-ND was wrong (it is a Wurth inductor); find the number by search"),
     ("D4", "SMBJ5.0A", "TVS diode 5.0 V standoff, SMB (3V3 jack)",
      "Littelfuse", "SMBJ5.0A", "", "S", "OK", 0.45,
      "5.0 V, not SMBJ50A. The library part is named SMBJ13A; the value on the board is right"),

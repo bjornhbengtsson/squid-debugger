@@ -440,3 +440,7 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
 - 5 V JACK TVS Dec 27 (changelog #78): D5, D6 = SMBJ13A (D4 stays SMBJ5.0A), R61 / R65 = 220k (EN divider top; on 3.84 V,
   off 3.52 V). In gen_sheet2.py, board (RunTvs13), bom.py, cart. pcb_dump.txt values live on the "B|des|..|..|value" lines
   (not the C lines). V1_BOM_JLCPCB.csv and V1_ORDER.csv are stale on purpose (JLCPCB assembly is not used).
+- UPLOAD CHECKS Dec 27 (changelog #79): JLCPCB quote page (cart.jlcpcb.com/quote, file input, no sign-in) detects "4 layer board
+  of 110x61mm"; its Gerber Viewer needs a sign-in (Bjorn's), inner planes NOT yet seen. DigiKey: digikey.com/en/mylists
+  accepts the cart CSV as a guest (second file input; map columns 3/4) and shows stock; product search pages give the bot
+  check. 12 cart lines have 0 stock (list in V1_ORDERING.md section 2), substitutes NOT chosen. LED DigiKey number was wrong.

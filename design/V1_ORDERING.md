@@ -4,7 +4,7 @@ Decided Dec 27 2026: bare boards and one stencil from JLCPCB, all parts from Dig
 
 Files: [`V1_DIGIKEY_CART.csv`](V1_DIGIKEY_CART.csv) (the cart, one line per part), [`../fab/SquidDebugger_V1_gerbers.zip`](../fab/SquidDebugger_V1_gerbers.zip) (upload to JLCPCB). The review that led here is [`ORDER_READINESS_REVIEW.md`](ORDER_READINESS_REVIEW.md); its four blockers are fixed in the board and the files (changelog 71 to 75).
 
-Before ordering: look at JLCPCB's preview of the upload (two solid inner planes, outline found) and at the DigiKey cart for stock.
+Before ordering: sign in at JLCPCB and look at the inner planes in its Gerber viewer (section 1), and replace the DigiKey lines that have no stock (section 2).
 
 ## 1. PCB order at JLCPCB
 
@@ -21,6 +21,7 @@ Before ordering: look at JLCPCB's preview of the upload (two solid inner planes,
 | Via-in-pad | No filled vias. 30 vias stay in thermal pads and under the TPS2121 (U3, U5, U7, U8); the other 32 were moved off their pads on Dec 27 (changelog 71) |
 | Smallest track and gap | 0.15 mm / 0.15 mm |
 | Files | [`fab/SquidDebugger_V1_gerbers.zip`](../fab/SquidDebugger_V1_gerbers.zip): Gerber + NC drill, see [`fab/README.md`](../fab/README.md). In JLCPCB's preview check that the two inner layers are solid planes |
+| Upload check, Dec 27 | The zip was uploaded to the JLCPCB quote page: "Detected 4 layer board of 110x61mm", so the outline and all four copper layers are found and the 2D preview shows the top side correctly. The layer-by-layer Gerber viewer needs a JLCPCB sign-in: the two inner planes (negative files) are still to be looked at there. Nothing was put in a cart. |
 
 ## 2. Parts from DigiKey, 2 boards plus spares
 
@@ -28,7 +29,13 @@ Upload [`V1_DIGIKEY_CART.csv`](V1_DIGIKEY_CART.csv) on DigiKey (cart or list upl
 
 Spares: resistors, capacitors, diodes, LEDs and FETs get 10 % extra, at least 2. Each IC, the inductor and the crystal get 1 extra. The Pico, connectors, the switch and the jacks get none.
 
-Not checked on Dec 27: stock and price. DigiKey's site refuses automated access, so the cart itself is the check. 32 lines carry no DigiKey number and are matched by manufacturer part number; the Yageo resistor numbers follow the RC0805FR-07 naming rule and were not looked up one by one. The review's look-up on Dec 27 found five of these lines out of stock at DigiKey: SMBJ5.0A (now D4 only), BAT54A,215, the 100 k resistor, TCAN330GDCNR (U2) and TLV70433DBVR (U9); they are marked in the cart file. If DigiKey has no stock of a line, take the same value and package from another maker or from Mouser.
+**Stock check, Dec 27 2026** (cart uploaded as a guest list at digikey.com/en/mylists; list total $163.70 with one wrong line in it):
+
+- **37 of 51 lines in stock.**
+- **12 lines with 0 in stock** (date = DigiKey's expected date): `CL21B105KBFNNNE` 1 µF (24 May 2027), `GMK316AB7106KL-TR` 10 µF (1 Mar 2027), `GRM31CR71A226KE15L` 22 µF (10 Feb 2027), `BAT54A,215` (7 Dec 2027), `BZX84-C4V7,215` (15 Mar 2027), `RC0805FR-07100RL` and `RC0805FR-07100KL` (past due), `RC0805FR-07470KL` (12 Jan 2027), `TCAN330GDCNR` (17 Jun 2027), `TLV70433DBVR` (31 Dec 2026), `AP63203WU-7` (28 Jun 2027), `GHR-12V-S` (11 Jan 2027). Each needs a substitute (DigiKey's "View Substitutes" on the line) or Mouser. No substitute has been chosen or checked yet.
+- **2 lines not matched:** `SMBJ5.0A` and `SMBJ13A` (the bare number fits several makers). Pick the Littelfuse parts by search.
+- **1 wrong number, fixed in the files:** the LED line carried DigiKey number 732-1206-1-ND, which is a Würth inductor (744771004, $2.26 each). The number is removed; the LED is now matched by its Würth number `150120SS75000`, which was not checked for stock.
+- All other DigiKey numbers resolved to the intended manufacturer part. DigiKey's part search answers the built-in browser with a bot check, so nothing beyond the list page was looked up.
 
 | # | Order | Per board | Spares | Designators | Description | Manufacturer | Part number | DigiKey number |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -37,7 +44,7 @@ Not checked on Dec 27: stock and price. DigiKey's site refuses automated access,
 | 3 | 22 | 10 | 2 | C2 C3 C6 C23-C29 | Capacitor 1 uF 50 V X7R 0805 | Samsung | `CL21B105KBFNNNE` | - |
 | 4 | 8 | 3 | 2 | C18 C40 C41 | Capacitor 10 uF 35 V X7R 1206 | Taiyo Yuden | `GMK316AB7106KL-TR` | - |
 | 5 | 18 | 8 | 2 | C19 C20 C31 C32 C34 C35 C37 C38 | Capacitor 22 uF 10 V X7R 1206 | Murata | `GRM31CR71A226KE15L` | - |
-| 6 | 8 | 3 | 2 | D1-D3 | LED red 1206 | Wurth | `150120SS75000` | 732-1206-1-ND |
+| 6 | 8 | 3 | 2 | D1-D3 | LED red 1206 | Wurth | `150120SS75000` | - |
 | 7 | 4 | 1 | 2 | D4 | TVS diode 5.0 V standoff, SMB (3V3 jack) | Littelfuse | `SMBJ5.0A` | - |
 | 8 | 8 | 3 | 2 | D5-D7 | TVS diode 13 V standoff, SMB (5V, 5V RF and 12V jacks) | Littelfuse | `SMBJ13A` | - |
 | 9 | 8 | 3 | 2 | D8-D10 | Schottky pair, common cathode, SOT-23 | Nexperia | `BAT54C,215` | - |
