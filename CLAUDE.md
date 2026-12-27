@@ -435,3 +435,5 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   with the review's substitutions; no generator kept in tools/). V1_ORDERING.md sections: 1 PCB order, 2 DigiKey, 3 not
   bought, 4 JLCPCB assembly list (not used), 5 changes. digikey.com answers the built-in browser with a bot check: do not
   try to get past it; stock is checked by Bjorn in the cart.
+- CAN TERM Dec 27 (changelog #77): decided: NO terminator on V1; 120 ohm in a 2-pin plug on P4 pins 5/6. README section
+  "Debugging process" (Bjorn's wording; he said "we'll begin to create" it: extend that section, keep the README short).

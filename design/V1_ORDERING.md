@@ -85,6 +85,8 @@ Not checked on Dec 27: stock and price. DigiKey's site refuses automated access,
 
 M3 standoffs and screws for the four 3.2 mm holes are not in the cart: the height is not chosen.
 
+Also not in the cart file, add by search: for the CAN terminator plug (one per board, changelog 77) a 120 Ω 1 % leaded resistor and a 1x2 2.54 mm socket strip. No part numbers were looked up for these two.
+
 The J1 cable is wired pin N to pin N. Check continuity (1-1, 3-3, 12-12, and 3 open to 10) before the first rail is enabled: a mirrored cable puts +12 V on SWCLK.
 
 ## 3. Not bought
