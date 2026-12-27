@@ -340,9 +340,10 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   V1_ORDER.csv (LCSC numbers checked Dec 27; CPL file must come from Altium; D4-D6 PCB libref says SMBJ13A but they are
   SMBJ5.0A). README is now short (AHPR-Electrical-Boards style) and does not mention tools/ on purpose: keep it that way.
   The GitHub repo is PUBLIC (not private as written above). tools/pcb_check.py has a stale hard-coded PcbDoc path.
-- TOOLS REPO Dec 27: the tools were copied to their own repo github.com/bjornhbengtsson/altium-board-tools (private, no
+- TOOLS REPO Dec 27: the tools were copied to their own repo github.com/bjornhbengtsson/altium-board-tools (PUBLIC since Dec 27, no
   licence yet; paths from boardtools.toml; 142 tests; Altium side NOT run there). Bjorn's decision Dec 27: KEEP BOTH copies
-  for now. tools/ here stays the working copy for this board; do not delete it or switch this repo over unasked.
+  until the debugger is done. tools/ here stays the working copy; improve tools HERE, and carry the improvements over to
+  the new repo when the debugger is done, then remove tools/ from this repo. Not before, and not unasked.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
