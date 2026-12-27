@@ -1327,3 +1327,11 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   clearances grew 1.012 -> 1.062 mm. viapad.py check now lists 4 GND vias (C24-2, C25-2, C30-2, R28-2) whose hole edge is
   0.08 to 0.10 mm from the pad (rule 0.10): left as they are, the vias are plugged and covered by solder mask.
 - **Also:** order settings corrected to what the quote page offers (Plugged instead of Tented, Remove Mark, stencil).
+
+## 91. Parts for the CAN terminator plug (Dec 27)
+- **What:** two lines added to V1_ORDER_MOUSER.csv: Yageo MFR-25FBF52-120R (120 ohm 1 %, 1/4 W, axial) x 4 and Wurth
+  61300211821 (1x2 socket strip, 2.54 mm) x 3. The DigiKey list was uploaded and checked the same day: 44 lines, all
+  matched and in stock, 134.47 USD.
+- **Why:** the plug-in terminator of changelog 77 had no part numbers. Mouser, not DigiKey: stock at Mouser could be read
+  (24,082 and 2,766); DigiKey blocks the lookup and a Mouser order is placed anyway.
+- **Not checked:** the socket datasheet was not read; it is the mating part of the same Wurth 2.54 mm family as P4.
