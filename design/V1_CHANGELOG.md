@@ -1119,9 +1119,14 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
     the grid router (1.1-2.4 mm), 2 removed with the pad joined to a GND via already there. One old open track removed.
     Teardrops removed before and added again after. DRC 53: 5 via style (0.46/0.20 mm vias, one more than before),
     47 neck-down, 1 silk to mask; 0 unrouted / clearance / short / hole / antenna.
-  - **Still in a pad (6, all GND):** C2-2, C3-2, C30-2, C42-2, R15-2, R70-2. Each pad is walled in by power copper of
-    other nets: no via fits within 8 mm of track and no path to another GND via. Needs neighbouring copper moved, or
-    an accepted exception.
+  - The last 6 (GND at C2-2, C3-2, C30-2, C42-2, R15-2, R70-2) were walled in by other nets. Second pass, on Bjorn's
+    word ("move the power copper if you can"): the nearby run of one neighbour net was taken up, the via placed
+    0.8-2.5 mm from the pad, and the run laid again around it (viapad.py plan --rip): OV2_5V at C2, +VBUS_PROT at C3,
+    +3V3_TGT at C30 / R15 / R70, ADC_3V3 at C42. 34 old tracks out, 105 in. Short pieces of +3V3_TGT went from 1.0 to
+    0.5 mm and of +VBUS_PROT from 0.6 to 0.5 mm (class minimum at pins; 0.5 mm on 1 oz carries the 0.9 A limit).
+    **Result: viapad.py check = 0 vias in small pads** (30 remain in thermal pads / under the TPS2121, as decided).
+    DRC 54: 5 via style, 48 neck-down (one more, on a part that already had them), 1 silk to mask; 0 unrouted /
+    clearance / short / width / hole / antenna.
 - **What, tools:** new rule in routing_constraints.yaml (fab.via_hole_to_pad 0.10 mm, via_in_pad thermal_min_mm and
   allow_parts). bridge.via_in_pad_check is now a hard check (HF-VIAPAD blocks a proposal; it was a warning on the via
   centre only). pathfind keeps the via hole off the net's own pads and has Router.to_plane (pad to nearest via spot).
