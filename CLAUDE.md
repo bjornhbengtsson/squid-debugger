@@ -448,3 +448,5 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   and board keep the VALUES, only order numbers changed. OPEN: U13 AP63203WU-7 has no authorized stock anywhere seen
   (DigiKey says Jun 2027); GHR-12V-S; U2 only at Mouser. Stock source when DigiKey / Mouser block the browser: findchips.com
   (fetch /search/PART works from the built-in browser). Claude in Chrome was not connected to this account on Dec 27.
+- U13 Dec 27 (changelog #81): AP63203WU-7 comes from LCSC (C780769, 75 in stock Dec 27), a third order next to DigiKey and
+  Mouser. No drop-in from another maker was found or checked (FB tied to output: fixed 3.3 V parts only).
