@@ -456,3 +456,11 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   28 A). D4 SMBJ5.0A stays Littelfuse (Mouser has it; DigiKey needs it picked by search).
 - ORDER FILES Dec 27 (changelog #84): design/V1_ORDER_DIGIKEY.csv (was V1_DIGIKEY_CART.csv), V1_ORDER_MOUSER.csv, V1_ORDER_LCSC.csv
   = one upload list per seller; edit these by hand (no generator). LCSC: U13 C780769, GHR-12V-S C489720 (24,575 in stock).
+- TITLE BLOCKS Dec 27 (changelog #85): tools/titleblock.py fills the title block of all six sheets IN PLACE (values in its
+  COMMON / SHEETS tables; --dry shows changes; idempotent). Run it after any gen_sheet1.py / gen_sheet2.py run. Bjorn
+  HAND-TIDIED the sheets in Altium on Dec 27 (commit a520f56): do NOT regenerate sheets unasked any more; patch in place.
+  Altium reloads a changed SchDoc by itself when it has no unsaved edits. A parameter with value " " shows as unresolved.
+- A365 Dec 27 14:06: the server-linked folder is C:\Users\Public\Documents\Altium\Debugging Board V1 (NOT under OneDrive). It
+  still held the Oct 26 two-sheet V0 state (the Nov 27 copy was never saved to the server). hardware/ copied over it again
+  (robocopy /E, without History / Project Outputs / __Previews / Project Logs); backup beside it: "... backup before V1 copy
+  20261227_1410". Bjorn clicks Save to Server on THAT project; never on hardware/.
