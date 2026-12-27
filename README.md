@@ -107,6 +107,15 @@ The front and back pictures were taken before routing.
 | Mounting holes | 4x M3 (3.2 mm) on a 51 x 100 mm rectangle |
 | Thickness | 1.6 mm |
 
+## Changes from V0
+
+- **Power fixed:** in V0 the 3.3 V and 5 V mux outputs never reached J1; in V1 every rail has its own TPS2121 mux (bench supply first, USB backup on 3.3 V and 5 V).
+- **Protection added:** each bench rail has a 0.9 A eFuse with an overvoltage clamp and a TVS diode.
+- **Rail control added:** every rail is off until the Pico or a DIP switch turns it on, and the Pico measures the 3.3 V, 5 V and 12 V outputs.
+- **USB power fixed:** V0 used the active-low MIC2544-2 with its enable pin tied high, so USB power never reached the board; V1 uses the active-high MIC2544-1.
+- **Back-powering fixed:** V0 ran the CAN chips from the target's 3.3 V on J1; V1 runs them from the Pico's own 3.3 V, and series resistors on the debug lines limit the current a live target can push into an unpowered Pico.
+- **New board:** 161 components on a 61 x 110 mm four-layer board (SIG-GND-GND-SIG), fully routed.
+
 ## Documentation
 
 1. [Overview](docs/01-overview.md): blocks, connectors, Pico pin map
