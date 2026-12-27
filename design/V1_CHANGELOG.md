@@ -1184,3 +1184,15 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Not checked:** how JLCPCB reads the negative plane files and the outline: look at its preview after upload.
 - **Alternatives:** keep the files local; attach the zip to a GitHub release. Gerber X2 was not used: plain RS-274X with
   Altium's standard extensions is the safer choice for the fab's reader.
+
+## 76. Ordering rebuilt around a DigiKey cart for 2 boards (Dec 27)
+- **What:** design/V1_DIGIKEY_CART.csv (50 lines, 429 pieces: 48 part lines + J1 cable housing and leads) and
+  design/V1_ORDERING.md rewritten: JLCPCB = 5 bare boards + stencil, DigiKey = all parts, hand soldering. The JLCPCB
+  assembly list stays in the document as "not used".
+- **Spares:** resistors, capacitors, diodes, LEDs, FETs 10 %, at least 2; ICs, inductor, crystal 1; Pico, connectors,
+  switch, jacks none.
+- **Part choices carried over from the review:** Pico H SC0917, P2 Wurth 61300211121, one 1 uF 50 V line
+  (CL21B105KBFNNNE), 10 uF Taiyo Yuden GMK316AB7106KL-TR, 22 uF Murata GRM31CR71A226KE15L, Y1 7M-16.000MAAJ-T.
+- **Why:** Bjorn's decisions Dec 27: parts for 2 boards, DigiKey in one cart, Mouser as backup.
+- **Not checked:** DigiKey stock and price (the site refuses automated access); 31 lines have no DigiKey number and are
+  matched by manufacturer part number in the upload.

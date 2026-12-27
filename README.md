@@ -16,8 +16,8 @@ Bench and flight debugger for **SquidSat**, the modular 3U CubeSat of the Sun De
 ## BOM and ordering
 
 - [`design/V1_ORDERING.md`](design/V1_ORDERING.md): what to buy and where, with the JLCPCB order settings
-- [`design/V1_BOM_JLCPCB.csv`](design/V1_BOM_JLCPCB.csv): the BOM file for JLCPCB assembly
-- [`design/V1_ORDER.csv`](design/V1_ORDER.csv): every line with quantities, as a spreadsheet
+- [`design/V1_DIGIKEY_CART.csv`](design/V1_DIGIKEY_CART.csv): the DigiKey cart, parts for 2 boards plus spares
+- [`fab/`](fab/): Gerber and drill files for the board order
 
 ## Schematic
 
