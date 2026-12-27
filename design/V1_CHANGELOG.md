@@ -1093,3 +1093,181 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **What:** docs/img/pcb_3d.gif (15.3 s Altium flythrough, re-recorded by Bjorn Dec 2; cropped to the viewport below the hover info box, 760 px, 12 fps, 128 colours, 4.7 MB) at the top of README.md.
 - **Why:** the repo front page showed no picture of the board.
 - **Alternatives:** an mp4 in the repo (GitHub README shows it only as a link, not inline); an uploaded-attachment video URL (only works through the GitHub web editor).
+
+## 70. Order-readiness review, JLCPCB ordering table, shorter README (Dec 27)
+- **What:** design/ORDER_READINESS_REVIEW.md (verdict NO-GO, 4 blockers, 16 major items, draft debug-port spec).
+  design/V1_ORDERING.md + V1_BOM_JLCPCB.csv + V1_ORDER.csv: one line per part with LCSC numbers for JLCPCB assembly,
+  hand-fit DigiKey parts, PCB order settings. README rewritten in the style of the AHPR-Electrical-Boards repo; the
+  tools are no longer mentioned on the front page (they stay in tools/, and docs/05 and docs/09 still describe them).
+- **Why:** Bjorn asked for a review before ordering, for an ordering table for JLCPCB, and for a shorter front page.
+- **Parts changed in the ordering table (not yet in the schematic or V1_BOM.csv):** Y1 to YXC X322516MRB4SI (the TXC
+  code 7M-16.000MAHL-T does not exist), U1 to Pico H SC0917, P2 to Wurth 61300211121, substitutes for out-of-stock
+  capacitors and LEDs, JLCPCB Basic resistors. Table in V1_ORDERING.md section 6.
+- **Alternatives:** order parts from DigiKey and solder by hand (V1_BOM.csv has those numbers); JLCPCB top side only.
+- **No design file was changed.** Nothing in hardware/ was saved.
+
+## 71. Order blockers: TP4 mask, paste rule, crystal, vias out of pads (Dec 27)
+- **Decisions (Bjorn, Dec 27):** the team solders by hand with a stencil and a reflow oven, so the paste layer must be
+  right. Parts come from DigiKey in one cart, Mouser as backup. Vias follow the EPS board: allowed under the TPS2121
+  (U3, U5, U7, U8) and in thermal pads, not in other pads; no filled vias.
+- **What, board (saved locally, not to the server):**
+  - TP4 pad: solder-mask and paste expansion back to "from rule" (the mask was a manual -99999 mil = no opening).
+  - Rule PasteMaskExpansion: +10 mil -> 0 (stencil opening = pad).
+  - Y1 comment 7M-16.000MAHL-T (does not exist) -> TXC 7M-16.000MAAJ-T (DigiKey 887-1125-1-ND), also in the schematic,
+    the sheet-1 templates, tools/bom.py and V1_BOM.csv.
+  - 32 vias sat in or cut into small pads. 26 fixed: 18 moved 0.05-0.25 mm beside the pad with a stub, 6 re-routed by
+    the grid router (1.1-2.4 mm), 2 removed with the pad joined to a GND via already there. One old open track removed.
+    Teardrops removed before and added again after. DRC 53: 5 via style (0.46/0.20 mm vias, one more than before),
+    47 neck-down, 1 silk to mask; 0 unrouted / clearance / short / hole / antenna.
+  - The last 6 (GND at C2-2, C3-2, C30-2, C42-2, R15-2, R70-2) were walled in by other nets. Second pass, on Bjorn's
+    word ("move the power copper if you can"): the nearby run of one neighbour net was taken up, the via placed
+    0.8-2.5 mm from the pad, and the run laid again around it (viapad.py plan --rip): OV2_5V at C2, +VBUS_PROT at C3,
+    +3V3_TGT at C30 / R15 / R70, ADC_3V3 at C42. 34 old tracks out, 105 in. Short pieces of +3V3_TGT went from 1.0 to
+    0.5 mm and of +VBUS_PROT from 0.6 to 0.5 mm (class minimum at pins; 0.5 mm on 1 oz carries the 0.9 A limit).
+    **Result: viapad.py check = 0 vias in small pads** (30 remain in thermal pads / under the TPS2121, as decided).
+    DRC 54: 5 via style, 48 neck-down (one more, on a part that already had them), 1 silk to mask; 0 unrouted /
+    clearance / short / width / hole / antenna.
+- **What, tools:** new rule in routing_constraints.yaml (fab.via_hole_to_pad 0.10 mm, via_in_pad thermal_min_mm and
+  allow_parts). bridge.via_in_pad_check is now a hard check (HF-VIAPAD blocks a proposal; it was a warning on the via
+  centre only). pathfind keeps the via hole off the net's own pads and has Router.to_plane (pad to nearest via spot).
+  tools/pcbdoc.py reads pads / vias / tracks from the saved PcbDoc. tools/route/viapad.py check | plan writes
+  route_session/via_moves.txt for board_setup.pas RunMoveVias (V move, R remove, N extra via, X drop old track,
+  T new track; one undo). RunOrderProbe / RunOrderFixes for the TP4, paste and Y1 fixes. 149 tests.
+- **Why:** the four blockers of the order review (#70) and the via-in-pad finding.
+- **Alternatives:** filled and capped vias (cost, not used on the other SquidSat boards); leave all 61 in place.
+- **Not done yet:** fabrication outputs (Gerber, drill, stencil layers), ordering table rebuilt for DigiKey.
+- **Review of the re-laid copper (Dec 27, later):** the six spots were drawn from the saved board (before / after) and
+  read by eye. R70, C30, C2: clean. Found and fixed by hand (X / T lines through RunMoveVias):
+  - R15: the +3V3_TGT feed from U3-1 had come out 0.5 mm wide for about 8 mm. Laid again 1.0 mm wide, one run at
+    x = 4.83 mm, 0.16 mm clear of the new GND via.
+  - C3: the router had left four overlapping +VBUS_PROT paths to U5-2. One path kept.
+  - 14 exact duplicate tracks removed (+VBUS_PROT 6, OV2_5V 4, +3V3_TGT 3, ADC_3V3 1).
+  - C42: ADC_3V3 loops around the new GND via (the GND stub has to cross above C42-1). Left: 0.2 mm filter node.
+  Widths now: +3V3_TGT 70.6 mm at 0.5 / 67.2 mm at 1.0 (before today 70.3 / 66.5); +VBUS_PROT 2.7 mm at 0.5.
+- **0.5 mm against the 0.9 A limit (IPC-2221 outer layer, 1 oz, I = 0.048 dT^0.44 A^0.725, A in mil^2):**
+  0.5 mm = 27.1 mil^2 -> 1.45 A for 10 C rise; at the eFuse maximum 0.97 A the rise is 4.0 C; at the TPS2121 worst
+  case 1.65 A it is 13.5 C. Resistance 0.98 mOhm per mm -> 0.95 mV per mm at 0.97 A. 0.6 mm +VBUS_PROT at 0.48 A: 0.6 C.
+  DRC unchanged at 54 (0 unrouted / clearance / short / width / antenna); viapad.py check = 0.
+
+## 72. Layer stack in the board file = JLC04161H-7628 (Dec 27)
+- **What:** board_setup.pas RunStack7628 set the stack in hardware/DebugBoard.PcbDoc: Top 1 oz / 7628 prepreg 0.21 mm
+  (er 4.4) / L2 0.5 oz / FR-4 core 1.065 mm (er 4.6) / L3 0.5 oz / 7628 0.21 mm / Bottom 1 oz. Read back from the saved
+  file: 1.615 mm with solder mask. It was 2.8 mil prepreg / 59 mil core / 1 oz inner, about 1.78 mm (review item M15).
+- **Why:** Bjorn's decision in the order review: the file, design/V1_LAYOUT.md and the JLCPCB order should say the same.
+- **Alternatives:** leave the file and pick the stack on the order form only; order the 1.78 mm stack as a custom build.
+- No copper changed. DRC was not run again after this (the rules do not depend on the stack).
+
+## 73. JLCPCB order-number mark under the Pico (Dec 27)
+- **What:** board_setup.pas RunJlcMark put the free text `JLCJLCJLCJLC` on the top silkscreen, 1.0 mm high, 0.15 mm stroke,
+  centred at (30.5, 91.55) mm, box 24.5 to 36.5 mm wide: between the Pico's pin rows, no pad there and no via within 1.3 mm.
+  Order with "Specify a location" so JLCPCB prints its order number on this text.
+- **Why:** Bjorn's decision: the number must not land on the bottom artwork, logo or title; the Pico covers this spot.
+- **Alternatives:** pay for "Remove order number"; let JLCPCB choose the place.
+- DRC unchanged at 54. Board saved locally.
+
+## 74. Five small GND vias brought up to 0.52 / 0.25 mm (Dec 27)
+- **What:** the five 0.458 / 0.203 mm GND vias (near U3 at (9.63, 48.88), (9.65, 46.48), (12.83, 48.39), (17.65, 48.01) and
+  near C2 at (54.29, 60.93) mm) are 0.52 / 0.25 mm now. Two stayed in place; three were nudged by 0.04 to 0.05 mm to keep
+  0.15 mm clearance, with their four GND stubs laid to the new centre. Tightest: the via under U3 pin 12, 0.154 mm to the
+  OV2_3V3 bottom track and 0.155 mm to the +3V3_TGT via.
+- **Why:** Bjorn's decision: one minimum via size on the board; the via rule (hole >= 0.25, diameter >= 0.50 mm) is met.
+- **Alternatives:** relax the rule to 0.45 / 0.20 mm; leave the five DRC items.
+- DRC 54 -> 49 (48 SMD neck-down, 1 silk to mask); via style 0. viapad.py check = 0. Board saved locally.
+
+## 75. Fabrication files in fab/ (Dec 27)
+- **What:** Gerber (RS-274X, mm, 4:4) and NC drill files generated in Altium (File > Fabrication Outputs) and copied to the
+  tracked folder `fab/` with a zip for JLCPCB and a README. 4 copper layers (the two planes are negative files .GP1 / .GP2),
+  mask, paste, silkscreen, outline (Altium's profile .GM, renamed .GKO), drill.
+- **Why:** blocker B1 of the order review: no fabrication data existed. Bjorn's decision: commit them in fab/.
+- **Checked:** 464 drill hits = 464 holes in the board file (position and size); 237 + 196 paste openings = one per SMD pad;
+  every layer drawn with pygerber and looked at; TP4 has its mask opening on both sides.
+- **Not checked:** how JLCPCB reads the negative plane files and the outline: look at its preview after upload.
+- **Alternatives:** keep the files local; attach the zip to a GitHub release. Gerber X2 was not used: plain RS-274X with
+  Altium's standard extensions is the safer choice for the fab's reader.
+
+## 76. Ordering rebuilt around a DigiKey cart for 2 boards (Dec 27)
+- **What:** design/V1_DIGIKEY_CART.csv (50 lines, 429 pieces: 48 part lines + J1 cable housing and leads) and
+  design/V1_ORDERING.md rewritten: JLCPCB = 5 bare boards + stencil, DigiKey = all parts, hand soldering. The JLCPCB
+  assembly list stays in the document as "not used".
+- **Spares:** resistors, capacitors, diodes, LEDs, FETs 10 %, at least 2; ICs, inductor, crystal 1; Pico, connectors,
+  switch, jacks none.
+- **Part choices carried over from the review:** Pico H SC0917, P2 Wurth 61300211121, one 1 uF 50 V line
+  (CL21B105KBFNNNE), 10 uF Taiyo Yuden GMK316AB7106KL-TR, 22 uF Murata GRM31CR71A226KE15L, Y1 7M-16.000MAAJ-T.
+- **Why:** Bjorn's decisions Dec 27: parts for 2 boards, DigiKey in one cart, Mouser as backup.
+- **Not checked:** DigiKey stock and price (the site refuses automated access); 31 lines have no DigiKey number and are
+  matched by manufacturer part number in the upload.
+
+## 77. CAN terminator = plug on P4; "Debugging process" section (Dec 27)
+- **What:** no terminator on the V1 board. A 120 ohm resistor in a 2-pin socket plugs onto P4 pins 5 and 6 (CAN_L, CAN_H).
+  README has a new section "Debugging process" with one table row per use case (bare board without terminator, board with
+  its own terminator, live stack, no PC, USB only); docs/07 7.3 and docs/06 updated.
+- **Why:** Bjorn's decision (review M4): OBC Rev2 plus the debugger has no terminator; the plug needs no board change and
+  keeps the fab files final.
+- **Alternatives:** 120 ohm with a solder jumper or with a header and shunt on the board (top side above P4 has room;
+  kept for a V2); no terminator.
+
+## 78. 5 V jacks tolerate a 12 V lead: D5, D6 = SMBJ13A, R61, R65 = 220 k (Dec 27)
+- **What:** D5 (+5V_PSU) and D6 (+5V_RF_PSU) SMBJ5.0A -> SMBJ13A; eFuse enable dividers R61 / R65 100 k -> 220 k (over
+  R62 / R66 100 k). Same footprints: values only, in gen_sheet2.py (sheets 2 and 6 regenerated, verify_gen 115/115), in
+  the board file (board_setup.pas RunTvs13), bom.py / V1_BOM.csv, the DigiKey cart and docs 02 / 03.
+- **Why:** review M9, Bjorn's decision. A 12 V lead in a 5 V jack made the SMBJ5.0A conduct (breakdown 6.4-7.0 V) at about
+  9 W until it failed. SMBJ13A (breakdown 14.4-15.9 V) does not conduct at 12 V.
+- **Math (TPS2596 datasheet SLVSET8A):** divider k = 100 / (220 + 100) = 0.3125. V_UVLO rising 1.20 V (1.18-1.22) ->
+  on at 1.20 / k = 3.84 V (3.78-3.90). Falling 1.10 V (1.08-1.13) -> off at 3.52 V (3.46-3.62). EN pin at the 21.5 V
+  clamp: 21.5 x k = 6.7 V; at 12 V steady: 3.75 V. With 100 k / 100 k the EN pin would see 10.75 V at the clamp.
+- **Cost:** margin on the eFuse IN pin (21 V abs max) during a surge: clamp 21.5 V at the full rated pulse (27.9 A)
+  instead of 9.2 V; about 5 V of margin at a few amps. Same as the 12 V rail (D7). The target is protected by the eFuse
+  output clamp (5.7 V, 5 us) and the mux OV (5.75 V) as before.
+- **Alternatives:** keep SMBJ5.0A and replace the diode after a mistake; procedure only. The 3V3 jack has no such fix.
+- No copper or silkscreen changed: fab files stay valid. V1_BOM_JLCPCB.csv / V1_ORDER.csv (not used) were not updated.
+
+## 79. Upload checks at JLCPCB and DigiKey (Dec 27)
+- **What:** fab zip uploaded to the JLCPCB quote page; DigiKey cart uploaded as a guest list. Results written into
+  V1_ORDERING.md sections 1 and 2 and the Note column of V1_DIGIKEY_CART.csv. LED D1-D3: wrong DigiKey number removed
+  (732-1206-1-ND is a Wurth inductor) in bom.py, V1_BOM.csv, the cart and the ordering table.
+- **Result:** JLCPCB: "Detected 4 layer board of 110x61mm"; the Gerber viewer needs a sign-in, so the negative inner
+  planes are not yet seen. DigiKey: 37 of 51 lines in stock, 12 with 0 in stock, SMBJ5.0A / SMBJ13A not matched by the
+  bare number.
+- **Open:** substitutes for the 12 lines; inner planes in the viewer. No order placed, nothing put in a cart.
+
+## 80. Substitutes for parts without DigiKey stock (Dec 27)
+- **What:** eight generic lines in the DigiKey cart changed to in-stock equivalents (table in V1_ORDERING.md section 2):
+  1 uF -> TDK C2012X7R1H105K085AC, 10 uF -> Samsung CL31B106KLHNNNE, 22 uF -> Samsung CL31B226KPHNNNE, BAT54A -> onsemi
+  BAT54ALT1G, 4.7 V zener -> onsemi BZX84C4V7LT1G, 100 k / 470 k / 100 ohm -> Yageo AC0805FR-07 series. U9 -> TLV70433DBVT
+  (same part, small reel). bom.py / V1_BOM.csv follow for the diodes, resistors and U9.
+- **Why:** 12 cart lines had no DigiKey stock. Rule agreed with Bjorn: same value, same or better tolerance and voltage,
+  same package, X7R stays X7R, known maker.
+- **Not done:** no substitute datasheet opened (values from distributor descriptions). U13 AP63203WU-7 has no stock at any
+  authorized distributor seen; J1 housing GHR-12V-S and U2 TCAN330GDCNR (Mouser, 71) are open; SMBJ13A maker open.
+
+## 81. U13 buck converter: same part from LCSC (Dec 27)
+- **What:** AP63203WU-7 stays. It is bought at LCSC (C780769, 75 in stock, $1.45) instead of DigiKey. Cart note and
+  ordering table changed; no schematic or board change.
+- **Why:** no stock at DigiKey (June 2027), Mouser, Newark, TME, Future; the automotive twin AP63203QWU-7 is out too.
+- **Alternatives:** a different converter. Rejected for now: FB is tied to the output on the board, so only a fixed 3.3 V
+  part with the same six-pin order drops in; the adjustable AP63200 / AP63201 would give 0.8 V. No other maker checked.
+  Leaving U13 off the board (bench jacks still work) is the fallback.
+
+## 82. J1 pinout: ordered as built, port is v1.0-draft (Dec 27)
+- **What:** Bjorn's decision: V1 is ordered with the J1 pin order as it is. README and docs/01 now call the port
+  "v1.0-draft" and tell board designers not to copy it before v1.1 is agreed. No board, silkscreen or schematic change.
+- **Why:** nothing mates with J1 yet and P3 / P4 carry the same signals, so V1 works as a bench tool either way; a re-route
+  now would hold the order for a decision that needs Alex.
+- **Open for v1.1 (review M1, M2, M3, M5):** 12 V between two 5 V pins, two ground pins for four rails, cable definition,
+  UART and BOOT. Cost of deciding later: a debugger revision or an adapter cable if v1.1 differs.
+
+## 83. D5-D7: Bourns SMBJ13A (Dec 27)
+- **What:** the 13 V TVS diodes are bought from Bourns (Mouser 652-SMBJ13A) instead of Littelfuse. Cart, bom.py /
+  V1_BOM.csv, ordering table, datasheet list. Same footprint (DO-214AA), no schematic or board change.
+- **Why:** Littelfuse SMBJ13A has no stock at Mouser and DigiKey did not match the bare number; Bjorn chose Bourns.
+- **Check (Bourns SMBJ datasheet, electrical table):** V_RWM 13 V, V_BR 14.4-15.9 V at 1 mA, I_R 1 uA, V_C 21.5 V at
+  28.0 A (10/1000 us), 600 W. Identical to the values used in changelog 78, so the margin to the eFuse (21 V abs max)
+  is unchanged: nil at the full rated pulse, about 5 V at a few amps.
+
+## 84. One order file per seller (Dec 27)
+- **What:** design/V1_DIGIKEY_CART.csv renamed to V1_ORDER_DIGIKEY.csv and split: V1_ORDER_MOUSER.csv (U2 TCAN330GDCNR,
+  U9 TLV70433DBVT, D4 SMBJ5.0A, D5-D7 Bourns SMBJ13A, 100 ohm AC0805FR-07100RL) and V1_ORDER_LCSC.csv (U13 AP63203WU-7
+  C780769, J1 cable housing GHR-12V-S C489720). README and V1_ORDERING.md link the three files.
+- **Why:** Bjorn's decision; the parts DigiKey lacks or does not match are bought where they are in stock, and each file
+  uploads as is.
+- **Not checked:** Mouser's own site (stock and order numbers come from Findchips); DigiKey stock of the LED.

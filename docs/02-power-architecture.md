@@ -118,13 +118,13 @@ flowchart LR
 
 ## 2.7 Input protection and decoupling
 
-- **TVS** on each banana input: D4–D6 SMBJ5.0A on 3V3 / 5V / 5V RF and D7 SMBJ13A on 12V. These absorb hot-plug and
+- **TVS** on each banana input: D4 SMBJ5.0A on 3V3 and D5–D7 SMBJ13A on 5V / 5V RF / 12V. These absorb hot-plug and
   ESD spikes. Checked per diode against the part right behind it (the eFuse, 21 V absolute maximum):
 
   | Diode | Rail | Stand-off V_RWM | Breakdown V_BR | Clamp V_C at full pulse | Verdict |
   |---|---|---|---|---|---|
   | D4 SMBJ5.0A | 3V3 | 5.0 V | 6.40–7.00 V | 9.2 V | no leakage at 3.3 V; clamp far below 21 V. The eFuse then clamps its output at 3.8 V. |
-  | D5, D6 SMBJ5.0A | 5V, 5V RF | 5.0 V | 6.40–7.00 V | 9.2 V | fine up to a 5.0 V supply (do not set the PSU above 5.0 V). eFuse output clamp 5.7 V. |
+  | D5, D6 SMBJ13A | 5V, 5V RF | 13.0 V | 14.4–15.9 V | 21.5 V | changed from SMBJ5.0A on Dec 27 2026: a 12 V lead in a 5 V jack no longer burns the diode (it used to conduct at 6.4–7.0 V, about 9 W). The eFuse clamps its output at 5.7 V within 5 µs and the mux turns off at 5.75 V, so the target is protected as before. A hot-plug spike on 5 V (about 10 V) is below breakdown and far below the eFuse's 21 V. Enable divider R61 / R65 = 220 k over 100 k: on at 3.84 V, off at 3.52 V, EN pin 6.7 V at the 21.5 V clamp. |
   | D7 SMBJ13A | 12V | 13.0 V | 14.4–15.9 V | 21.5 V | V_C is quoted at 27.9 A. A hot-plug spike is a few amps, where the clamp is ≈ 16–17 V: inside 21 V. The margin at full rated pulse is nil (open item: SMBJ12A clamps at 19.9 V). |
 
   (SMBJ3.3A doesn't exist from a reputable maker, which is why 3V3 uses the SMBJ5.0A.)

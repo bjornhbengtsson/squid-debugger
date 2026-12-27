@@ -103,7 +103,7 @@ For U7 and U8, one BAT54A provides both diodes: one cathode goes to OV1 and the 
 - SW1: 4-position SMD DIP switch, each position from `DIS_x` to GND.
 
 **Banana inputs.**
-- TVS: **SMBJ5.0A ×3** (3V3, 5V, 5V_RF) and SMBJ13A (12V), all Littelfuse. SMBJ3.3A was dropped Nov 26: only no-name
+- TVS: SMBJ5.0A (3V3) and **SMBJ13A ×3** (5V, 5V_RF, 12V), all Littelfuse (5 V jacks changed from SMBJ5.0A on Dec 27 2026, changelog 78; eFuse EN top resistor 220 k there). SMBJ3.3A was dropped Nov 26: only no-name
   makers, with no Altium models. On 3V3, SMBJ5.0A gives V_BR ≥ 6.4 V (no conduction even with 5 V plugged in) and
   clamps ≤ 9.2 V. That clamp is safe for TPS2121 IN (24 V abs) and OV1 (2.55 V), and PR1 is covered by the 4.7 V zener (item 5).
 - 1 µF on each input.
@@ -169,7 +169,7 @@ Read from the vendor PDFs. "OK" means the schematic or plan matches the datashee
 | BAT54A / BAT54C | Pinout | **Not verified** (Nexperia PDF blocked). The plan assumes A = common anode (DIS → OV1/OV2) and C = common cathode (VAUX OR). Check against the chosen part's datasheet. |
 | Raspberry Pi Pico (RP-008307-DS-3) | VBUS = micro-USB pin 1 (then Schottky → VSYS), 3V3 out "keep load < 300 mA", ADC_VREF = filtered 3V3, 3V3_EN 100 k pull-up to VSYS | **OK.** U4 on VBUS and the CAN chips on 3V3 (≈ tens of mA) are fine. |
 | RP2040 (RP-008371-DS-2, §5.5.3) | IOVDD 3.3 V: VIH ≥ 2.0 V, VOH ≥ 2.62 V at the selected drive (2/4/8/12 mA, default 4), VOL ≤ 0.5 V, pull-ups 50–80 kΩ, **V_PIN abs max = IOVDD + 0.5 V** | **Not 5 V tolerant, and not safe to drive while the Pico is unpowered** (IOVDD = 0 → 0.5 V max). This affects every J1 signal a powered target drives back (UART_RX, SWO, SWDIO, MCU_RESET); see issue 4. ADC inputs must not exceed IOVDD. |
-| Crystal Y1 7M-16.000MAHL-T | Load capacitance | **Not checked.** C7/C8 = 22 pF assumes C_L ≈ 12–18 pF. Check the TXC datasheet (C_load ≈ 2·(C_L − ~4 pF)). |
+| Crystal Y1 7M-16.000MAAJ-T (TXC 7M, Rev 1.09) | Load capacitance 18 pF (code J) | **OK (Dec 27).** C7/C8 = 22 pF in series = 11 pF, plus 3–5 pF stray = 14–16 pF: slightly under 18 pF, estimated pull +10 to +20 ppm, far inside the MCP2515 tolerance. The earlier code 7M-16.000MAHL-T does not exist (no load code "L"). |
 
 ### Issues found in the current schematic (sheet 1)
 1. **[DONE: R6/R7 = 2.2 kΩ] UART LEDs load the lines.** D2/D3 have 260 Ω to GND straight on UART_TX and UART_RX. Each draws ≈5–6 mA

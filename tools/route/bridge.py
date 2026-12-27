@@ -275,23 +275,44 @@ def pad_dist(seg, pad: dict) -> float:
     return seg_seg_dist(seg, core) - r
 
 
-def via_in_pad_check(prop: dict, obstacles: list[dict]) -> tuple[str, str] | None:
-    """Warning (not a block): a proposed via inside a surface-mount pad of its own net. Vias in pads wick solder
-    away during assembly unless they are filled and capped. Thermal pads (both sides >= 2 mm) are excluded: the
-    ground-via planner puts vias in them on purpose. None when there is nothing to report."""
-    hits = []
+def via_pad_rule(constraints: dict | None) -> tuple[float, float, set[str]]:
+    """(hole-to-pad distance in mils, thermal pad side in mm, parts whose pads may carry vias) from the constraints."""
+    c = constraints or {}
+    vip = c.get("via_in_pad") or {}
+    return (float((c.get("fab") or {}).get("via_hole_to_pad", 0.10)) / MIL, float(vip.get("thermal_min_mm", 2.0)),
+            set(vip.get("allow_parts") or []))
+
+
+def via_pad_exempt(pad: dict, thermal_mm: float, allow_parts: set[str]) -> bool:
+    """A pad that may carry vias: a thermal pad (both sides >= thermal_mm) or a pad of an allowed part."""
+    x1, y1, x2, y2 = pad["box"]
+    return min(x2 - x1, y2 - y1) * MIL >= thermal_mm or pad.get("des") in allow_parts
+
+
+def via_in_pad_check(prop: dict, obstacles: list[dict], constraints: dict | None = None) -> tuple[str, str] | None:
+    """HARD check since Dec 27 (it was a warning, and only looked at the via centre): the HOLE of a proposed via may
+    not come closer than fab.via_hole_to_pad to any surface-mount pad, of its own net or another. The boards are
+    reflowed with a stencil, and a hole in or clipping a pad wicks the solder away. Exempt (via_in_pad in the
+    constraints): thermal pads, where the ground-via planner puts vias on purpose, and the parts listed there
+    (the TPS2121 muxes). None when there is nothing to report."""
+    limit, thermal_mm, allow = via_pad_rule(constraints)
+    hits = {}
     for v in prop.get("vias") or []:
+        seg = (v["x"], v["y"], v["x"], v["y"])
         for pad in obstacles:
-            if pad["net"] != v.get("n") or pad["layer"] not in ("Top Layer", "Bottom Layer"):
+            if pad["layer"] not in ("Top Layer", "Bottom Layer") or not pad.get("des"):
                 continue
-            x1, y1, x2, y2 = pad["box"]
-            if min(x2 - x1, y2 - y1) * MIL >= 2.0:
+            if via_pad_exempt(pad, thermal_mm, allow):
                 continue
-            if x1 <= v["x"] <= x2 and y1 <= v["y"] <= y2:
-                hits.append(f"{pad['des']}-{pad['pad']}")
+            d = pad_dist(seg, pad) - float(v.get("h", 0)) / 2
+            if d < limit - 0.01:
+                key = f"{pad['des']}-{pad['pad']}"
+                hits[key] = min(hits.get(key, 1e9), d)
     if not hits:
         return None
-    return "warn", f"via in pad: {', '.join(sorted(set(hits))[:4])} (prefer a via beside the pad)"
+    listed = sorted(hits.items(), key=lambda kv: kv[1])
+    text = ", ".join(f"{k} ({'in the pad' if d < 0 else f'{d * MIL:.2f} mm'})" for k, d in listed[:4])
+    return "fail", f"via hole in or closer than {limit * MIL:.2f} mm to a pad: {text} (put the via beside the pad)"
 
 
 def clearance_check(prop: dict, obstacles: list[dict], dump: dict | None, constraints: dict) -> tuple[str, str]:

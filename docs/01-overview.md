@@ -32,6 +32,8 @@ flowchart LR
 
 JST-GH 12-pin (BM12B-GHS-TBT), 1 A per contact. P3 (power) and P4 (signals) are 2.54 mm breakouts of the same pins.
 
+The pin order is **v1.0-draft**: it is what V1 is built with, and it is not yet the SquidSat standard. Do not copy it onto a new board before v1.1 is agreed (open points: 12 V between two 5 V pins, two ground pins for four rails, no UART or BOOT pin). See section 7 of [the order review](../design/ORDER_READINESS_REVIEW.md).
+
 | Pin | Net | Direction (debugger → target) |
 |---|---|---|
 | 1 | `+3V3_TGT` | power out |
