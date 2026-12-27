@@ -37,6 +37,25 @@ Spares: resistors, capacitors, diodes, LEDs and FETs get 10 % extra, at least 2.
 - **1 wrong number, fixed in the files:** the LED line carried DigiKey number 732-1206-1-ND, which is a Würth inductor (744771004, $2.26 each). The number is removed; the LED is now matched by its Würth number `150120SS75000`, which was not checked for stock.
 - All other DigiKey numbers resolved to the intended manufacturer part. DigiKey's part search answers the built-in browser with a bot check, so nothing beyond the list page was looked up.
 
+**Mouser, Dec 27 2026** (read through the Findchips aggregator, because mouser.com refuses the built-in browser; numbers are Findchips' copy of Mouser's stock, not Mouser's own page):
+
+| Part without DigiKey stock | Mouser stock | Mouser number / what to take |
+|---|---|---|
+| `TCAN330GDCNR` (U2) | 71 | 595-TCAN330GDCNR |
+| `RC0805FR-07100KL` | 953,408 | 603-RC0805FR-07100KL |
+| `RC0805FR-07100RL` | 60,066 | 603-RC0805FR-07100RL |
+| `RC0805FR-07470KL` | 0 | `RC0805FR-13470KL`, 13,595 (same resistor, other reel size) |
+| `BZX84-C4V7,215` | 5,060 | 771-BZX84-C4V7 |
+| `BAT54A,215` | not listed | `BAT54A,235`, 35,237 (same part, other reel size) |
+| `TLV70433DBVR` (U9) | 0 | `TLV70433DBVT`, 6,057 (same part, small reel) |
+| `CL21B105KBFNNNE` 1 µF | 0 | none: substitute needed |
+| `GMK316AB7106KL-TR` 10 µF | 0 | none: substitute needed |
+| `GRM31CR71A226KE15L` 22 µF | 0 | none: substitute needed |
+| `AP63203WU-7` (U13) | 0 | none: open |
+| `GHR-12V-S` (J1 cable housing) | 0 | none: open (cable only, not on the board) |
+
+Also at Mouser: Littelfuse `SMBJ5.0A` 74,854; Littelfuse `SMBJ13A` 0 (Bourns `SMBJ13A` 8,409); LED `150120SS75000` 43,240. Seven of the twelve lines can come from Mouser as designed; five stay open.
+
 | # | Order | Per board | Spares | Designators | Description | Manufacturer | Part number | DigiKey number |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 36 | 16 | 4 | C1 C4 C9 C21 C22 C30 C33 C36 C39 C42-C48 | Capacitor 100 nF 50 V X7R 0805 | KEMET | `C0805C104J5RACTU` | 399-C0805C104J5RACTUCT-ND |
