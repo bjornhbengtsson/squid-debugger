@@ -109,8 +109,8 @@ def review(p: dict, board_nets, owners: dict[str, str], constraints: dict, net_c
            obstacles: list[dict] | None = None, dump: dict | None = None) -> dict:
     """Summary the HUD and state.json show. status: pending | blocked (Accept is refused for a blocked one).
     Blocked when it touches a LOCKED net (authority rule 1), names an unknown net, leaves Top/Bottom,
-    is empty, or fails a hard check (rule 4): power width, zones, clearance to other nets, or the finer rules
-    of its net class (vias, length, differential pair kept together)."""
+    is empty, or fails a hard check (rule 4): power width, zones, clearance to other nets, the finer rules
+    of its net class (vias, length, differential pair kept together), or a via hole in or clipping a pad."""
     problems = []
     if p.get("error"):
         problems.append(p["error"])
@@ -136,10 +136,10 @@ def review(p: dict, board_nets, owners: dict[str, str], constraints: dict, net_c
         if status == "fail":
             problems.append(text)
     warnings = []
-    vip = bridge.via_in_pad_check(p, obstacles or [])
+    vip = bridge.via_in_pad_check(p, obstacles or [], constraints)      # hard since Dec 27 (it was a warning)
     if vip:
-        checks.append({"id": "SW-VIAPAD", "status": vip[0], "text": vip[1]})
-        warnings.append(vip[1])
+        checks.append({"id": "HF-VIAPAD", "status": vip[0], "text": vip[1]})
+        problems.append(vip[1])
     return {"id": p["id"], "source": p.get("source", ""), "note": p.get("note", ""), "nets": p["nets"],
             "status": "blocked" if problems else "pending", "problems": problems,
             "length_mm": round(length_mm(p), 2), "tracks": len(p["tracks"]), "vias": len(p["vias"]),

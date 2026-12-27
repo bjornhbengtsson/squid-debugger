@@ -1,0 +1,33 @@
+# Fabrication files, Squid Debugger V1
+
+Generated in Altium Designer 26.10.1 on Dec 27 2026 from `hardware/DebugBoard.PcbDoc` at commit `2ff0abe`
+(File > Fabrication Outputs > Gerber Files and NC Drill Files; millimetres, 4:4, relative origin).
+
+Upload `SquidDebugger_V1_gerbers.zip` to JLCPCB. It holds the files below; `DebugBoard.DRR` (drill report) is not in the zip.
+
+| File | Layer |
+| --- | --- |
+| `DebugBoard.GTL` | Top copper |
+| `DebugBoard.GP1` | Inner layer 1, GND plane (negative: drawn shapes are clearances) |
+| `DebugBoard.GP2` | Inner layer 2, GND plane (negative) |
+| `DebugBoard.GBL` | Bottom copper |
+| `DebugBoard.GTS`, `.GBS` | Solder mask, top and bottom |
+| `DebugBoard.GTP`, `.GBP` | Paste, top and bottom (stencil): openings = pad size |
+| `DebugBoard.GTO`, `.GBO` | Silkscreen, top and bottom |
+| `DebugBoard.GKO` | Board outline, 61 x 110 mm (Altium's board profile file `.GM`, renamed) |
+| `DebugBoard.TXT` | NC drill, all holes plated |
+
+Drill table: 0.25 mm x 128, 0.30 x 156, 0.33 x 17, 0.40 x 100, 1.0 x 40, 1.02 x 2, 1.1 x 12, 3.2 x 4, 5.45 x 5 = 464 holes.
+
+Checked on Dec 27 2026:
+- all 464 drill hits match the holes in the board file in position and size;
+- paste openings: 237 top + 196 bottom = one per SMD pad;
+- pictures of every layer were looked at: both copper layers, both planes, mask openings on all five jacks on both
+  sides, outline closed.
+
+Dec 27 2026: uploaded to the JLCPCB quote page, which reported "Detected 4 layer board of 110x61mm" (outline and four copper layers found). Its Gerber viewer needs a sign-in, so the inner planes are still unchecked.
+
+Check in JLCPCB's preview after upload: the two inner layers must show as solid ground planes (they are negative files),
+and the outline must be found.
+
+Order settings are in [`design/V1_ORDERING.md`](../design/V1_ORDERING.md). Regenerate these files after any board change.

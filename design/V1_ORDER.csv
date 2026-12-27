@@ -1,0 +1,52 @@
+﻿Source,Designators,Qty per board,Order qty (2 boards),Value,Description,Package,Manufacturer,Part number,Supplier number,JLCPCB class,Side,Note
+JLCPCB assembly,C1 C4 C9 C21 C22 C30 C33 C36 C39 C42 C43 C44 C45 C46 C47 C48,16,,100 nF,"Ceramic capacitor, 50 V, X7R, 10%",0805,Yageo,CC0805KRX7R9BB104,C49678,Basic,Top 9 + Bottom 7,
+JLCPCB assembly,C7 C8,2,,22 pF,"Ceramic capacitor, 50 V, C0G, 5%, crystal load",0805,Samsung,CL21C220JBANNNC,C1804,Basic,Top,
+JLCPCB assembly,C2 C3 C6 C23 C24 C25 C26 C27 C28 C29,10,,1 µF,"Ceramic capacitor, 50 V, X7R, 10%",0805,Samsung,CL21B105KBFNNNE,C28323,Basic,Top,
+JLCPCB assembly,C18 C40 C41,3,,10 µF,"Ceramic capacitor, 35 V, X7R, 10%",1206,Taiyo Yuden,GMK316AB7106KL-TR,C454102,Extended,Top,
+JLCPCB assembly,C19 C20 C31 C32 C34 C35 C37 C38,8,,22 µF,"Ceramic capacitor, 10 V, X7R, 10%",1206,Murata,GRM31CR71A226KE15L,C91604,Extended,Top,
+JLCPCB assembly,D1 D2 D3,3,,Red,"LED, red",1206,XINGLIGHT,XL-3216SURC,C965822,Extended,Top,
+JLCPCB assembly,D4 D5 D6,3,,5.0 V standoff,"TVS diode, unidirectional, 600 W",SMB,Littelfuse,SMBJ5.0A,C83333,Extended,Top,
+JLCPCB assembly,D7,1,,13 V standoff,"TVS diode, unidirectional, 600 W",SMB,Diodes Inc.,SMBJ13A-13-F,C135042,Extended,Top,
+JLCPCB assembly,D8 D9 D10,3,,BAT54C,"Schottky pair, common cathode, 30 V",SOT-23,Nexperia,"BAT54C,215",C37704,Preferred,Top,
+JLCPCB assembly,D12 D14 D15 D16,4,,BAT54A,"Schottky pair, common anode, 30 V",SOT-23,Nexperia,"BAT54A,215",C130910,Extended,Bottom,
+JLCPCB assembly,D11 D13,2,,4.7 V,"Zener diode, 5%, 250 mW",SOT-23,Nexperia,"BZX84-C4V7,215",C143853,Extended,Bottom,
+JLCPCB assembly,Q1 Q2 Q3 Q4,4,,2N7002,"N-channel MOSFET, 60 V",SOT-23,Jiangsu Changjing,2N7002,C8545,Basic,Bottom,
+JLCPCB assembly,R2 R4 R8 R11 R39 R42 R45 R48,8,,100 Ω,"Resistor, 1%",0805,UniOhm,0805W8F1000T5E,C17408,Basic,Top 1 + Bottom 7,
+JLCPCB assembly,R3,1,,261 Ω,"Resistor, 1%",0805,Yageo,RC0805FR-07261RL,C309570,Extended,Top,
+JLCPCB assembly,R5,1,,576 Ω,"Resistor, 1% (MIC2544 limit, 0.40 A)",0805,Yageo,RC0805FR-07576RL,C483189,Extended,Top,
+JLCPCB assembly,R9 R12,2,,1.00 kΩ,"Resistor, 1%",0805,UniOhm,0805W8F1001T5E,C17513,Basic,Top 1 + Bottom 1,
+JLCPCB assembly,R60 R63 R67 R71,4,,1.02 kΩ,"Resistor, 1% (eFuse limit, 0.90 A)",0805,Yageo,RC0805FR-071K02L,C482939,Extended,Bottom,
+JLCPCB assembly,R13,1,,2.00 kΩ,"Resistor, 1%",0805,UniOhm,0805W8F2001T5E,C17604,Basic,Top,
+JLCPCB assembly,R14,1,,2.10 kΩ,"Resistor, 1%",0805,UniOhm,0805W8F2101T5E,C17517,Extended,Bottom,
+JLCPCB assembly,R6 R7,2,,2.2 kΩ,"Resistor, 1%",0805,UniOhm,0805W8F2201T5E,C17520,Basic,Top,
+JLCPCB assembly,R38 R41 R44 R47,4,,4.7 kΩ,"Resistor, 1%",0805,UniOhm,0805W8F4701T5E,C17673,Basic,Bottom,
+JLCPCB assembly,R23,1,,8.25 kΩ,"Resistor, 1%",0805,UniOhm,0805W8F8251T5E,C17827,Extended,Bottom,
+JLCPCB assembly,R1 R10 R15 R17 R19 R21 R24 R26 R28 R30 R33 R36,12,,10.0 kΩ,"Resistor, 1%",0805,UniOhm,0805W8F1002T5E,C17414,Basic,Top 2 + Bottom 10,
+JLCPCB assembly,R18 R20,2,,26.1 kΩ,"Resistor, 1%",0805,UniOhm,0805W8F2612T5E,C47183,Extended,Bottom,
+JLCPCB assembly,R27 R29 R32,3,,44.2 kΩ,"Resistor, 1%",0805,UniOhm,0805W8F4422T5E,C17697,Extended,Bottom,
+JLCPCB assembly,R50,1,,49.9 kΩ,"Resistor, 1%",0805,UniOhm,0805W8F4992T5E,C17719,Preferred,Bottom,
+JLCPCB assembly,R16,1,,54.9 kΩ,"Resistor, 1%",0805,UniOhm,0805W8F5492T5E,C17747,Extended,Bottom,
+JLCPCB assembly,R22 R31 R34 R37 R40 R43 R46 R49 R51 R52 R53 R55 R56 R57 R58 R59 R61 R62 R65 R66 R70,21,,100 kΩ,"Resistor, 1%",0805,UniOhm,0805W8F1003T5E,C149504,Basic,Top 4 + Bottom 17,
+JLCPCB assembly,R35,1,,118 kΩ,"Resistor, 1%",0805,FOJAN,FRC0805F1183TS,C2999465,Extended,Bottom,
+JLCPCB assembly,R25,1,,150 kΩ,"Resistor, 1%",0805,UniOhm,0805W8F1503T5E,C17470,Basic,Bottom,
+JLCPCB assembly,R64 R68,2,,402 kΩ,"Resistor, 1%",0805,UniOhm,0805W8F4023T5E,C17680,Extended,Bottom,
+JLCPCB assembly,R54 R69,2,,470 kΩ,"Resistor, 1%",0805,UniOhm,0805W8F4703T5E,C17709,Basic,Bottom,
+JLCPCB assembly,U2,1,,TCAN330G,"CAN transceiver, 3.3 V",SOT-23-8 (DCN),Texas Instruments,TCAN330GDCNR,C191006,Extended,Top,
+JLCPCB assembly,U3 U5 U7 U8,4,,TPS2121,Power mux with current limit,VQFN-HR-12 (RUX),Texas Instruments,TPS2121RUXR,C485916,Extended,Top,
+JLCPCB assembly,U6,1,,MCP2515,"CAN controller, SPI",SOIC-18 wide,Microchip,MCP2515T-I/SO,C153782,Extended,Top,
+JLCPCB assembly,U9,1,,TLV70433,"LDO, 3.3 V, 150 mA, 24 V input",SOT-23-5,Texas Instruments,TLV70433DBVR,C94917,Extended,Top,
+JLCPCB assembly,U10,1,,LM4040-2.5,"Shunt reference, 2.5 V, 0.2%",SOT-23,Texas Instruments,LM4040BIM3-2.5/NOPB,C131939,Extended,Top,
+JLCPCB assembly,U13,1,,AP63203,"Buck converter, 3.3 V fixed, 2 A",TSOT-26,Diodes Inc.,AP63203WU-7,C780769,Extended,Top,
+JLCPCB assembly,U14 U15 U16 U17,4,,TPS259621,"eFuse, 2.7-19 V, auto-retry",HSOP-8 PowerPAD (DDA),Texas Instruments,TPS259621DDAR,C2155774,Extended,Bottom,
+JLCPCB assembly,Y1,1,,16 MHz,"Crystal, 18 pF, 3.2 x 2.5 mm, 4 pads",SMD3225-4P,YXC,X322516MRB4SI,C70562,Extended,Top,
+JLCPCB assembly,J1,1,,JST GH 12-pin,"Header, 1.25 mm, top entry, SMD",SMD,JST,BM12B-GHS-TBT(LF)(SN)(N),C2983891,Extended,Top,
+JLCPCB assembly,SW1,1,,DIP 4-pos,"DIP switch, SMD gull-wing, 2.54 mm",SMD,CTS,219-4MSTR,C3012368,Extended,Top,
+"DigiKey, hand-fit",U1,1,3,Raspberry Pi Pico H,"RP2040 module with headers fitted, through-hole",,Raspberry Pi,SC0917,2648-SC0917-ND,,Top,Board footprint is 40 plated holes: the bare Pico (SC0915) needs 2x 1x20 headers
+"DigiKey, hand-fit",U4,1,3,MIC2544-1,"USB current-limit switch, active-high enable, MSOP-8",,Microchip,MIC2544-1YMM-TR,MIC2544-1YMM-CT-ND,,Top,No JLCPCB stock on Dec 27
+"DigiKey, hand-fit",L1,1,3,3.9 µH,"Shielded inductor, 3.8 A, 7.8 x 7.0 x 5.0 mm",,Würth,744787039,732-4524-1-ND,,Top,No JLCPCB stock on Dec 27
+"DigiKey, hand-fit",TP1 TP2 TP3 TP4 TP5,5,12,Banana jack,"Solder-mount jack, 15 A, 5.2 mm shank",,Keystone,575-4,36-575-4-ND,,Top,
+"DigiKey, hand-fit",P2,1,3,Header 1x2,"2.54 mm, through-hole, 3 mm tail (UART)",,Würth,61300211121,732-5315-ND,,Top,Replaces TSW-102-22-G-S (7.6 mm tail)
+"DigiKey, hand-fit",P3 P4,2,5,Header 1x6,"2.54 mm, through-hole (rail and signal breakouts)",,Würth,61300611121,732-5319-ND,,Top,Optional
+"DigiKey, accessory",,2 per cable,6,J1 cable housing,,,JST,GHR-12V-S,455-1602-ND,,,LCSC C489720
+"DigiKey, accessory",,12 per cable,40,"J1 cable leads, pre-crimped, AWG 28, 305 mm",,,JST,AGHGH28K305,455-3074-ND,,,Cut in half only if both ends are re-crimped; otherwise one lead per wire
+"DigiKey, accessory",,4 per board,10,M3 standoffs and screws,,,any,-,-,,,For the 3.2 mm holes MH1-MH4; height not chosen

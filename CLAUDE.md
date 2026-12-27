@@ -334,6 +334,16 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   REMOVE them before moving tracks), rule TentVias back in the board + RunTentVias (flags + mask "from rule"; flags alone or a
   manual expansion did not work). DRC 52 = 4 via style, 47 neck-down, 1 silk to mask; 0 slivers. pcb_check errors = 5 (close
   part pairs). Tests take the connection total from pcb_dump.txt (368 by pad boxes; Altium 369). On main and routing-v1.
+- ORDER REVIEW Dec 27 (changelog #70, branch ordering/jlcpcb-and-readme, NOT merged to main, no PR): design/ORDER_READINESS_REVIEW.md
+  = NO-GO. Blockers: no fab outputs (OutJobs are an unmodified template), TP4 pad has no solder-mask opening, Y1 MPN
+  7M-16.000MAHL-T does not exist, paste expansion rule +10 mil. Ordering = JLCPCB: design/V1_ORDERING.md + V1_BOM_JLCPCB.csv +
+  V1_ORDER.csv (LCSC numbers checked Dec 27; CPL file must come from Altium; D4-D6 PCB libref says SMBJ13A but they are
+  SMBJ5.0A). README is now short (AHPR-Electrical-Boards style) and does not mention tools/ on purpose: keep it that way.
+  The GitHub repo is PUBLIC (not private as written above). tools/pcb_check.py has a stale hard-coded PcbDoc path.
+- TOOLS REPO Dec 27: the tools were copied to their own repo github.com/bjornhbengtsson/altium-board-tools (PUBLIC since Dec 27, no
+  licence yet; paths from boardtools.toml; 142 tests; Altium side NOT run there). Bjorn's decision Dec 27: KEEP BOTH copies
+  until the debugger is done. tools/ here stays the working copy; improve tools HERE, and carry the improvements over to
+  the new repo when the debugger is done, then remove tools/ from this repo. Not before, and not unasked.
 - Change log for presentation: design/V1_CHANGELOG.md (what/why/alternatives) — append every change.
 - Net scope Global (HierarchyMode=3) DONE. TPS2121RUXR = CMP-019-00076-1 (pins verified).
 - MPS panel is a slide-out + right-click menu: invisible to computer use → user creates workspace parts.
@@ -391,3 +401,58 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
 - reference/ Notes.docx, BOM xlsx, SquidSat SSC26 paper, TI §10.4 excerpt.
 - screenshots/ V1_sheet1..5 PNGs + V1_schematic.pdf (Altium Smart PDF -> PyMuPDF 250 dpi, cropped; redo after
   schematic edits), V0 PCB/schematics, whiteboard, J1 close-ups, OBC Rev2 board and crops.
+- ORDER BLOCKERS Dec 27 (changelog #71, branch fix/order-blockers): Bjorn's decisions: HAND SOLDER with stencil + reflow oven
+  (JLCPCB = bare boards + stencil, no assembly); parts from DIGIKEY in one cart, Mouser backup; vias allowed only under
+  TPS2121 (U3/U5/U7/U8) and in thermal pads (>= 2 mm), like the EPS board; no filled vias. Board SAVED locally with: TP4
+  mask/paste from rule, paste rule 0, Y1 = TXC 7M-16.000MAAJ-T, ALL 32 pad vias moved (the last 6 by plan --rip: a
+  neighbour's run taken up and laid again; some +3V3_TGT / +VBUS_PROT pieces are 0.5 mm now). viapad.py check = 0.
+  DRC 54 (5 via style, 48 neck-down, 1 silk). Check: python tools/route/viapad.py check; plan [--rip]
+  writes route_session/via_moves.txt for board_setup.pas RunMoveVias (remove teardrops first, add after). HF-VIAPAD now
+  blocks proposals. tools/pcbdoc.py reads the saved PcbDoc. Proven in Altium: eRule_PasteMaskExpansion, PasteMaskExpansionValid,
+  Comment.Text write, script reload from disk without reopening. Leaving the DRC report tab needs a DOUBLE click on the
+  PcbDoc tab (the tab row shifts: zoom on it first). NEVER git stash / checkout hardware/*.PcbDoc while Altium has it open.
+  STILL OPEN: fab outputs (blocker 1), ordering table for DigiKey, pcb_dump.txt is stale for the moved vias (DumpV1 path).
+- Dec 27 later: re-laid copper reviewed from pictures drawn off the saved PcbDoc (matplotlib; scratch script, not in tools/).
+  Hand fixes go through the same route_session/via_moves.txt (X / T lines) -> RunMoveVias. R15 +3V3_TGT feed back to 1.0 mm,
+  C3 single path, 14 duplicate tracks removed. The grid router leaves duplicate / overlapping tracks when a ripped group has
+  more than two terminals: dedupe after plan --rip. 0.5 mm 1 oz outer = 1.45 A at 10 C rise (4 C at 0.97 A).
+- STACK Dec 27 (changelog #72): board file now holds JLC04161H-7628 (8.268 mil 7628 / 41.929 mil core / 0.5 oz inner, 1.615 mm
+  with mask), set by board_setup.pas RunStack7628 (LayerStack_V7 works on the plane layers when taken in stack order; verify
+  with the V9_STACK_LAYERn_ fields in the saved file). Side effect: Board.ViewManager_FullUpdate turned the overlay layers on
+  in Bjorn's view. Order: JLC04161H-7628, 1.6 mm.
+- JLC MARK Dec 27 (changelog #73): free text JLCJLCJLCJLC on Top Overlay under the Pico at (30.5, 91.55) mm, by board_setup.pas
+  RunJlcMark (PCBObjectFactory(eTextObject) + Size/Width/Text/Layer + MoveByXY works). Order: "Specify a location".
+  Decided Dec 27: ENIG; one frameless stencil sheet (top + bottom, 0.12 mm), printed by hand; no fiducials.
+- VIAS Dec 27 (changelog #74): the five 0.458/0.203 GND vias are 0.52/0.25 now (V lines with new size in via_moves.txt ->
+  RunMoveVias). Smallest via on the board = 0.52 / 0.25 mm. DRC 49 = 48 neck-down + 1 silk to mask; via style 0.
+- FAB FILES Dec 27 (changelog #75): fab/ (tracked) = Gerber RS-274X + NC drill + SquidDebugger_V1_gerbers.zip + README, from
+  File > Fabrication Outputs > Gerber Files / NC Drill Files (mm, 4:4, relative origin = Board_Origin 127592758|70450592).
+  Copy from hardware/Project Outputs (gitignored); outline = DebugBoard.GM renamed .GKO. Regenerate after ANY board change.
+  In the Gerber Setup dialog only the GROUP tick boxes answer to clicks (row boxes do not; clicking a file name edits it).
+  Each run opens an unsaved CAMtastic tab (Cancel its drill import, Return on the error box). Check = drill hits vs
+  pcbdoc holes + pygerber pictures (pygerber 2.4.3 is installed). Planes plot NEGATIVE (.GP1/.GP2): check JLCPCB's preview.
+- DIGIKEY CART Dec 27 (changelog #76): design/V1_DIGIKEY_CART.csv = parts for 2 boards + spares (made once from V1_BOM.csv
+  with the review's substitutions; no generator kept in tools/). V1_ORDERING.md sections: 1 PCB order, 2 DigiKey, 3 not
+  bought, 4 JLCPCB assembly list (not used), 5 changes. digikey.com answers the built-in browser with a bot check: do not
+  try to get past it; stock is checked by Bjorn in the cart.
+- CAN TERM Dec 27 (changelog #77): decided: NO terminator on V1; 120 ohm in a 2-pin plug on P4 pins 5/6. README section
+  "Debugging process" (Bjorn's wording; he said "we'll begin to create" it: extend that section, keep the README short).
+- 5 V JACK TVS Dec 27 (changelog #78): D5, D6 = SMBJ13A (D4 stays SMBJ5.0A), R61 / R65 = 220k (EN divider top; on 3.84 V,
+  off 3.52 V). In gen_sheet2.py, board (RunTvs13), bom.py, cart. pcb_dump.txt values live on the "B|des|..|..|value" lines
+  (not the C lines). V1_BOM_JLCPCB.csv and V1_ORDER.csv are stale on purpose (JLCPCB assembly is not used).
+- UPLOAD CHECKS Dec 27 (changelog #79): JLCPCB quote page (cart.jlcpcb.com/quote, file input, no sign-in) detects "4 layer board
+  of 110x61mm"; its Gerber Viewer needs a sign-in (Bjorn's), inner planes NOT yet seen. DigiKey: digikey.com/en/mylists
+  accepts the cart CSV as a guest (second file input; map columns 3/4) and shows stock; product search pages give the bot
+  check. 12 cart lines have 0 stock (list in V1_ORDERING.md section 2), substitutes NOT chosen. LED DigiKey number was wrong.
+- SUBSTITUTES Dec 27 (changelog #80): cart lines changed to in-stock parts (table in V1_ORDERING.md section 2); the schematic
+  and board keep the VALUES, only order numbers changed. OPEN: U13 AP63203WU-7 has no authorized stock anywhere seen
+  (DigiKey says Jun 2027); GHR-12V-S; U2 only at Mouser. Stock source when DigiKey / Mouser block the browser: findchips.com
+  (fetch /search/PART works from the built-in browser). Claude in Chrome was not connected to this account on Dec 27.
+- U13 Dec 27 (changelog #81): AP63203WU-7 comes from LCSC (C780769, 75 in stock Dec 27), a third order next to DigiKey and
+  Mouser. No drop-in from another maker was found or checked (FB tied to output: fixed 3.3 V parts only).
+- PORT Dec 27 (changelog #82): Bjorn decided to ORDER V1 AS BUILT; J1 pin order = "v1.0-draft", not the standard (README,
+  docs/01). v1.1 (12 V position, third ground, UART / BOOT, cable) is to be settled with Alex before any target uses J1.
+- D5-D7 Dec 27 (changelog #83): SMBJ13A is bought from BOURNS (Mouser 652-SMBJ13A); datasheet read (14.4-15.9 V, 21.5 V at
+  28 A). D4 SMBJ5.0A stays Littelfuse (Mouser has it; DigiKey needs it picked by search).
+- ORDER FILES Dec 27 (changelog #84): design/V1_ORDER_DIGIKEY.csv (was V1_DIGIKEY_CART.csv), V1_ORDER_MOUSER.csv, V1_ORDER_LCSC.csv
+  = one upload list per seller; edit these by hand (no generator). LCSC: U13 C780769, GHR-12V-S C489720 (24,575 in stock).

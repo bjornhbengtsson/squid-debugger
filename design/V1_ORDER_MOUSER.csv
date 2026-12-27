@@ -1,0 +1,6 @@
+﻿Quantity,Manufacturer Part Number,Mouser Part Number,Customer Reference,Manufacturer,Description,Qty per board,Spares,Spare rule,Note
+4,SMBJ5.0A,576-SMBJ5.0A,D4,Littelfuse,"TVS diode 5.0 V standoff, SMB (3V3 jack)",1,2,"small part: 10 %, at least 2","Mouser stock per Findchips Dec 27: 74,854 in stock (Littelfuse). Mouser number built from Findchips listing: confirm on upload"
+8,SMBJ13A,652-SMBJ13A,D5-D7,Bourns,"TVS diode 13 V standoff, SMB (5V, 5V RF and 12V jacks)",3,2,"small part: 10 %, at least 2","Mouser stock per Findchips Dec 27: 8,409 in stock (Bourns). Mouser number built from Findchips listing: confirm on upload"
+18,AC0805FR-07100RL,603-AC0805FR-07100RL,R2 R4 R8 R11 R39 R42 R45 R48,Yageo,Resistor 100 ohm 1% 0805,8,2,"small part: 10 %, at least 2","Mouser stock per Findchips Dec 27: 343,912 in stock. Mouser number built from Findchips listing: confirm on upload"
+3,TCAN330GDCNR,595-TCAN330GDCNR,U2,Texas Instruments,"CAN transceiver 3.3 V, SOT-23-8",1,1,1 spare,Mouser stock per Findchips Dec 27: 71 in stock. Mouser number built from Findchips listing: confirm on upload
+3,TLV70433DBVT,595-TLV70433DBVT,U9,Texas Instruments,"LDO 3.3 V, SOT-23-5",1,1,1 spare,"Mouser stock per Findchips Dec 27: 6,057 in stock. Mouser number built from Findchips listing: confirm on upload"
