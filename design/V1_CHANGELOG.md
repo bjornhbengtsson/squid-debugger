@@ -1340,5 +1340,5 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **What:** Mouser BOM uploaded: 7 lines, all matched (Littelfuse SMBJ5.0A, Bourns SMBJ13A) and in stock; shared cart link in
   V1_ORDERING.md. LCSC cart: AP63203WU-7 x 11 (was 3) and GHR-12V-S x 5.
 - **Why 11:** LCSC charges a 3 USD handling fee under 15 USD of parts. 8 more converters cost 11.59 USD and remove the fee
-  (net about 8.60 USD), and U13 has no other authorized seller. Bjorn chose 11.
+  (net about 8.60 USD), and U13 has no other authorized seller. Bjorn chose 11. At 11 the unit price fell to 1.304 USD (parts 14.77 USD, 0.23 short), so GHR-12V-S went from 5 to 10 (+0.43 USD): parts 15.21 USD, fee waived.
 - **Alternative:** keep 3 and pay the fee (16.16 USD in all, with 8.38 USD shipping, 10-18 business days).
