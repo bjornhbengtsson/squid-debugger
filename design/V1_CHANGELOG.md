@@ -1293,3 +1293,45 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **What:** screenshots/V1_sheet1..6 PNGs are Bjorn's own Altium screenshots of the six sheets (filled title blocks,
   SMBJ13A / 220k values, his hand layout); V1_schematic.pdf is built from the same six pictures (image PDF, not vector).
 - **Why:** the old pictures showed the values and title blocks from before Dec 27.
+
+## 88. Substitute parts checked against datasheets (Dec 27)
+- **What:** the eight substitutes of change 80 were read from the makers' datasheets / product pages: onsemi BAT54ALT1G and
+  BZX84C4V7LT1G (pinout and ratings match), Yageo AC0805FR-07 (1 %, 1/8 W, 150 V), TDK C2012X7R1H105K085AC, Samsung
+  CL31B226KPHNNNE and CL31B106KLHNNNE incl. DC bias curves. Table in V1_ORDERING.md section 2.
+- **Result:** no change to schematic, board or order files. Switch-over droop with the capacitance under bias: 3.3 V rail
+  2.87 V (was 2.89 V), 5 V rail 4.35 V (was 4.41 V). The 10 uF part keeps 4.7 uF at 12 V (TDK CGA5L: 6.0 uF).
+- **Limits:** the TDK 1 uF part is "not recommended for new designs" at TDK; the Murata 22 uF first chosen was not compared.
+- **Also (Dec 27):** the repo folder moved to Documents/squid-debugger (see CLAUDE.md); no design change.
+
+## 89. Inner plane Gerbers made positive (Dec 27)
+- **What:** fab/DebugBoard.GP1 and .GP2 are positive files now: a dark region filling the board outline, then Altium's
+  own drawing under clear polarity (%LPC%). New tool tools/plane_positive.py does it and rebuilds the zip.
+- **Why:** JLCPCB's Gerber viewer showed Inner1 / Inner2 inverted (black, only the clearances drawn). Altium plots planes
+  negative and says so only in a comment (TF.FilePolarity,Negative), which the viewer does not read. Ordering on the hope
+  that the fab's engineer turns them round by hand was not worth the risk of a board without ground planes.
+- **Alternatives:** an order remark "GP1 / GP2 are negative" (depends on a person); Gerber X2 or ODB++ output from Altium
+  (new output set to check from scratch); planes turned into signal layers with pours (a board change).
+- **Check:** render of both files (pygerber) = solid copper, clearances at pins, jacks and board edge; the tool is
+  idempotent; zip holds the same 12 files. Bjorn uploaded the new zip the same day: Inner1 and Inner2 show as filled planes in JLCPCB's viewer.
+
+## 90. Via holes 0.25 -> 0.30 mm (Dec 27)
+- **What:** the 128 vias of 0.52 / 0.25 mm are 0.52 / 0.30 mm (board_setup.pas RunHole030: hole size only, no copper
+  moved). Altium rule MinimumAnnularRing 5 -> 4 mil (the ring is 0.11 mm = 4.3 mil). Board saved; Gerber and NC drill
+  made again; fab/ and the zip renewed (planes converted with plane_positive.py).
+- **Why:** on the JLCPCB quote page a hole under 0.3 mm adds 37.55 USD (min via 17.10 + 4-wire Kelvin test 16.98 +
+  TG155 3.47), on boards of about 47 USD. With 0.30 mm the standard option "0.3mm/(0.4/0.45mm)" applies.
+- **Alternatives:** pay the surcharge; via pads up to 0.56 mm to keep a 5 mil ring (copper moves next to the TPS2121,
+  tightest gap there is 0.154 mm).
+- **Check:** RunHole030 128 changed / 273 left; DRC 49 as before (48 neck-down, 1 silk to mask); drill table 0.30 x 284,
+  464 holes; top / bottom copper, mask, paste and silk files differ from the last run only in the header stamp; plane
+  clearances grew 1.012 -> 1.062 mm. viapad.py check now lists 4 GND vias (C24-2, C25-2, C30-2, R28-2) whose hole edge is
+  0.08 to 0.10 mm from the pad (rule 0.10): left as they are, the vias are plugged and covered by solder mask.
+- **Also:** order settings corrected to what the quote page offers (Plugged instead of Tented, Remove Mark, stencil).
+
+## 91. Parts for the CAN terminator plug (Dec 27)
+- **What:** two lines added to V1_ORDER_MOUSER.csv: Yageo MFR-25FBF52-120R (120 ohm 1 %, 1/4 W, axial) x 4 and Wurth
+  61300211821 (1x2 socket strip, 2.54 mm) x 3. The DigiKey list was uploaded and checked the same day: 44 lines, all
+  matched and in stock, 134.47 USD.
+- **Why:** the plug-in terminator of changelog 77 had no part numbers. Mouser, not DigiKey: stock at Mouser could be read
+  (24,082 and 2,766); DigiKey blocks the lookup and a Mouser order is placed anyway.
+- **Not checked:** the socket datasheet was not read; it is the mating part of the same Wurth 2.54 mm family as P4.

@@ -15,15 +15,18 @@ Before ordering: sign in at JLCPCB and look at the inner planes in its Gerber vi
 | Stack-up | JLC04161H-7628: Top / L2 GND / L3 GND / Bottom. The board file holds the same stack since Dec 27 (changelog 72) |
 | Copper | 1 oz outer, 0.5 oz inner |
 | Finish | ENIG (decided Dec 27: stencil and reflow, fine-pitch TPS2121 pads) |
-| Stencil | One frameless sheet with top and bottom side by side, 0.12 mm, ordered with the boards (decided Dec 27: printed by hand). Paste openings = pad size |
-| Order number | "Specify a location": the text `JLCJLCJLCJLC` is on the top silkscreen under the Pico (changelog 73) |
-| Vias | Tented both sides. Smallest via 0.52 mm with a 0.25 mm hole |
+| Stencil | One frameless sheet with top and bottom side by side (Framework No, "Top + Bottom (On Single Stencil)"), thickness chosen by customer 0.12 mm, no fiducials, openings "Follow JLCPCB's Standard", ordered with the boards (decided Dec 27: printed by hand). A custom size of about 200 x 170 mm is enough; the 380 x 280 standard sheet weighs 0.8 kg and raises shipping |
+| Order number | Mark on PCB = "Remove Mark" (no order number is printed; the quote page offers no "specify a location" any more). The text `JLCJLCJLCJLC` under the Pico (changelog 73) then prints as plain text |
+| Vias | Via Covering = "Plugged" ("Tented" is greyed out for this board; same price). Smallest via 0.52 mm with a 0.30 mm hole since Dec 27 (changelog 90): pick "Min via hole size 0.3mm/(0.4/0.45mm)". Holes under 0.3 mm cost 37.55 USD more (min via 17.10 + 4-wire test 16.98 + TG155 3.47) |
+| Other options | Specify Stackup = Yes, JLC04161H-7628. Confirm Production file = Yes, with "Do not confirm automatically" ticked (1.05 USD) |
 | Via-in-pad | No filled vias. 30 vias stay in thermal pads and under the TPS2121 (U3, U5, U7, U8); the other 32 were moved off their pads on Dec 27 (changelog 71) |
 | Smallest track and gap | 0.15 mm / 0.15 mm |
 | Files | [`fab/SquidDebugger_V1_gerbers.zip`](../fab/SquidDebugger_V1_gerbers.zip): Gerber + NC drill, see [`fab/README.md`](../fab/README.md). In JLCPCB's preview check that the two inner layers are solid planes |
-| Upload check, Dec 27 | The zip was uploaded to the JLCPCB quote page: "Detected 4 layer board of 110x61mm", so the outline and all four copper layers are found and the 2D preview shows the top side correctly. The layer-by-layer Gerber viewer needs a JLCPCB sign-in: the two inner planes (negative files) are still to be looked at there. Nothing was put in a cart. |
+| Upload check, Dec 27 | The zip was uploaded to the JLCPCB quote page: "Detected 4 layer board of 110x61mm", so the outline and all four copper layers are found and the 2D preview shows the top side correctly. The layer-by-layer Gerber viewer needs a JLCPCB sign-in: the two inner planes (negative files) are were then looked at by Bjorn in the viewer and showed inverted (clearances drawn as copper). Fixed the same day: the plane files in the zip are positive now (`tools/plane_positive.py`, changelog 89). The new zip was uploaded the same day and both planes show filled |
 
 ## 2. Parts from DigiKey, 2 boards plus spares
+
+**DigiKey list (public, read-only):** <https://www.digikey.com/en/mylists/list/6IPKZ2NBQV> = `V1_ORDER_DIGIKEY.csv` as uploaded on Dec 27: 44 lines, all matched and in stock, 134.47 USD. Open it and press Add to Cart (Assemblies 1: the quantities already cover two boards plus spares).
 
 **Three orders since Dec 27 (changelog 84).** DigiKey: 44 lines, 386 pieces. Mouser: 5 lines, 36 pieces (U2, U9, D4, D5-D7, the 100 Ω resistors). LCSC: 2 lines, 8 pieces (U13 and the J1 cable housing `GHR-12V-S`, C489720, 24,575 in stock). Each file is in the same column layout with that seller's part number in column 3. The table below still lists all lines together; the Note column of each file says where the stock figure came from. The Mouser numbers were built from the Findchips listing and were not seen on mouser.com.
 
@@ -133,9 +136,32 @@ The values in this table come from DigiKey's and the makers' part descriptions o
 
 M3 standoffs and screws for the four 3.2 mm holes are not in the cart: the height is not chosen.
 
-Also not in the cart file, add by search: for the CAN terminator plug (one per board, changelog 77) a 120 Ω 1 % leaded resistor and a 1x2 2.54 mm socket strip. No part numbers were looked up for these two.
+For the CAN terminator plug (one per board, changelog 77) two lines are in `V1_ORDER_MOUSER.csv` since Dec 27 (changelog 91): Yageo `MFR-25FBF52-120R` (120 Ω 1 %, 1/4 W, axial) and Würth `61300211821` (1x2 socket strip, 2.54 mm). Solder the resistor across the two socket tails and cover it with heat-shrink.
 
 The J1 cable is wired pin N to pin N. Check continuity (1-1, 3-3, 12-12, and 3 open to 10) before the first rail is enabled: a mirrored cable puts +12 V on SWCLK.
+
+### Substitutes checked against their datasheets (Dec 27)
+
+All eight substitutes were read from the maker's own datasheet or product page. None changes the schematic or the board.
+
+| Part | Used for | Read from the maker | Result |
+| --- | --- | --- | --- |
+| onsemi BAT54ALT1G | D12, D14-D16 | SOT-23, pins 1 and 2 cathodes, pin 3 common anode; 30 V, 200 mA; V_F 0.24 V at 1 mA | Same pinout as the symbol. OK |
+| onsemi BZX84C4V7LT1G | D11, D13 | Pin 1 anode, pin 3 cathode; 4.4 to 5.0 V at 5 mA; 250 mW | OK |
+| Yageo AC0805FR-07 (100 R, 100 k, 470 k) | 29 resistors | 1 %, 1/8 W, 150 V, 100 ppm/C, -55 to 155 C, AEC-Q200 | OK |
+| TDK C2012X7R1H105K085AC | C2, C3, C6, C23-C29 | 1 uF 10 %, 50 V, X7R, 0.85 mm thick. Under DC bias: 1.00 uF at 3.3 V, 0.97 at 5 V, 0.77 at 12 V, 0.71 at 13.8 V | OK. TDK lists it as "not recommended for new designs" (successor C2012X7R1H105K125AB): fine for this order |
+| Samsung CL31B226KPHNNNE | C19, C20, C31, C32, C34, C35, C37, C38 | 22 uF 10 %, 10 V, X7R, 1.6 mm thick. Under DC bias: -15.7 % at 3.3 V (18.5 uF), -31.4 % at 5 V (15.1 uF) | OK, see the droop below |
+| Samsung CL31B106KLHNNNE | C18, C40, C41 | 10 uF 10 %, 35 V, X7R, 1.6 mm thick. Under DC bias: -15 % at 5 V (8.5 uF), -53 % at 12 V (4.7 uF) | OK, but weaker at 12 V than the TDK CGA5L1X7R1V106K160AE first chosen (6.0 uF at 12 V) |
+
+Switch-over droop with the real capacitance, dV = t_FSW x I / C, with t_FSW = 5 us and I = 1 A:
+
+| Rail | C per pair, nominal | C per pair, under bias | Droop | Lowest output |
+| --- | --- | --- | --- | --- |
+| 3.3 V | 44 uF | 37.1 uF | 0.135 V (was 0.114 V) | 3.00 - 0.135 = 2.87 V |
+| 5 V | 44 uF | 30.2 uF | 0.166 V (was 0.114 V) | 4.52 - 0.166 = 4.35 V |
+| 12 V | 20 uF | 9.3 uF | no switch-over: the 12 V rail has one source | - |
+
+The loss under bias comes with every 22 uF 1206 X7R part; the Murata part first chosen was not compared (its curve needs Murata's own tool). The 12 V pair is 9.3 uF instead of 12.1 uF with the TDK part; nothing in the design depends on that value.
 
 ## 3. Not bought
 

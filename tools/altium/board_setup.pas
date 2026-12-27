@@ -404,7 +404,7 @@ End;
   Proven before: eCacheInvalid on a via (RunTentVias), C.Comment, pad group iterator. NEW here:
   eRule_PasteMaskExpansion, PasteMaskExpansionValid / PasteMaskExpansion on TPadCache, C.Comment.Text write. }
 
-Const OrderRoot = 'C:\Users\bjorn\OneDrive\Documents\Wearable_body_temp_logger\squid-debugger\';
+Const OrderRoot = 'C:\Users\bjorn\OneDrive\Documents\squid-debugger\';
 
 Procedure OrderReport(Board : IPCB_Board; S : TStringList; Head : String);
 Var It : IPCB_BoardIterator; C : IPCB_Component; G : IPCB_GroupIterator; Pd : IPCB_Pad; O : IPCB_Rule; PC : TPadCache; D : String;
@@ -809,4 +809,44 @@ Begin
   S.SaveToFile(OrderRoot + 'route_session\tvs13.txt');
   S.Free;
   ShowMessage('RunTvs13: ' + IntToStr(N) + ' part value(s) changed (expect 4). Board not saved.');
+End;
+
+
+{ VIA HOLES 0.25 -> 0.30 mm, Dec 27 2026 (changelog #90). JLCPCB charges about 37 USD more for holes under 0.3 mm
+  (min via option + 4-wire test + TG155). Every FREE via with a 0.25 mm hole (98425 units, 128 on the board) gets a
+  0.30 mm hole (118110); diameter 0.52 mm and position stay, so no copper moves. One undo step. Does not save.
+  Report: route_session\hole030.txt. Proven before: BeginModify / EndModify on a via (RunTentVias), HoleSize write on a
+  new via (RunMoveVias). NEW here: HoleSize write on an existing via. }
+Procedure RunHole030;
+Var Board : IPCB_Board; It : IPCB_BoardIterator; V : IPCB_Via; N, NOther : Integer; S : TStringList;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin ShowMessage('Open DebugBoard.PcbDoc first'); Exit; End;
+  N := 0; NOther := 0;
+  S := TStringList.Create;
+  S.Add(Board.FileName);
+  PCBServer.PreProcess;
+  It := Board.BoardIterator_Create;
+  It.AddFilter_ObjectSet(MkSet(eViaObject));
+  It.AddFilter_LayerSet(AllLayers);
+  It.AddFilter_Method(eProcessAll);
+  V := It.FirstPCBObject;
+  While V <> Nil Do Begin
+    If (Not V.InComponent) And (Abs(V.HoleSize - 98425) <= 100) Then Begin
+      V.BeginModify;
+      V.HoleSize := 118110;
+      V.EndModify;
+      V.GraphicallyInvalidate;
+      N := N + 1;
+      S.Add(IntToStr(V.x) + '|' + IntToStr(V.y) + '|' + IntToStr(V.Size) + '|' + IntToStr(V.HoleSize));
+    End Else NOther := NOther + 1;
+    V := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+  PCBServer.PostProcess;
+  Board.ViewManager_FullUpdate;
+  S.Add(IntToStr(N) + ' changed, ' + IntToStr(NOther) + ' left');
+  S.SaveToFile(OrderRoot + 'route_session\hole030.txt');
+  S.Free;
+  ShowMessage('RunHole030: ' + IntToStr(N) + ' via hole(s) set to 0.30 mm (expect 128), ' + IntToStr(NOther) + ' left as they are (expect 273). Ctrl+Z undoes it. Board not saved.');
 End;
