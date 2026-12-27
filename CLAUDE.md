@@ -488,4 +488,4 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
 - PLANES POSITIVE Dec 27 (changelog #89): JLCPCB's viewer (signed in, Layers tab, Inner1 / Inner2 alone) showed Altium's negative
   plane files INVERTED. fab/DebugBoard.GP1 / .GP2 are now positive, made by tools/plane_positive.py (board fill + original
   drawing as %LPC%; rebuilds the zip; outline size is a constant in the script). Run it after EVERY new Gerber run, before
-  upload. pygerber's COPPER_ALPHA picture: dark green = copper, light green = cleared. Open: Bjorn's look at the new zip.
+  upload. pygerber's COPPER_ALPHA picture: dark green = copper, light green = cleared. Bjorn uploaded the new zip Dec 27: both planes show filled in the viewer (check passed).
