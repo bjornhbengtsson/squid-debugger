@@ -15,9 +15,10 @@ Before ordering: sign in at JLCPCB and look at the inner planes in its Gerber vi
 | Stack-up | JLC04161H-7628: Top / L2 GND / L3 GND / Bottom. The board file holds the same stack since Dec 27 (changelog 72) |
 | Copper | 1 oz outer, 0.5 oz inner |
 | Finish | ENIG (decided Dec 27: stencil and reflow, fine-pitch TPS2121 pads) |
-| Stencil | One frameless sheet with top and bottom side by side, 0.12 mm, ordered with the boards (decided Dec 27: printed by hand). Paste openings = pad size |
-| Order number | "Specify a location": the text `JLCJLCJLCJLC` is on the top silkscreen under the Pico (changelog 73) |
-| Vias | Tented both sides. Smallest via 0.52 mm with a 0.25 mm hole |
+| Stencil | One frameless sheet with top and bottom side by side (Framework No, "Top + Bottom (On Single Stencil)"), thickness chosen by customer 0.12 mm, no fiducials, openings "Follow JLCPCB's Standard", ordered with the boards (decided Dec 27: printed by hand). A custom size of about 200 x 170 mm is enough; the 380 x 280 standard sheet weighs 0.8 kg and raises shipping |
+| Order number | Mark on PCB = "Remove Mark" (no order number is printed; the quote page offers no "specify a location" any more). The text `JLCJLCJLCJLC` under the Pico (changelog 73) then prints as plain text |
+| Vias | Via Covering = "Plugged" ("Tented" is greyed out for this board; same price). Smallest via 0.52 mm with a 0.30 mm hole since Dec 27 (changelog 90): pick "Min via hole size 0.3mm/(0.4/0.45mm)". Holes under 0.3 mm cost 37.55 USD more (min via 17.10 + 4-wire test 16.98 + TG155 3.47) |
+| Other options | Specify Stackup = Yes, JLC04161H-7628. Confirm Production file = Yes, with "Do not confirm automatically" ticked (1.05 USD) |
 | Via-in-pad | No filled vias. 30 vias stay in thermal pads and under the TPS2121 (U3, U5, U7, U8); the other 32 were moved off their pads on Dec 27 (changelog 71) |
 | Smallest track and gap | 0.15 mm / 0.15 mm |
 | Files | [`fab/SquidDebugger_V1_gerbers.zip`](../fab/SquidDebugger_V1_gerbers.zip): Gerber + NC drill, see [`fab/README.md`](../fab/README.md). In JLCPCB's preview check that the two inner layers are solid planes |
