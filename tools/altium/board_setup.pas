@@ -727,3 +727,50 @@ Begin
   Board.ViewManager_FullUpdate;
   ShowMessage('RunStack7628: ' + IntToStr(N) + ' copper layers set to JLC04161H-7628. Board not saved.');
 End;
+
+
+{ JLCPCB ORDER NUMBER MARK, Dec 27 2026 (changelog #73; Bjorn: hide it under the Pico).
+  One free text "JLCJLCJLCJLC" on Top Overlay, 1.0 mm high, 0.15 mm stroke, centred at board (30.5, 91.55) mm:
+  between the Pico's pin rows, where the top side has no pad and no via within 1.3 mm. JLCPCB prints its order
+  number there when the order says "Specify a location". Skips if the text is already on the board.
+  Text is placed at the spot and then centred with MoveByXY (XLocation alone is not enough in this Altium).
+  One undo step. Does not save. Report: route_session\jlc_mark.txt. }
+Procedure RunJlcMark;
+Var Board : IPCB_Board; It : IPCB_BoardIterator; T : IPCB_Text; Have : Boolean; Rc : TCoordRect; Cx, Cy : Integer; S : TStringList;
+Begin
+  Board := PCBServer.GetCurrentPCBBoard;
+  If Board = Nil Then Begin ShowMessage('Open DebugBoard.PcbDoc first'); Exit; End;
+  Have := False;
+  It := Board.BoardIterator_Create; It.AddFilter_ObjectSet(MkSet(eTextObject));
+  It.AddFilter_LayerSet(AllLayers); It.AddFilter_Method(eProcessAll);
+  T := It.FirstPCBObject;
+  While T <> Nil Do Begin
+    If (Not T.InComponent) And (T.Text = 'JLCJLCJLCJLC') Then Have := True;
+    T := It.NextPCBObject;
+  End;
+  Board.BoardIterator_Destroy(It);
+  If Have Then Begin ShowMessage('RunJlcMark: the text is already on the board. Nothing done.'); Exit; End;
+  Cx := MilsToCoord(11558.4886 + 30.5 / 0.0254);
+  Cy := MilsToCoord(3895.504 + 91.55 / 0.0254);
+  PCBServer.PreProcess;
+  T := PCBServer.PCBObjectFactory(eTextObject, eNoDimension, eCreate_Default);
+  T.Layer := eTopOverlay;
+  T.Text := 'JLCJLCJLCJLC';
+  T.Size := MilsToCoord(1.0 / 0.0254);
+  T.Width := MilsToCoord(0.15 / 0.0254);
+  T.XLocation := Cx; T.YLocation := Cy;
+  Board.AddPCBObject(T);
+  Rc := T.BoundingRectangleForSelection;
+  T.BeginModify;
+  T.MoveByXY(Cx - (Rc.Left + Rc.Right) Div 2, Cy - (Rc.Bottom + Rc.Top) Div 2);
+  T.EndModify; T.GraphicallyInvalidate;
+  PCBServer.PostProcess;
+  Rc := T.BoundingRectangleForSelection;
+  S := TStringList.Create;
+  S.Add('JLCJLCJLCJLC on Top Overlay, box mm from the board origin: '
+    + FloatToStr((CoordToMils(Rc.Left) - 11558.4886) * 0.0254) + ' ' + FloatToStr((CoordToMils(Rc.Bottom) - 3895.504) * 0.0254) + ' '
+    + FloatToStr((CoordToMils(Rc.Right) - 11558.4886) * 0.0254) + ' ' + FloatToStr((CoordToMils(Rc.Top) - 3895.504) * 0.0254));
+  S.SaveToFile(OrderRoot + 'route_session\jlc_mark.txt');
+  S.Free;
+  ShowMessage('RunJlcMark: text added under the Pico. Ctrl+Z undoes it. Board not saved.');
+End;

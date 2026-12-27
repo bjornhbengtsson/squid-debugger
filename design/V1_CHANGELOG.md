@@ -1156,3 +1156,11 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Why:** Bjorn's decision in the order review: the file, design/V1_LAYOUT.md and the JLCPCB order should say the same.
 - **Alternatives:** leave the file and pick the stack on the order form only; order the 1.78 mm stack as a custom build.
 - No copper changed. DRC was not run again after this (the rules do not depend on the stack).
+
+## 73. JLCPCB order-number mark under the Pico (Dec 27)
+- **What:** board_setup.pas RunJlcMark put the free text `JLCJLCJLCJLC` on the top silkscreen, 1.0 mm high, 0.15 mm stroke,
+  centred at (30.5, 91.55) mm, box 24.5 to 36.5 mm wide: between the Pico's pin rows, no pad there and no via within 1.3 mm.
+  Order with "Specify a location" so JLCPCB prints its order number on this text.
+- **Why:** Bjorn's decision: the number must not land on the bottom artwork, logo or title; the Pico covers this spot.
+- **Alternatives:** pay for "Remove order number"; let JLCPCB choose the place.
+- DRC unchanged at 54. Board saved locally.

@@ -420,3 +420,6 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   with mask), set by board_setup.pas RunStack7628 (LayerStack_V7 works on the plane layers when taken in stack order; verify
   with the V9_STACK_LAYERn_ fields in the saved file). Side effect: Board.ViewManager_FullUpdate turned the overlay layers on
   in Bjorn's view. Order: JLC04161H-7628, 1.6 mm.
+- JLC MARK Dec 27 (changelog #73): free text JLCJLCJLCJLC on Top Overlay under the Pico at (30.5, 91.55) mm, by board_setup.pas
+  RunJlcMark (PCBObjectFactory(eTextObject) + Size/Width/Text/Layer + MoveByXY works). Order: "Specify a location".
+  Decided Dec 27: ENIG; one frameless stencil sheet (top + bottom, 0.12 mm), printed by hand; no fiducials.
