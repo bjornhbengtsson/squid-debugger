@@ -12,11 +12,11 @@ Parts for one board, read from the board (`tools/altium/pcb_dump.txt`, 161 desig
 | --- | --- |
 | Size, layers | 61 x 110 mm, 4 layers, 5 boards (the minimum) |
 | Thickness, material | 1.6 mm, FR-4 |
-| Stack-up | JLC04161H-7628: Top / L2 GND / L3 GND / Bottom. State it in the order: the stack in the board file is different (review M15) |
+| Stack-up | JLC04161H-7628: Top / L2 GND / L3 GND / Bottom. The board file holds the same stack since Dec 27 (changelog 72) |
 | Copper | 1 oz outer, 0.5 oz inner |
-| Finish | ENIG (fine-pitch TPS2121 QFN pads) |
+| Finish | ENIG (decided Dec 27: stencil and reflow, fine-pitch TPS2121 pads) |
 | Vias | Tented both sides. Smallest via 0.458 mm with a 0.203 mm hole |
-| Via-in-pad | 61 vias sit in SMD pads (review M14): either order filled and capped vias, or move them first |
+| Via-in-pad | No filled vias. 30 vias stay in thermal pads and under the TPS2121 (U3, U5, U7, U8); the other 32 were moved off their pads on Dec 27 (changelog 71) |
 | Smallest track and gap | 0.15 mm / 0.15 mm |
 | Files | Gerber X2 + NC drill from Altium. They do not exist yet (review B1) |
 
