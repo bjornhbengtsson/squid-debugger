@@ -27,15 +27,17 @@ COMMON = {  # parameter name: value. Widths are tight: see the box sizes in the 
     'Address1': 'ASU', 'Address2': '-', 'Address3': '-', 'Address4': '-',
     'Organization': 'Sun Devil Satellite Laboratory', 'CompanyName': 'Sun Devil Satellite Laboratory',
     'Engineer': 'B. Bengtsson', 'ENG_APP_DATE': DATE,
-    'DrawnBy': 'BB + A. Jaber', 'DSN_APP_DATE': DATE,
+    'DrawnBy': 'B. Bengtsson + A. Jaber', 'DSN_APP_DATE': DATE,
     'CheckedBy': '-', 'CHK_APP_DATE': '-',
     'Author': 'Bjorn Bengtsson, Alex Jaber',
     'Revision': 'V1', 'DocumentNumber': 'SQD-DBG-V1-SCH',
     'DOC_NO_SCH_DWG': 'SQD-DBG-V1-SCH', 'DOC_NO_BOM': 'V1_BOM.csv', 'DOC_NO_FAB_DWG': 'fab/',
     'DOC_NO_ASSY_DWG': 'N/A', 'PCB_DWG_NO': 'DebugBoard', 'CAGE_CODE': 'N/A', 'SCH_SCALE': 'NTS',
 }
-LABELS = {'=ItemRevision': 'V1', '=Address2': ' ', '=Address3': ' ', '=Address4': ' '}          # label text -> plain text (Altium 365 release data, never filled here)
-SMALL = {'=Project': ('Arial Narrow', '9')}   # label -> font that fits its box
+LABELS = {'=ItemRevision': 'V1', '=Address2': ' ', '=Address3': ' ', '=Address4': ' ',
+          # version-control / server fields: a long git hash that overran its box (removed on Bjorn's word)
+          '=VersionControl_ProjFolderRevNumber': ' ', '=VersionControl_RevNumber': ' ', '=Item': ' '}          # label text -> plain text (Altium 365 release data, never filled here)
+SMALL = {'=Project': ('Arial Narrow', '9'), '=DrawnBy': ('Arial Narrow', '6')}   # label -> font that fits its box
 
 
 def font_id(sheet, name, size):
@@ -44,7 +46,9 @@ def font_id(sheet, name, size):
         if sheet.get(f'FONTNAME{i}') == name and sheet.get(f'SIZE{i}') == size \
                 and not sheet.get(f'ROTATION{i}') and not sheet.get(f'BOLD{i}') and not sheet.get(f'ITALIC{i}'):
             return i
-    return None
+    n += 1                                   # not in the sheet's font table yet: add it
+    sheet.set('FontIdCount', n); sheet.set(f'Size{n}', size, after=f'FONTNAME{n-1}'); sheet.set(f'FontName{n}', name, after=f'SIZE{n}')
+    return n
 
 
 def patch(path, title, dry=False):
