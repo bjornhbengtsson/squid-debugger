@@ -124,7 +124,7 @@ The values in this table come from DigiKey's and the makers' part descriptions o
 | 38 | 3 | 1 | 1 | U6 | CAN controller, SOIC-18 wide | Microchip | `MCP2515-I/SO` | MCP2515-I/SO-ND |
 | 39 | 3 | 1 | 1 | U9 | LDO 3.3 V, SOT-23-5 | Texas Instruments | `TLV70433DBVT` | - |
 | 40 | 3 | 1 | 1 | U10 | Voltage reference 2.5 V, B grade, SOT-23 | Texas Instruments | `LM4040BIM3-2.5/NOPB` | - |
-| 41 | 11 | 1 | 9 | U13 | Buck converter 3.3 V, TSOT-26 | Diodes Inc. | `AP63203WU-7` | - (LCSC C780769; 11 since Dec 27, changelog 92) |
+| 41 | 3 | 1 | 1 | U13 | Buck converter 3.3 V, TSOT-26 | Diodes Inc. | `AP63203WU-7` | - (LCSC C780769) |
 | 42 | 9 | 4 | 1 | U14-U17 | eFuse, HSOP-8 with thermal pad | Texas Instruments | `TPS259621DDAR` | - |
 | 43 | 3 | 1 | 1 | L1 | Inductor 3.9 uH shielded 3.8 A | Wurth | `744787039` | 732-4524-1-ND |
 | 44 | 3 | 1 | 1 | Y1 | Crystal 16 MHz, 18 pF, 3.2 x 2.5 mm | TXC | `7M-16.000MAAJ-T` | 887-1125-1-ND |
