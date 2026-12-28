@@ -1,8 +1,9 @@
 # Squid Debugger
 
-[![Design review clip: title, SquidSat boards, eFuse, source selection, firmware being typed, the four copper layers, the finished board](media/design_review_loop.webp)](https://youtu.be/y_n0sRXVQQA)
-
-*[full design film on YouTube](https://youtu.be/y_n0sRXVQQA)*
+<p align="center">
+  <a href="https://youtu.be/y_n0sRXVQQA"><img src="media/design_review_loop.webp" alt="Design review clip: title, SquidSat boards, eFuse, source selection, firmware being typed, the four copper layers, the finished board"></a><br>
+  <a href="https://youtu.be/y_n0sRXVQQA"><em>full design film on YouTube</em></a>
+</p>
 
 Squid Debugger is a bench and flight debugger for SquidSat, the modular 3U CubeSat of the Sun Devil Satellite Laboratory at Arizona State University. The Debugger plugs into any SquidSat board through the 12-pin Squid Standard Debug Port and gives a PC SWD, CAN, UART and switched bench power.
 
@@ -22,19 +23,9 @@ USB fallback supply for 3.3 V and 5 V
 
 ## Debugging process
 
-Work with everything off first: rails off (DIP switch SW1 all off), bench supply off, USB unplugged. Connect ground, then the J1 cable, then USB, and only then enable rails. Full steps and the reasons: [bench procedure](docs/07-bench-procedure.md).
+Follow the [bench procedure](docs/07-bench-procedure.md): connecting a board on the bench or in a powered stack, the CAN terminator, first power-up, cable and adapter wiring, and troubleshooting.
 
-The CAN terminator is a 120 Ω resistor in a 2-pin plug that goes on header P4 pins 5 and 6 (CAN_L, CAN_H). Before power-up, measure CAN_H to CAN_L with a multimeter and compare with the table.
-
-| Use case | Debugger rails | CAN terminator plug | CAN_H to CAN_L, power off | Notes |
-|---|---|---|---|---|
-| One board on the bench that has no terminator (OBC Rev2) | On as needed, from the PC tool | Fitted | about 120 Ω | One terminator is enough on a short cable |
-| One board on the bench that has its own 120 Ω (EPS V1, antenna Rev1) | On as needed, from the PC tool | Fitted | about 60 Ω | Two terminators, the normal case |
-| Board in a powered, terminated stack | All off: the stack powers the board | Removed | about 60 Ω | Use SWD, UART, CAN and GND only. A third terminator gives 40 Ω and weakens the bus |
-| Bench power without a PC | On by DIP switch SW1 | As in the rows above | as above | Power the USB port from any 5 V source first, so the Pico is not fed through the signal pins |
-| USB only, no bench supply | 3.3 V and 5 V only, 0.3 A in total | As in the rows above | as above | 12 V and 5 V RF come from the bench supply only |
-
-Kilohms between CAN_H and CAN_L means no terminator at all: CAN will not work reliably. Today's SquidSat boards carry a 2x6 2.54 mm debug header, not the JST-GH port, so they need an adapter cable.
+In short: start with everything off, connect ground, then the J1 cable, then USB, and turn rails on last. **If the board is in a stack, the debugger rails stay off.**
 
 ## Schematic
 
@@ -137,7 +128,7 @@ Mostly it is the resistors and capacitors around the power chips that tune them 
 3. [Schematic guide](docs/03-schematic-guide.md): sheet by sheet, part by part
 4. [Firmware notes](docs/04-firmware-notes.md): what the Pico firmware must and must never do
 5. [Open items](docs/06-open-items.md)
-6. [Bench procedure](docs/07-bench-procedure.md): plug order, live-stack rules, CAN termination, bring-up tests
+6. [Bench procedure](docs/07-bench-procedure.md): step-by-step connection, live-stack rules, CAN terminator, first power-up, adapter wiring, troubleshooting
 7. [Plain-language guide](docs/08-plain-language-guide.md): start here if you are new
 
 ## Files

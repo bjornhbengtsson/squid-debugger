@@ -508,3 +508,6 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   be set back to FR4 TG135 after an upload); paying is the club's. Films (film/, film-review/, media/) were made by another session
   and are on main (PRs 30-34). Last check: fab = board file (464 holes), order lists cover all parts. Known, accepted: eFuse thermal
   pads have 4/1/1/0 vias (U15/U14/U17/U16), TI shows 6: add in a V1.1. `git fetch` hung once from the shell on Dec 28 (cause unknown).
+- BENCH PROCEDURE Dec 28 (changelog #95): docs/07 rewritten for EEs and programmers; the CAN terminator table lives there (7.3), NOT in
+  the README. Keep section numbers 7.2, 7.3, 7.5, 7.6 (other docs refer to them). Debugger rails always OFF for a board in a stack.
+  Bjorn edits README.md on GitHub directly: get the current main before touching it.

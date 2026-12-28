@@ -26,7 +26,7 @@ The hardware assumes the firmware follows these rules.
 - SPI ≤ 10 MHz. Crystal 16 MHz.
 - Pins: GP10 SCK, GP11 MOSI, GP12 MISO, GP13 CS, GP20 INT (active low), GP21 RESET (active low, 10 k pull-up).
 - TCAN330: GP6 = S (high = silent / listen-only, good for sniffing), GP7 = SHDN (high = shutdown).
-- No 120 Ω termination on the debugger yet (open item). On a bench with one target, terminate at both ends.
+- No 120 Ω termination on the board: it is a plug on P4 pins 5 and 6. When to fit it: [bench procedure 7.3](07-bench-procedure.md#73-can-terminator).
 
 ## USB budget
 USB 2.0 allows 500 mA. U4 limits the target's share at 0.40 A typical (0.32–0.48 A); the Pico's own ≈ 50–100 mA comes

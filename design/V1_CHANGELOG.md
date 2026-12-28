@@ -1357,3 +1357,13 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   vias 0.08-0.10 mm from a pad (plugged). Both accepted for V1.
 - **Docs corrected:** V1_ORDERING.md (Mouser 7 lines / 43 pieces, LCSC 10 pieces, material TG135, the cart as placed on the
   club account); docs/06 open items (routing, artwork, part numbers ticked; eFuse vias noted).
+
+## 95. Bench procedure rewritten (Dec 28)
+- **What:** docs/07 is now step by step: five rules, bench hookup, powered stack, CAN terminator (table moved here from the
+  README), first power-up, cable and adapter wiring, troubleshooting, firmware notes. README keeps a short pointer.
+- **Corrected:** (1) "an accidental ON is harmless" in a live stack was wrong (review M6: today's boards tie the header 3.3 V to
+  the stack rail). (2) Supply limits 3.4 / 5.2 / 12.5 V: the old 5.0 V limit came from the SMBJ5.0A no longer on the 5 V jacks, and
+  13.0 V was above the 12 V rail's lowest trip point (12.9 V). (3) Unplug J1 before USB, not after. (4) Switch-over test limits
+  2.87 / 4.35 V, DC-coupled; the old 3.0 V limit was the switch-over point itself, before any droop. (5) Limiter test with USB
+  unplugged (review m3). (6) No PC tool or V1 firmware exists yet: rails are turned on with SW1.
+- **Not tested:** no board has been built, so nothing in the procedure has been run on hardware.

@@ -4,7 +4,7 @@ V1 is ready to order as built (Dec 27 2026, see [the review](../design/ORDER_REA
 
 ## Schematic / BOM
 - [x] **CAN termination**: decided Dec 27 2026 for V1: no board change; a 120 Ω resistor in a 2-pin plug on P4 pins
-      5 and 6 (docs/07 §7.3, README "Debugging process"). For a V2: 120 Ω with a 2-pin header and shunt near J1.
+      5 and 6 ([docs/07 §7.3](07-bench-procedure.md#73-can-terminator)). For a V2: 120 Ω with a 2-pin header and shunt near J1.
 - [ ] **Ioff buffers on SWO / UART_RX** (or all debug lines), so a powered target cannot feed an unpowered Pico
       (about 3 mA per line today, see docs/02 §2.8).
 - [ ] Optional: eFuse `FLT` pins wire-ORed to Pico GP22, so firmware sees an over-current directly.
