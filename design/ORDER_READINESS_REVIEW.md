@@ -1,6 +1,6 @@
 # Squid Debugger V1: order-readiness review
 
-Dec 27 2026 · reviewed at `main` = `94f6748` (board fully routed 369/369, finishing pass done) · read-only review, no design file was changed or saved.
+Dec 27 2026 · reviewed at `main` = `3134ea7` (board fully routed 369/369, finishing pass done) · read-only review, no design file was changed or saved.
 
 > **Current verdict: GO (Dec 27 2026, evening).** The board is ready to order. The text below is the review as written
 > that morning (verdict then: NO-GO) and is kept unchanged. What changed since:
@@ -34,7 +34,7 @@ Separately, the J1 pinout should not be published as "the Squid Standard Debug P
 How this review was done: setup by the lead (git state, netlist rebuild, DRC run in Altium), then six independent reviewers in parallel, one per area. Every blocker and major below was cross-checked by the lead against the netlist, the board file or the downloaded datasheet. "CONFIRMED" means that check passed; "PLAUSIBLE" means the evidence is real but the consequence was not proven.
 
 Setup facts:
-- Working tree clean, `main` = `origin/main` = `94f6748`. The open board is the `hardware/` copy.
+- Working tree clean, `main` = `origin/main` = `3134ea7`. The open board is the `hardware/` copy.
 - Netlist rebuilt with `tools/schnet.py` and merged by net name: 161 parts, 125 nets.
 - DRC rerun Dec 27: 52 violations = 4 via style, 47 SMD neck-down, 1 silk to solder mask. Same as recorded. 0 unrouted, 0 clearance, 0 short.
 

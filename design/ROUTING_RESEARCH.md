@@ -177,7 +177,7 @@ ANALOG_SENSE. Autoroute: POWER_LOGIC, MONITOR, DEBUG, SIGNAL. GND goes to the pl
   the dump shows pins 2 and 3 both on `+VBUS_PROT`, so EN is tied to VIN).
 - Confirm Altium's DSN exports the net classes named above (required for Freerouting's `-inc`).
 - Test whether *File » Import Specctra Route* exists in the installed Altium and what `.rte` grammar it expects.
-- eFuse footprint: done upstream (commit 7f31ad3, checked against TI DDA0008B). Thermal pad is on GND.
+- eFuse footprint: done upstream (commit 5f3d8f2, checked against TI DDA0008B). Thermal pad is on GND.
 
 ## 9. Sources
 - Freerouting README, CLI args, scoring: github.com/freerouting/freerouting (`docs/command_line_arguments.md`, `docs/scoring.md`)

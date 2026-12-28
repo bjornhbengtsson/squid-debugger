@@ -336,7 +336,7 @@ Mechanical 15 turned out to be this board's "Top Courtyard". Bjorn chose a dedic
 - **The same limit applies to anything else that iterates with `AllLayers`:** it silently skips mechanical layers
   17 and up. The bridge dump only reads copper layers, so it is not affected.
 - A blocked proposal can still be drawn with Show ghost (`preview.hud` keeps its segments). Left as it is.
-- **The layer lives in the board file, and it is saved there** (commit `a44962a`, Nov 29): `ROUTE_PROPOSAL` =
+- **The layer lives in the board file, and it is saved there** (commit `a7fbac6`, Nov 29): `ROUTE_PROPOSAL` =
   mechanical 21, cyan, enabled, not paired. Before that save the ghost was cleared and a full dump showed 0 tracks,
   0 arcs, 0 free vias and 369 unrouted, so the save added the layer and nothing else. A fresh clone has the layer;
   no manual setup is needed. The Altium 365 server copy does not have it until Bjorn does Save to Server.
@@ -373,7 +373,7 @@ Mechanical 15 turned out to be this board's "Top Courtyard". Bjorn chose a dedic
   `HighLayer`), `Board.AnalyzeNet`; whether the ratsnest (and so the routed count) follows the new copper; whether
   the track ends connect to the pads without an open; Altium's DRC on the accepted net.
 
-### 14a. First run in Altium 26.11.1 (Nov 29, commit 5c3bb8d; board not saved) and the fixes that followed
+### 14a. First run in Altium 26.11.1 (Nov 29, commit 41d04a4; board not saved) and the fixes that followed
 | Check | Result |
 |---|---|
 | HUD with Accept / Accept and lock / Reject | Pass |
@@ -400,7 +400,7 @@ so it has to change whatever signal width is chosen. Set Design » Rules » Rout
 Preferred 0.2 mm, Max 2.0 mm; per-class rules (POWER_BENCH 1.0 mm and so on) come with the rules step of
 `ROUTING_PLAN.md`. `routing_constraints.yaml` stays the source of the widths.
 
-**Second run in Altium 26.11.1 (Nov 29, commit 36eceb9; board not saved):**
+**Second run in Altium 26.11.1 (Nov 29, commit c477af6; board not saved):**
 
 | Check | Result |
 |---|---|
@@ -772,7 +772,7 @@ Observations:
 
 **The real cause of the old card (found during this test):** the `copilot.py --watch` that was running had CRASHED on
 `PermissionError: [Errno 13] Permission denied: ...route_session\proposals\P-006.json` in `proposal.load_proposals`
-(Windows: the file was being replaced while it was read). Fix (73469d0): a proposal file that cannot be opened is
+(Windows: the file was being replaced while it was read). Fix (4972ffc): a proposal file that cannot be opened is
 skipped for that tick, and the watch loop prints `tick failed, retrying: ...` and keeps going instead of ending. 107 tests.
 
 **Run in Altium 26.11.1 (fresh Specctra export first):**
@@ -826,7 +826,7 @@ Bjorn saw a Freerouting via placed in SW1 pad 1 (DIS_3V3) and asked to prefer vi
   changing the via-in-pad geometry on placement, or the proposal changing between Accept and the dump. Compare
   `accepted.json` with the next `board_dump.json` for DIS_3V3.
 
-**Run in Altium 26.11.1 (de6af7b + two fixes; owners.json and copper_snapshot.json deleted first, copilot.py started
+**Run in Altium 26.11.1 (8221158 + two fixes; owners.json and copper_snapshot.json deleted first, copilot.py started
 from the HUD):**
 
 | Item | Result |
@@ -864,7 +864,7 @@ Propose for a part writes one proposal per net of that part, and the card always
   clicking a part therefore drops pending proposals such as the ground-via batches from `gndvias.py`. Turn Auto off
   before working through a batch.
 
-**Run in Altium 26.11.1 (22d + 22e, 000cfaf; fresh Specctra export, Route board 45 s / 48 nets; copilot.py started
+**Run in Altium 26.11.1 (22d + 22e, 9f55841; fresh Specctra export, Route board 45 s / 48 nets; copilot.py started
 with the HUD's Start copilot):**
 
 | Item | Result |
@@ -914,7 +914,7 @@ Code: `tools/route/flow.py`, wired into `copilot.py`; HUD buttons **Lock sel** /
 **Not built yet:** Retry with a hint (needs a router that takes hints), release by board region, Ask through Claude
 (step 6). Freerouting is not re-run between Auto accepts: later results may become STALE, and Auto then stops on them.
 
-### 23a. Run in Altium 26.11.1 (4880f83 + one fix; Bjorn away, run without stops; nothing saved)
+### 23a. Run in Altium 26.11.1 (bfd4e51 + one fix; Bjorn away, run without stops; nothing saved)
 Fresh Specctra export, Route board 48 s / 48 nets (again 47 s before item d). owners.json was {} at the start.
 
 | Item | Result |
@@ -945,7 +945,7 @@ Not done: a pending proposal is judged when it is made; copper drawn while it is
 Tests: per-net near/far, same-run neighbour (also widened), hand-moved neighbour, via in reach, and Auto end to end
 (accept UART_TX, dump shows it, NetD2_A proposed again with auto_ok). 125 tests.
 
-Run in Altium 26.11.1 (9dca0b7, nothing saved; Bjorn drew the test track):
+Run in Altium 26.11.1 (69ab62d, nothing saved; Bjorn drew the test track):
 
 | Item | Result |
 |---|---|
@@ -988,7 +988,7 @@ REQ-RT overlay `design/routing_requirements.yaml`). On main the old Ask text box
 text) are removed too; the form is 30 px shorter (ClientHeight / FullHeight 726). copilot.py still accepts and logs an
 `ask` line in an old commands.jsonl. Rules are still changed by hand in `routing_constraints.yaml`.
 
-### 24a. Run in Altium 26.11.1 (dc1cdbd; Nov 30 morning; nothing saved)
+### 24a. Run in Altium 26.11.1 (a633611; Nov 30 morning; nothing saved)
 127 tests pass. Altium was started fresh with the project; copilot_hud.pas was not open in the editor.
 | Item | Result |
 |---|---|
@@ -1033,7 +1033,7 @@ Bjorn asked for a first version that looks like Altium and has blocks that make 
 - Unproven in this Altium: nested panels with `Align`, OnMouseDown/OnMouseUp on a TPanel (handler parameter types
   TMouseButton / TShiftState), `Sender.Color` on a TObject, clipboard through an off-form TEdit.
 
-### 26a. Run in Altium 26.11.1 (3feaca8 + one fix; Nov 30; nothing saved)
+### 26a. Run in Altium 26.11.1 (7b77196 + one fix; Nov 30; nothing saved)
 127 tests pass. copilot_hud.pas not open in the editor.
 - **Fix:** the form loaded, but the PROPOSAL and PARTS IN PLAY titles did not show (the Parts tab still opened when
   its empty bar was clicked). `lblPropHdr` / `lblPartsHdr` were TLabels beside the header TPanels, and a TLabel draws
@@ -1054,21 +1054,21 @@ End: copilot.py stopped, HUD open, D5 deselected, no copper added, PcbDoc not sa
   shows only designator and part (the use text was cut off by Datasheet) and the Parts header shows
   `(D5 - Input TVS)` for one part. Open: the Littelfuse SMBJ datasheet link in parts.yaml (D4-D7) is a 404; the
   cloud container cannot reach littelfuse.com to find the new one.
-- Dec 1 (after the PC run of ebe8f18, all pass; new SMBJ link 80ad9cd): (1) Dump board / Auto moved into the BOARD AND
+- Dec 1 (after the PC run of b14902a, all pass; new SMBJ link a607851): (1) Dump board / Auto moved into the BOARD AND
   CHECKS header bar, owners text gets the full row (it was cut). (2) FitHeight keeps the form on its monitor
   (TForm.Monitor, test SpikeMonitor in copilot_spike.pas first). (3) Old SMBJ link also replaced in
   reference/datasheets.md and gen_sheet2.py (the SchDoc parameter changes only when the sheets are regenerated).
   Known: the first click on the board after using the HUD only activates the PCB window (the HUD took focus);
   not fixed (needs a non-activating window, no API for it found yet).
 
-### 26b. Run in Altium 26.11.1 (main 1ab637a: PRs #19 + #20; Nov 30; nothing saved)
+### 26b. Run in Altium 26.11.1 (main df12daa: PRs #19 + #20; Nov 30; nothing saved)
 127 tests pass. HUD closed and copilot_hud.pas not open before the run.
 - **Setup note:** at the start Altium asked to reload DebugBoard.PcbDoc ("modified at 9:04:40 AM"): only the file time
   had changed (a git stash/pop during a rebase; same bytes). Answered No, so the open board stayed as it was.
 
 | Item | Result |
 |---|---|
-| a. SpikeMonitor | Pass: "Monitor top 0, height 1080, form top 130, form height 265". copilot_spike.pas is not in RouterCopilot.PrjScr (removed in 9eb72a9) and Browse only opens .PrjScr files, so it was added for the run (Add Existing to Project) and excluded again (Exclude from project, file kept); the .PrjScr on disk is unchanged. Monitor.Height is the full screen (taskbar included) |
+| a. SpikeMonitor | Pass: "Monitor top 0, height 1080, form top 130, form height 265". copilot_spike.pas is not in RouterCopilot.PrjScr (removed in 1fd6731) and Browse only opens .PrjScr files, so it was added for the run (Add Existing to Project) and excluded again (Exclude from project, file kept); the .PrjScr on disk is unchanged. Monitor.Height is the full screen (taskbar included) |
 | b. RunCopilotHud | Pass: loads, no error |
 | c. Board header | Pass: Dump board and Auto: off sit in the dark BOARD AND CHECKS bar on the right; "Owners: locked 0 released 0 pending 0 unassigned 98" in full on its own row. Dump board -> "full dump 1: 0 tracks, 0 arcs, 0 vias, 0 areas, 353 unrouted, 1413 ms"; Auto: off -> on -> off |
 | d. Stay on screen | Pass: HUD dragged so its bottom was near the screen bottom (taskbar auto-hidden on this PC); opening PARTS IN PLAY moved it up (top about 470 -> 190 px), bottom stayed on screen, top on screen. Closing the tab left it in place. Collapse / Expand work |

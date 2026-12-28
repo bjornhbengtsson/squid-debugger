@@ -1039,7 +1039,7 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Why:** Altium counts the two L1 pads as their centre point only (found with probe SpikeConn in
   copilot_spike.pas); cause unknown, the footprint origin is the suspect.
 - **Result:** DRC 0 unrouted / clearance / short / width / hole / antennae. Left: 4 via style, 47 neck-down,
-  47 mask slivers, 7 silk. Board saved 15:35, commit 6a9a230 on routing-v1.
+  47 mask slivers, 7 silk. Board saved 15:35, commit 6810693 on routing-v1.
 - **Alternatives for the small vias:** move the bottom tracks OV2_3V3 / +3V3_TGT 0.1 mm apart to fit a 0.52 mm
   via; turn C30. Not done: both touch copper that passed all checks.
 - **Open:** list in design/ROUTING_RECORD.md "Not done, for Bjorn to decide" (stitching, teardrops, TentVias,

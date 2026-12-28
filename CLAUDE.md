@@ -124,7 +124,7 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   After StretchV1 always run RegionV1 (Board.RebuildSplitBoardRegions) or the solid board keeps the old shape. PlaceV1
   attaches local STEP models (STEP dict in pcb_place.py); Model rotations/lifts are in the STEP table (probe with ProbeV1: a new body lands with model origin at absolute 0,0;
   set rotation BEFORE adding, then centre its box on the pads). ArtV1 restores V0 mantis artwork from _backup/DebugBoard_V0.PcbDoc
-  (git show 009cc9b:hardware/DebugBoard.PcbDoc). User likes the mantis: never cut big holes in it. View scripts: ViewFront / ViewBack / ViewBoth hide the other side's layers (user wants one side at a time).
+  (git show ab26c01:hardware/DebugBoard.PcbDoc). User likes the mantis: never cut big holes in it. View scripts: ViewFront / ViewBack / ViewBoth hide the other side's layers (user wants one side at a time).
   Script gotchas: BoundingRectangleNoNameComment includes silk; artwork texts on Bottom Overlay are text frames
   (MultilineTextWidth/Height); RemovePCBObject silently failed on V0's free "TX RX" frame tracks; File > Save Project
   only shows when a non-PCB document (e.g. the DRC report) is active. To see the PCB: File > Smart PDF (current document) then render the PDF with PyMuPDF,
@@ -214,7 +214,7 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   1..32 and draws only there; the HUD never creates/enables layers. This supersedes "Mechanical 15" in the bullet above.
   RUN IN ALTIUM Nov 29 (table in ROUTING_HITL.md 13a): all pass after 2 fixes. ROUTE_PROPOSAL = mechanical 21 (layer number
   67108885). GOTCHA: board iterators with AddFilter_LayerSet(MkSet(L)) or (AllLayers) return NOTHING on mechanical layers > 16;
-  use no layer filter and compare O.Layer. The layer is SAVED in hardware/DebugBoard.PcbDoc (commit a44962a: mechanical 21, cyan; ghost was cleared first, 0 tracks; A365 server copy not updated).
+  use no layer filter and compare O.Layer. The layer is SAVED in hardware/DebugBoard.PcbDoc (commit a7fbac6: mechanical 21, cyan; ghost was cleared first, 0 tracks; A365 server copy not updated).
   The View Configuration right-click menu is invisible to computer use: Bjorn adds layers.
 - Decision Nov 29: a BLOCKED proposal may still be drawn as a ghost (drawing is not accepting); Accept (step 4) must refuse it.
 - ACCEPT = REAL COPPER (Nov 29, changelog #43, ROUTING_HITL.md section 14; NOT yet run in Altium). Bjorn lifted "do not route
@@ -228,7 +228,7 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   accepted copper; Clear ghost now removes EVERY free track on ROUTE_PROPOSAL (undo-restored ghosts were not removable; cause
   unknown). Untested: Accept and lock, Reject, blocked, via. BY HAND before routing: Altium width rule is Min=Max=10 mil (All)
   -> set 0.15 / 0.2 / 2.0 mm. CHECK before Freerouting: L2/L3 show as "Layer 1/2" (signal-type?) - must not be routed (HITL 14b).
-  SECOND RUN Nov 29 (36eceb9): ALL PASS: one Ctrl+Z undoes an Accept, Clear ghost works after undo, Accept and lock, Reject,
+  SECOND RUN Nov 29 (c477af6): ALL PASS: one Ctrl+Z undoes an Accept, Clear ghost works after undo, Accept and lock, Reject,
   blocked (clearance), via (eViaObject, 1:4). Undo of an accept-and-lock leaves the net LOCKED as "hand edit". L2/L3 ("Layer 1",
   "Layer 2") are SIGNAL layers in the stack, not planes. HUD message hold now counts once per tick (state.hud has several message= lines).
 - BOARD READY FOR ROUTING (Nov 29, changelog #45, HITL 15): width rules "Width" and "1A Routing" = 0.15/0.20/2.00 mm
@@ -269,7 +269,7 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
 - HOW TO USE (Nov 30): docs/09-router-copilot-quickstart.md. HUD "Start copilot" runs tools/route/start_copilot.bat via
   RunApplication('cmd.exe /k ...') (RUN IN ALTIUM Nov 29 evening: HITL 22a a-h all pass). Proposal buttons refuse while the
   heartbeat is stopped. Real cause of the old card: copilot.py --watch had crashed on a PermissionError reading a proposal
-  file; now skipped per tick + the loop survives a failed tick (73469d0). 107 tests. The Specctra export pops a Duplicate
+  file; now skipped per tick + the loop survives a failed tick (4972ffc). 107 tests. The Specctra export pops a Duplicate
   Pins Report + Done box: close them before clicking the HUD.
 - PADS / STEPPING / AUTO PROPOSE (Nov 30, HITL 22d/22e; RUN IN ALTIUM, all pass): a plain click selects one pad ->
   {"cmd":"propose","nets":[..]}; < > step (current.txt); Auto on/off (on by default) proposes on selection change, clears
@@ -324,7 +324,7 @@ fast switchover (t_FSW ≈ 5 µs). Only one valid input → it powers OUT regard
   "1A Routing" min 11.8 mil (rounding of 2-decimal mil values). gndvias.py now avoids routed copper.
 - BOARD FULLY ROUTED Dec 18 15:35 (third run, changelog #65-#68, ROUTING_RECORD.md "Third run"): 369 / 369, DRC 0 unrouted /
   clearance / short / hole / antennae; left 4 via style (four 0.458/0.203 mm GND vias), 47 neck-down, 47 mask slivers, 7 silk
-  (designators U13, C18 after the part move). Commit 6a9a230 on routing-v1; MERGED to main Dec 18 on Bjorn's word (7a72298). Open list = ROUTING_RECORD.md "Not done,
+  (designators U13, C18 after the part move). Commit 6810693 on routing-v1; MERGED to main Dec 18 on Bjorn's word (b57f6cc). Open list = ROUTING_RECORD.md "Not done,
   for Bjorn to decide" (stitching, teardrops, TentVias, L1 footprint, long reset net 342 mm). GOTCHAS: Altium counts the L1
   pads as their centre point only: a track must end on the exact internal unit (probe: copilot_spike.pas SpikeConn; plan.py
   rounds to 0.01 mil, so edit the proposal JSON). The Run Script list holds ArtOff next to DumpV1: select, zoom, then OK.
@@ -458,7 +458,7 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   = one upload list per seller; edit these by hand (no generator). LCSC: U13 C780769, GHR-12V-S C489720 (24,575 in stock).
 - TITLE BLOCKS Dec 27 (changelog #85): tools/titleblock.py fills the title block of all six sheets IN PLACE (values in its
   COMMON / SHEETS tables; --dry shows changes; idempotent). Run it after any gen_sheet1.py / gen_sheet2.py run. Bjorn
-  HAND-TIDIED the sheets in Altium on Dec 27 (commit a520f56): do NOT regenerate sheets unasked any more; patch in place.
+  HAND-TIDIED the sheets in Altium on Dec 27 (commit a0d8466): do NOT regenerate sheets unasked any more; patch in place.
   Altium reloads a changed SchDoc by itself when it has no unsaved edits. A parameter with value " " shows as unresolved.
 - A365 Dec 27 14:06: the server-linked folder is C:\Users\Public\Documents\Altium\Debugging Board V1 (NOT under OneDrive). It
   still held the Oct 26 two-sheet V0 state (the Nov 27 copy was never saved to the server). hardware/ copied over it again

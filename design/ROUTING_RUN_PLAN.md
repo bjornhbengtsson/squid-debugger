@@ -52,8 +52,8 @@ EE practice. The older pipeline notes are in `design/ROUTING_PLAN.md`; what work
 A separate review agent audits the board dump against the record after stages 3, 6 and 9.
 
 ### Stage 0
-- Branch `routing-v1` from the branch that holds the via-less board (`remove-vias`: 73bf098 script, 5ff1aa3 board,
-  d9f62b2 Bjorn's Dec 4 board save, 16 TPS2121 vias removed) unless it is merged into main first.
+- Branch `routing-v1` from the branch that holds the via-less board (`remove-vias`: cda6b74 script, 2752cc8 board,
+  252f0ab Bjorn's Dec 4 board save, 16 TPS2121 vias removed) unless it is merged into main first.
 - Dated backup copy of `hardware/DebugBoard.PcbDoc` outside the repo.
 - Altium rules: default solder mask expansion 10 mil -> fab value (about 2 mil; TentVias stays), old V0 scopes in the
   width rules "1A Routing" / "2A Routing", clearance 0.15 mm, via rule to match 0.3/0.6 and 0.4/0.8 mm.

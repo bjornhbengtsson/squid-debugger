@@ -2,7 +2,7 @@
 
 Status (Nov 27 2026): **components placed, silkscreen done, DRC run. Not routed.** Routing waits for sign-off.
 
-- Board file: `hardware/DebugBoard.PcbDoc` (the V0 layout is still in git history, commit `009cc9b` and earlier).
+- Board file: `hardware/DebugBoard.PcbDoc` (the V0 layout is still in git history, commit `ab26c01` and earlier).
 - The placement is generated. `tools/pcb_place.py` holds one table and writes `tools/altium/place_v1.pas`.
   Run it in Altium with **File » Run Script » SquidPcbTools.PrjScr » PlaceV1**. It places parts, positions every
   designator, moves the labels and clears artwork under pads. `StackV1` sets the layer stack. Neither routes anything.

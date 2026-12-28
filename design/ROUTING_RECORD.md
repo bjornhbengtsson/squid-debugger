@@ -8,7 +8,7 @@ Units: mm unless noted. Copper: 1 oz (35 um) outer layers. Track resistance used
 R = rho * L / (w * t) with rho = 1.72e-8 ohm m, t = 35 um -> 0.49 mohm per square at 20 C.
 
 ## Stage 0: prepare (Dec 18)
-- Branch `routing-v1` from `remove-vias` (f825381). Backup of the board outside the repo:
+- Branch `routing-v1` from `remove-vias` (6a674bd). Backup of the board outside the repo:
   `C:\Users\Public\Documents\Altium\_backups\DebugBoard_before_routing_20261218_1039.PcbDoc`.
 - Section 6 of the plan: Altium was not running; started by the session (plan section 8). Everything else ready.
 - Rules read back (route_session/rules_probe_all.txt): clearance 5.91 mil (0.15 mm); mask expansion 1.97 mil
@@ -297,7 +297,7 @@ Not checked by the review: board edge, through-hole drill sizes, exact pad shape
 ## Third run (Dec 18 afternoon): board brought to 369 / 369
 
 Bjorn's go-ahead (chat, Dec 18): finish the board, part moves allowed, save and push to `routing-v1`, no merge, no
-force push, no Save to Server. Start: 293 / 369 (commit 5974239). End: 369 / 369, saved 15:35, commit 6a9a230.
+force push, no Save to Server. Start: 293 / 369 (commit 5974239). End: 369 / 369, saved 15:35, commit 6810693.
 
 ### Order of work and proposals accepted
 | Step | Proposal | What | Result |
