@@ -14,15 +14,6 @@ Each rail is switched (TPS2121), limited to 0.9 A (TPS259621), over-voltage prot
 USB fallback supply for 3.3 V and 5 V
 4-layer board, 161 parts
 
-| Function | How |
-|---|---|
-| SWD | Raspberry Pi Pico (RP2040) as the probe: SWCLK, SWDIO, SWO, reset |
-| CAN | MCP2515 controller + TCAN330G transceiver |
-| UART | Serial console on header P2 |
-| Bench power | 3.3 V, 5 V, 5 V RF and 12 V from a lab supply or USB. Each rail is switched (TPS2121), limited to 0.9 A (TPS259621), over-voltage protected and off by default |
-
-**Status: GO, ready to order (Dec 27 2026).** V1 schematic and PCB are complete (6 sheets, 161 parts, 369 of 369 connections routed). The blockers of the [order-readiness review](design/ORDER_READINESS_REVIEW.md) are fixed, the fabrication files passed JLCPCB's upload preview, and the DigiKey, Mouser and LCSC carts are matched and in stock. Not ordered yet. J1 pin order is still "v1.0-draft".
-
 ## BOM and ordering
 
 - [`design/V1_ORDERING.md`](design/V1_ORDERING.md): what to buy and where, with the JLCPCB order settings
