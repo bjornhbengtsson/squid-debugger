@@ -49,6 +49,24 @@ All six sheets as one PDF: [`screenshots/V1_schematic.pdf`](screenshots/V1_schem
 **Sheet 6: bench-rail current limiters**
 ![Sheet 6](screenshots/V1_sheet6_DebugBoardLimiters.png)
 
+## 2D layout
+
+<p align="center"><img src="screenshots/routing_v1_2d.jpg" alt="PCB 2D, routed"></p>
+
+| Top copper | Bottom copper (seen from the bottom) |
+|---|---|
+| ![Top copper](screenshots/routing_v1_top_copper.png) | ![Bottom copper](screenshots/routing_v1_bottom_copper.png) |
+
+## 3D model
+
+<div align="center">
+
+| Front | Back |
+|---|---|
+| ![PCB front, 3D](screenshots/V1_pcb_top.jpg) | ![PCB back, 3D, with the mantis artwork](screenshots/V1_pcb_bottom.jpg) |
+
+</div>
+
 ## Debug port J1
 
 JST-GH 12-pin, `BM12B-GHS-TBT`, 1 A per contact. The cable is wired pin N to pin N. The pin order is **v1.0-draft**: it is what V1 is built with, and it is not yet the SquidSat standard. Do not copy it onto a new board before v1.1 is agreed (open points: 12 V between two 5 V pins, two ground pins for four rails, no UART or BOOT pin).
@@ -72,24 +90,6 @@ JST-GH 12-pin, `BM12B-GHS-TBT`, 1 A per contact. The cable is wired pin N to pin
 | Bottom | Signals, eFuses, artwork |
 
 Four layers, 1.6 mm, JLCPCB JLC04161H-7628.
-
-## 2D layout
-
-<p align="center"><img src="screenshots/routing_v1_2d.jpg" alt="PCB 2D, routed"></p>
-
-| Top copper | Bottom copper (seen from the bottom) |
-|---|---|
-| ![Top copper](screenshots/routing_v1_top_copper.png) | ![Bottom copper](screenshots/routing_v1_bottom_copper.png) |
-
-## 3D model
-
-<div align="center">
-
-| Front | Back |
-|---|---|
-| ![PCB front, 3D](screenshots/V1_pcb_top.jpg) | ![PCB back, 3D, with the mantis artwork](screenshots/V1_pcb_bottom.jpg) |
-
-</div>
 
 ## Dimensions
 
