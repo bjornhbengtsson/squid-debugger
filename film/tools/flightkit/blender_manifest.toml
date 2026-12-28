@@ -1,0 +1,21 @@
+schema_version = "1.0.0"
+
+id = "flightkit"
+version = "0.2.0"
+name = "Flightkit"
+tagline = "Scripted shots, exploded assemblies and attitude playback"
+maintainer = "Bjorn Bengtsson <https://github.com/bjornhbengtsson>"
+type = "add-on"
+website = "https://github.com/bjornhbengtsson"
+tags = ["Animation", "Render", "Camera"]
+
+blender_version_min = "5.0.0"
+
+license = ["SPDX:GPL-3.0-or-later", "SPDX:BSD-3-Clause"]
+copyright = ["2025 Sun Devil Rocketry", "2026 Bjorn Bengtsson"]
+
+[permissions]
+files = "Read attitude CSV files chosen by the user"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", "/.git/", "*.pyc"]
