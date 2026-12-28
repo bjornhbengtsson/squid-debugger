@@ -5,7 +5,7 @@
 - **Reference:** [Mahony Maiden Flight, full film](https://www.youtube.com/watch?v=AqYHhS2tfgw), the part before launch (0 to 44 s). Taken from it: logo macro opening, parts landing in layers, orange current in the real copper, black background.
 - **Must show:** SDSL logo, assembly of both sides, push in on "Squid Debugger V1", slow current at the end, the mantis
 - **Ending:** The board rolls over with current still moving, light rakes along the mantis, everything fades out.
-- **Sound:** `sound/score.py`. D minor, the A-D-E call from the Mahony film, one sound per landing, harmony changes with each wave of current. Effects: SFX Kit by Wyzowl, CC0.
+- **Sound:** `sound/score.py`. D minor, the A-D-E call from the Mahony film, one sound per landing, harmony changes with each wave of current. Effects: SFX Kit by Wyzowl, CC0. This was the first version. The published film (30 s, Dec 28) has a later soundtrack that Bjorn supplied; `score.py` does not make it.
 - **Bjorn's notes, Dec 27:** no close-ups of parts; zoom in on the name; shorter; current only at the end, slower and more elegant.
 
 ## Source data
