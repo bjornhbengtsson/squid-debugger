@@ -1342,3 +1342,9 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   shipping (10-18 business days) + 3 USD handling fee = 19.05 USD.
 - **Tried and dropped:** 11 converters + 10 housings lift the parts over 15 USD and waive the handling fee (23.61 USD in
   all). Bjorn chose 5 converters and 5 housings instead.
+
+## 93. Order review verdict: GO (Dec 27)
+- **What:** ORDER_READINESS_REVIEW.md carries a "Current verdict: GO" note above the unchanged morning review; README status
+  says GO, ready to order. README also got the Altium 365 link, the tagline and "Changes from V0" with "Why so many components?".
+- **Why:** all four blockers fixed, upload preview and the three parts carts checked (entries 71 to 92).
+- **Left:** approve JLCPCB's production file after paying; J1 stays "v1.0-draft".

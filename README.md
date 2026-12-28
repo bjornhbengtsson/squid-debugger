@@ -15,7 +15,7 @@ Design files are also on Altium 365 (team sign-in needed): <https://americas-sun
 | UART | Serial console on header P2 |
 | Bench power | 3.3 V, 5 V, 5 V RF and 12 V from a lab supply or USB. Each rail is switched (TPS2121), limited to 0.9 A (TPS259621), over-voltage protected and off by default |
 
-**Status:** V1 schematic and PCB are complete (6 sheets, 161 parts, 369 of 369 connections routed, Dec 18 2026). **Not ordered yet.** The four blockers of the [order-readiness review](design/ORDER_READINESS_REVIEW.md) (Dec 27 2026) are fixed, and the fabrication files and the DigiKey cart exist. Left before ordering: look at JLCPCB's preview of the upload and at stock in the cart.
+**Status: GO, ready to order (Dec 27 2026).** V1 schematic and PCB are complete (6 sheets, 161 parts, 369 of 369 connections routed). The blockers of the [order-readiness review](design/ORDER_READINESS_REVIEW.md) are fixed, the fabrication files passed JLCPCB's upload preview, and the DigiKey, Mouser and LCSC carts are matched and in stock. Not ordered yet. J1 pin order is still "v1.0-draft".
 
 ## BOM and ordering
 
