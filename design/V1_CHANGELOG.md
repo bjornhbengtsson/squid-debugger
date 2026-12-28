@@ -1348,3 +1348,12 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   says GO, ready to order. README also got the Altium 365 link, the tagline and "Changes from V0" with "Why so many components?".
 - **Why:** all four blockers fixed, upload preview and the three parts carts checked (entries 71 to 92).
 - **Left:** approve JLCPCB's production file after paying; J1 stays "v1.0-draft".
+
+## 94. Last check before ordering (Dec 28)
+- **Checked, read-only:** zip = the 12 files in `fab/`; board file on disk = the committed one; all 464 drill hits match the
+  board's holes in position and size; both planes positive; 161 parts on the board = 161 in the BOM; every part except the
+  four mounting holes is in exactly one order list with enough for two boards; J1 pin nets as documented.
+- **Found, not blocking:** eFuse thermal pads have 4 / 1 / 1 / 0 vias (U15 / U14 / U17 / U16) where TI shows six; four GND
+  vias 0.08-0.10 mm from a pad (plugged). Both accepted for V1.
+- **Docs corrected:** V1_ORDERING.md (Mouser 7 lines / 43 pieces, LCSC 10 pieces, material TG135, the cart as placed on the
+  club account); docs/06 open items (routing, artwork, part numbers ticked; eFuse vias noted).
