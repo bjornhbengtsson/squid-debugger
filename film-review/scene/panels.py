@@ -1,4 +1,4 @@
-"""Draw the technical text, labels and graphs over the storyboard, stills or motion frames.
+"""Draw the technical text and labels over the storyboard, stills or motion frames.
   python panels.py storyboard        writes storyboard/titled/ and storyboard/titled.html
 """
 import json
@@ -67,6 +67,18 @@ class Pen:
 
 
 def wrap(p, s, size, width):
+    """Lines that fit, without a single word left over on the last one."""
+    lines = fit(p, s, size, width)
+    while len(lines) > 1 and " " not in lines[-1] and width > 300:
+        width -= 20
+        again = fit(p, s, size, width)
+        if len(again) > len(lines):
+            break
+        lines = again
+    return lines
+
+
+def fit(p, s, size, width):
     out, now = [], ""
     for w in s.split():
         if p.width((now + " " + w).strip(), size) > width:
@@ -77,76 +89,22 @@ def wrap(p, s, size, width):
     return [*out, now]
 
 
-# ---- graphs, each in a box 620 wide and 210 high
-def tvs(p, x, y):
-    u = lambda v: x + v / 24 * 620  # noqa: E731
-    p.rect(u(14.4), y + 84, u(15.9), y + 104, INK["amber"])
-    p.line([(x, y + 104), (x + 620, y + 104)], GREY, 2)
-    for v, label, up in ((5, "5 V rail", 1), (13, "13.0 V stand-off", 1), (15.15, "breakdown", 0), (21.5, "21.5 V clamp", 1)):
-        p.line([(u(v), y + (70 if up else 104)), (u(v), y + (104 if up else 124))], WHITE if up else INK["amber"], 2)
-        p.text(u(v), y + (58 if up else 150), label, 22, WHITE if up else INK["amber"], anchor="ms")
-    for v in (0, 24):
-        p.text(u(v), y + 134, f"{v} V", 20, GREY, anchor="ls" if v == 0 else "rs")
-
-
-def limit(p, x, y):
-    top, base = y + 40, y + 170
-    p.line([(x, y + 14), (x, base), (x + 620, base)], GREY, 2)
-    for i in range(0, 620, 14):
-        p.line([(x + i, top), (x + i + 6, top)], INK["red"], 1.5)
-    p.text(x + 620, top - 10, "0.90 A", 22, INK["red"], anchor="rs")
-    pts = [(x, base - 46), (x + 130, base - 46), (x + 138, top), (x + 250, top), (x + 254, base)]
-    for a in (370, 490):
-        pts += [(x + a, base), (x + a + 4, top), (x + a + 26, top), (x + a + 30, base)]
-    p.line([*pts, (x + 620, base)], INK["amber"], 4)
-    p.text(x + 12, base - 58, "load", 22, GREY)
-    p.text(x + 194, top + 30, "short", 22, WHITE, anchor="ms")
-    p.text(x + 262, base - 14, "157 \u00b0C off", 22, WHITE)
-    p.text(x + 445, base - 14, "95 ms", 22, WHITE, anchor="ms")
-    p.text(x, base + 30, "Shuts off when hot, retries every 95 ms. Not to scale", 20, GREY)
-
-
-def hyst(p, x, y):
-    u = lambda v: x + 80 + (v - 4.40) / 0.42 * 540  # noqa: E731
-    hi, lo = y + 34, y + 140
-    p.text(x, hi + 8, "Bench", 22, INK["amber"])
-    p.text(x, lo + 8, "USB", 22, INK["ice"])
-    p.line([(u(4.40), lo), (u(4.70), lo)], INK["ice"], 4)
-    p.line([(u(4.52), hi), (u(4.82), hi)], INK["amber"], 4)
-    p.line([(u(4.52), hi), (u(4.52), lo)], WHITE, 2.5)
-    p.line([(u(4.70), lo), (u(4.70), hi)], WHITE, 2.5)
-    p.arrow(u(4.52), (hi + lo) / 2, 0, 1, WHITE, 10)
-    p.arrow(u(4.70), (hi + lo) / 2, 0, -1, WHITE, 10)
-    p.text(u(4.61), (hi + lo) / 2 + 8, "179 mV", 24, WHITE, BOLD, "ms")
-    p.text(u(4.52), lo + 34, "4.52 V", 22, WHITE, anchor="ms")
-    p.text(u(4.70), lo + 34, "4.70 V", 22, WHITE, anchor="ms")
-    p.text(x, y + 206, "Source selected against bench voltage, 5 V rail", 20, GREY)
-
-
-def ovp(p, x, y):
-    for i, (name, nom, a, typ, b) in enumerate((("3.3 V", 3.3, 3.65, 3.83, 3.97), ("5 V", 5, 5.47, 5.75, 5.96), ("12 V", 12, 12.9, 13.6, 14.1))):
-        yy = y + 40 + i * 52
-        u = lambda v, n=nom: x + 90 + (v / n - 0.9) / 0.34 * 520  # noqa: E731
-        p.text(x, yy + 8, name, 22, WHITE)
-        p.line([(u(nom * .9), yy), (u(a), yy)], INK["amber"], 4)
-        p.rect(u(a), yy - 11, u(b), yy + 11, (120, 36, 30))
-        p.line([(u(typ), yy - 14), (u(typ), yy + 14)], INK["red"], 3)
-        p.dot(u(nom), yy, 6, WHITE)
-        p.text(u(b) + 12, yy + 8, "off", 22, INK["red"])
-    p.text(x, y + 200, "White: nominal. Red: trip point, min to max", 20, GREY)
-
-
 # dark behind the text column, clear over the board
 SCRIM = Image.new("L", (W, 1))
 SCRIM.putdata([round(235 * min(max((930 - x) / 230, 0), 1)) for x in range(W)])
 SCRIM = SCRIM.resize((W, H))
-GRAPHS = {"tvs": tvs, "limit": limit, "hyst": hyst, "ovp": ovp}
 
 
 def tag(p, x, y, name, side="R", color=WHITE):
-    """A label in clear space with a hairline to the part."""
+    """A label in clear space with a hairline to the part. side: R or L, with D for below, or (x, y) for the box itself."""
     p.dot(x, y, 4, color)
     w = p.width(name, 24, BOLD) + 20
+    if not isinstance(side, str):
+        bx, by = side
+        p.line([(x, y), (bx + w if bx < x else bx, by)], color, 1.6)
+        p.d.rounded_rectangle((bx * 2, (by - 18) * 2, (bx + w) * 2, (by + 18) * 2), 8, fill=(8, 9, 11, 225))
+        p.text(bx + 10, by + 9, name, 24, color, BOLD)
+        return
     left = "L" in side or x + 34 + w > W - 20
     dy = 34 if "D" in side else -34
     bx = x - 34 - w if left else x + 34
@@ -173,19 +131,18 @@ def overlay(entry):
         p.text(x, y + 26, "Squid Debugger", 26, INK["amber"], BOLD, "ms")
         p.cut("tag")
         return p
-    if s["id"] == "live":
+    if s["id"] == "live":                           # closing card
         p.text(X, 540, s["title"], 60, WHITE, BOLD)
         p.cut("text")
         for i, t in enumerate(wrap(p, s["line"], 30, 560)):
             p.text(X, 596 + i * 42, t, 30, INK["amber"])
         p.cut("text")
-        for i, t in enumerate(wrap(p, s["note"], 26, 560)):
-            p.text(X, 654 + i * 38, t, 26, GREY)
-        p.cut("text")
         return p
     lines = wrap(p, s["line"], 28, 600)
-    height = 60 + 40 * len(lines) + 30 + 56 * len(s["rows"]) + (250 if s.get("graph") else 0) + (50 if s.get("note") else 0) + (50 if s.get("legend") else 0)
-    y = max(150, 540 - height / 2 + 40)
+    under = s.get("schematic")                      # a circuit or code below: text goes to the top. Otherwise it is centred
+    pitch, drop = (48, 33) if under else (56, 37)
+    height = 60 + 40 * len(lines) + 30 + pitch * len(s["rows"]) + (50 if s.get("note") else 0) + (50 if s.get("legend") else 0)
+    y = 112 if under else max(150, 540 - height / 2 + 40)
     size = 46
     while p.width(s["title"], size, BOLD) > 640:
         size -= 1
@@ -197,11 +154,12 @@ def overlay(entry):
     y += 46
     for k, v in s["rows"]:
         p.line([(X, y), (X + 620, y)])
-        p.text(X, y + 37, k, 24, GREY)
-        p.text(X + 200, y + 37, v, 24, WHITE, MONO) if p.width(v, 24, MONO) < 425 else p.text(X + 200, y + 37, v, 21, WHITE, MONO)
-        y += 56
+        p.text(X, y + drop, k, 24, GREY)
+        p.text(X + 200, y + drop, v, 24, WHITE, MONO) if p.width(v, 24, MONO) < 425 else p.text(X + 200, y + drop, v, 21, WHITE, MONO)
+        y += pitch
         p.cut("text")
-    p.line([(X, y), (X + 620, y)])
+    if s["rows"]:
+        p.line([(X, y), (X + 620, y)])
     if s.get("legend"):
         x = X
         for ink, t in s["legend"]:
@@ -213,9 +171,6 @@ def overlay(entry):
         for t in wrap(p, s["note"], 24, 620):
             y += 38
             p.text(X, y, t, 24, GREY)
-    if s.get("graph"):
-        p.cut("text")
-        GRAPHS[s["graph"]](p, X, y + 34)
     if s.get("chain"):                          # where we are on the power path
         x = X
         for i, name in enumerate(content.CHAIN):
