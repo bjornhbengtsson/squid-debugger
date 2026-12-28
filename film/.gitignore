@@ -1,0 +1,6 @@
+renders/
+__pycache__/
+*.blend1
+*.blend2
+sound/score.wav
+sound/stem_*.wav

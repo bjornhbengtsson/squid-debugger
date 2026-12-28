@@ -1,0 +1,17 @@
+seconds,frame,name,kind
+0.000,0,logo,beat
+2.800,84,back,beat
+4.600,138,first back part seats,event in back
+5.900,177,last back part seats,event in back
+7.200,216,name,beat
+8.400,252,light on the name,event in name
+10.400,312,flip,beat
+11.500,345,board edge-on,event in flip
+12.600,378,front,beat
+13.400,402,first front part seats,event in front
+15.800,474,jacks seat,event in front
+16.900,507,Pico seats,event in front
+17.600,528,current,beat
+18.200,546,current starts,event in current
+22.800,684,mantis,beat
+26.800,804,fade out,event in mantis
