@@ -511,3 +511,6 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
 - BENCH PROCEDURE Dec 28 (changelog #95): docs/07 rewritten for EEs and programmers; the CAN terminator table lives there (7.3), NOT in
   the README. Keep section numbers 7.2, 7.3, 7.5, 7.6 (other docs refer to them). Debugger rails always OFF for a board in a stack.
   Bjorn edits README.md on GitHub directly: get the current main before touching it.
+- README Dec 28 (Bjorn's layout): Features list at the top; "Changes from V0" and "Why so many components?" REMOVED on his word (V0 history =
+  V1_CHANGELOG); order = pictures, then J1 / Stackup / Dimensions as annotated film frames (docs/img/readme_*.jpg), BOM above Documentation.
+  History was rewritten Dec 28: no Claude author / co-author lines in commits or PRs; do not merge branches older than that. Licence CERN-OHL-P-2.0.

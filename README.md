@@ -11,12 +11,12 @@ Squid Debugger is a bench and flight debugger for SquidSat, the modular 3U CubeS
 
 - **Debug:** a Raspberry Pi Pico (RP2040) as the probe for SWD and UART, and a CAN interface (MCP2515 controller, TCAN330G transceiver).
 - **Power:** every J1 power rail (3.3 V, 5 V, 5 V RF, 12 V) has a source through its own TPS2121 mux (bench supply priority, USB backup on 3.3 V and 5 V).
-- **Auxiliary supply:** a small always-on 3.3 V regulator, fed from whichever source is connected, powers the mux reference and the rail on/off logic, so the board behaves the same on bench power, USB or both.
-- **Protection:** each bench rail has a 0.9 A eFuse with an overvoltage clamp and a TVS (transient voltage suppression) diode.
-- **Rail control:** every rail is off until the Pico turns it on, and the Pico can measure the 3.3 V, 5 V and 12 V outputs.
+- **Auxiliary supply:** a small always-on 3.3 V regulator, fed from whichever source is connected, powers the shared 2.5 V reference the muxes compare against and the rail on/off logic, so the board behaves the same on bench power, USB or both.
+- **Protection:** each bench rail has a 0.9 A eFuse with an overvoltage clamp and a TVS (transient voltage suppression) diode. Each mux adds its own overvoltage cut-off and soft start.
+- **Rail control:** every rail is off until the Pico or the DIP switch turns it on, and the Pico can measure the 3.3 V, 5 V and 12 V outputs.
 - **DIP switch:** a 4-position switch turns each rail on by hand, for bench use with only the power supply connected and no laptop.
-- **Back-powering protection:** the CAN chips run from the Pico's own 3.3 V, and series resistors on the debug lines limit the current a live target can push into an unpowered Pico.
-- **Board:** 161 components on a 61 x 110 mm four-layer board (SIG-GND-GND-SIG), fully routed.
+- **Back-powering protection:** the CAN chips run from the Pico's own 3.3 V, and six series resistors on the debug lines limit the current a live target can push into an unpowered Pico.
+- **Board:** 161 components on a 61 x 110 mm four-layer board (SIG-GND-GND-SIG), fully routed. 110 of them are resistors and capacitors, mostly setting the thresholds, limits and timing of the power chips.
 
 ## Debugging process
 
@@ -79,28 +79,6 @@ Same pin order as a table: [overview](docs/01-overview.md#the-squid-standard-deb
 ## Dimensions
 
 <p align="center"><img src="docs/img/readme_dimensions.jpg" alt="Board 61 x 110 mm, 1.6 mm thick, four M3 holes (3.2 mm) on a 51 x 100 mm rectangle, seen from the back"></p>
-
-## Changes from V0
-
-- **Power:** every J1 power rail (3.3 V, 5 V, 5 V RF, 12 V) has a source through its own TPS2121 mux (bench supply priority, USB backup on 3.3 V and 5 V).
-- **Auxiliary supply added:** a small always-on 3.3 V regulator, fed from whichever source is connected, powers the mux reference and the rail on/off logic, so the board behaves the same on bench power, USB or both.
-- **Protection added:** each bench rail has a 0.9 A eFuse with an overvoltage clamp and a TVS (transient voltage suppression) diode.
-- **Rail control added:** every rail is off until the Pico turns it on, and the Pico's firmware measures the 3.3 V, 5 V and 12 V outputs.
-- **DIP (dual in-line package) switch added:** a 4-position switch turns each rail on by hand, for bench use with only the power supply connected and no laptop.
-- **USB power fixed:** V0 used the active-low MIC2544-2 with its enable pin tied high, so USB power never reached the board; V1 uses the active-high MIC2544-1.
-- **Back-powering fixed:** V0 ran the CAN chips from the target's 3.3 V on J1; V1 runs them from the Pico's own 3.3 V, and series resistors on the debug lines limit the current a live target can push into an unpowered Pico.
-- **New board:** 161 components on a 61 x 110 mm four-layer board (SIG-GND-GND-SIG), fully routed.
-
-### Why so many components?
-
-Mostly it is the resistors and capacitors around the power chips that tune them to proper function (thresholds, limits, timing):
-
-- **Four TPS2121 muxes, about 12 parts each.** Each needs two dividers for its overvoltage trip points, a divider plus a hysteresis resistor for the switchover threshold, a current-limit resistor, a soft-start capacitor, a status pull-up, and decoupling input and bulk output capacitors.
-- **Four eFuses, about 6 parts each.** Each has a current-limit resistor, an enable divider, an overvoltage-select resistor and capacitors.
-- **A shared 2.5 V reference.** The muxes compare against it, so it needs its own small regulator, a reference diode and the diodes that power it from whichever supply is present.
-- **Off-by-default switching.** Each rail stays off until the Pico or the DIP switch turns it on. A pull-up resistor holds the mux disabled through a dual diode, and a transistor (or the switch) releases it by pulling that line to ground.
-- **Voltage monitoring.** Three dividers bring the 3.3 V, 5 V and 12 V outputs down to the Pico's ADC range (measures voltage in firmware).
-- **Protection and signal parts.** Four TVS diodes on the jacks and six series resistors on the debug lines.
 
 ## BOM and ordering
 
