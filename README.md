@@ -83,13 +83,13 @@ Four layers, 1.6 mm, JLCPCB JLC04161H-7628.
 
 ## 3D model
 
-![PCB top, 3D, routed](screenshots/routing_v1_3d_top.jpg)
+<div align="center">
 
 | Front | Back |
 |---|---|
-| ![PCB top](screenshots/V1_pcb_top.jpg) | ![PCB bottom](screenshots/V1_pcb_bottom.jpg) |
+| ![PCB front, 3D](screenshots/V1_pcb_top.jpg) | ![PCB back, 3D, with the mantis artwork](screenshots/V1_pcb_bottom.jpg) |
 
-The front and back pictures were taken before routing.
+</div>
 
 ## Dimensions
 
