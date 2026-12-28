@@ -2,7 +2,7 @@
 
 [![Film loop: the bare board, parts landing on both sides, then current running through the real copper](media/loop.webp)](https://github.com/bjornhbengtsson/squid-debugger/blob/main/media/squid_debugger_film.mp4)
 
-*Click the loop to watch the [film with sound](https://github.com/bjornhbengtsson/squid-debugger/blob/main/media/squid_debugger_film.mp4) (27 s). Rendered from the V1 board file; how it is made is in [`film/`](film/scene/film.py).*
+*Click the loop to watch the [film with sound](https://github.com/bjornhbengtsson/squid-debugger/blob/main/media/squid_debugger_film.mp4) (30 s). Rendered from the V1 board file; how it is made is in [`film/`](film/scene/film.py).*
 
 [![Design review loop: bench inputs, SquidSat boards, eFuse, source selection, status LEDs and the four copper layers](media/design_review_loop.webp)](https://github.com/bjornhbengtsson/squid-debugger/blob/main/media/squid_debugger_design_review.mp4)
 
