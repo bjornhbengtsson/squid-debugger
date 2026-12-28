@@ -4,11 +4,15 @@
 
 *[full design film on YouTube](https://youtu.be/y_n0sRXVQQA)*
 
-Bench and flight debugger for **SquidSat**, the modular 3U CubeSat of the Sun Devil Satellite Laboratory (ASU). It plugs into a SquidSat board through the 12-pin **Squid Standard Debug Port** and gives a PC SWD, CAN, UART and switched bench power. Designed in Altium Designer 26.
+Squid Debugger is a bench and flight debugger for SquidSat, the modular 3U CubeSat of the Sun Devil Satellite Laboratory at Arizona State University. The Debugger plugs into any SquidSat board through the 12-pin Squid Standard Debug Port and gives a PC SWD, CAN, UART and switched bench power.
 
-<p align="center"><em>mantis grade bug hunting</em></p>
-
-Design files are also on Altium 365 (team sign-in needed): <https://americas-sun-devil-satellite-laboratory-arizona-state.365.altium.com/designs/3DDC211A-8792-4F89-9523-84A1519A1630#design>
+What is on the board
+Raspberry Pi Pico (RP2040) as the debug probe
+CAN: MCP2515 controller and TCAN330G transceiver
+Four bench rails: 3.3 V, 5 V, 5 V RF and 12 V
+Each rail is switched (TPS2121), limited to 0.9 A (TPS259621), over-voltage protected and off by default
+USB fallback supply for 3.3 V and 5 V
+4-layer board, 161 parts
 
 | Function | How |
 |---|---|
