@@ -56,13 +56,15 @@ All six sheets as one PDF: [`screenshots/V1_schematic.pdf`](screenshots/V1_schem
 
 ## 3D model
 
-<div align="center">
+<p align="center">
+  <img src="screenshots/V1_pcb_top.jpg" width="501" alt="PCB front, 3D"><br>
+  <em>Front</em>
+</p>
 
-| Front | Back |
-|---|---|
-| ![PCB front, 3D](screenshots/V1_pcb_top.jpg) | ![PCB back, 3D, with the mantis artwork](screenshots/V1_pcb_bottom.jpg) |
-
-</div>
+<p align="center">
+  <img src="screenshots/V1_pcb_back_sideways.jpg" width="880" alt="PCB back, 3D, turned sideways so the mantis artwork is upright"><br>
+  <em>Back</em>
+</p>
 
 ## Debug port J1
 
