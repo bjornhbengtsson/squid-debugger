@@ -7,13 +7,16 @@
 
 Squid Debugger is a bench and flight debugger for SquidSat, the modular 3U CubeSat of the Sun Devil Satellite Laboratory at Arizona State University. The Debugger plugs into any SquidSat board through the 12-pin Squid Standard Debug Port and gives a PC SWD, CAN, UART and switched bench power.
 
-What is on the board
-Raspberry Pi Pico (RP2040) as the debug probe
-CAN: MCP2515 controller and TCAN330G transceiver
-Four bench rails: 3.3 V, 5 V, 5 V RF and 12 V
-Each rail is switched (TPS2121), limited to 0.9 A (TPS259621), over-voltage protected and off by default
-USB fallback supply for 3.3 V and 5 V
-4-layer board, 161 parts
+## Features
+
+- **Debug:** a Raspberry Pi Pico (RP2040) as the probe for SWD and UART, and a CAN interface (MCP2515 controller, TCAN330G transceiver).
+- **Power:** every J1 power rail (3.3 V, 5 V, 5 V RF, 12 V) has a source through its own TPS2121 mux (bench supply priority, USB backup on 3.3 V and 5 V).
+- **Auxiliary supply:** a small always-on 3.3 V regulator, fed from whichever source is connected, powers the mux reference and the rail on/off logic, so the board behaves the same on bench power, USB or both.
+- **Protection:** each bench rail has a 0.9 A eFuse with an overvoltage clamp and a TVS (transient voltage suppression) diode.
+- **Rail control:** every rail is off until the Pico turns it on, and the Pico can measure the 3.3 V, 5 V and 12 V outputs.
+- **DIP switch:** a 4-position switch turns each rail on by hand, for bench use with only the power supply connected and no laptop.
+- **Back-powering protection:** the CAN chips run from the Pico's own 3.3 V, and series resistors on the debug lines limit the current a live target can push into an unpowered Pico.
+- **Board:** 161 components on a 61 x 110 mm four-layer board (SIG-GND-GND-SIG), fully routed.
 
 ## Debugging process
 
