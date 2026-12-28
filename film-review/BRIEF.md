@@ -7,7 +7,7 @@
 - **Text:** every line, number and its source is in `scene/content.py`.
 - **Schematics:** twelve sections draw their circuit beside the board (`scene/schematic.py`). The board's copper changes at the same moment. Parts, nets and values are from the board file, BOM and `docs/02`.
 - **Code:** the firmware section shows lines taken straight from `code/pico_demo.c`. It compiles for the RP2040 with the Pico SDK and passes `code/test/run.sh` against simulated chips. Not yet run on the board.
-- **Sound:** original score and sound design, in the film file. The firmware code has a typing sound. `CUES.md` lists every event with its time.
+- **Sound:** original score and sound design, in the film file. The firmware code is typed on a mechanical keyboard: Holy Panda switch recordings from [tplai/kbsim](https://github.com/tplai/kbsim) (MIT, Copyright (c) Thomas Lai). Instrument recordings: VCSL and VSCO 2 CE (CC0). `CUES.md` lists every event with its time.
 - **Storyboard:** Bjorn, Dec 27: "Good storyboard", with two changes, both made: the opening above and the last line.
 
 ## Notes
