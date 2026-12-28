@@ -51,7 +51,7 @@ All six sheets as one PDF: [`screenshots/V1_schematic.pdf`](screenshots/V1_schem
 
 ## 2D layout
 
-<p align="center"><img src="screenshots/routing_v1_2d.jpg" alt="PCB 2D, routed"></p>
+<p align="center"><img src="screenshots/pcb_2d_layout.jpg" alt="PCB 2D, routed"></p>
 
 | Top copper | Bottom copper (seen from the bottom) |
 |---|---|
