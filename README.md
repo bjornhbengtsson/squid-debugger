@@ -75,7 +75,7 @@ Four layers, 1.6 mm, JLCPCB JLC04161H-7628.
 
 ## 2D layout
 
-![PCB 2D, routed](screenshots/routing_v1_2d.jpg)
+<p align="center"><img src="screenshots/routing_v1_2d.jpg" alt="PCB 2D, routed"></p>
 
 | Top copper | Bottom copper (seen from the bottom) |
 |---|---|
