@@ -1,6 +1,6 @@
 # 4. Firmware notes (Pico)
 
-The hardware assumes the firmware follows these rules.
+The hardware assumes the firmware follows these rules. The SquidSat firmware will live at [ASU-SDSL on GitHub](https://github.com/ASU-SDSL).
 
 ## Power control
 - **Boot with every rail OFF.** `EN_3V3`, `EN_5V`, `EN_5VRF` and `EN_12V` (GP16–19) stay low or Hi-Z until the user

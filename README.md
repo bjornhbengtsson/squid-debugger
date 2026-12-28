@@ -98,6 +98,10 @@ Same pin order as a table: [overview](docs/01-overview.md#the-squid-standard-deb
 6. [Bench procedure](docs/07-bench-procedure.md): step-by-step connection, live-stack rules, CAN terminator, first power-up, adapter wiring, troubleshooting
 7. [Plain-language guide](docs/08-plain-language-guide.md): start here if you are new
 
+## Firmware
+
+The SquidSat firmware will live at [ASU-SDSL on GitHub](https://github.com/ASU-SDSL). Until then this repo has [demo code](docs/04-firmware-notes.md#demo-code) for the Pico, tested in simulation only.
+
 ## Files
 
 | Path | Contents |
