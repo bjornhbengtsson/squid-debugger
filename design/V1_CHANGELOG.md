@@ -1335,3 +1335,16 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
 - **Why:** the plug-in terminator of changelog 77 had no part numbers. Mouser, not DigiKey: stock at Mouser could be read
   (24,082 and 2,766); DigiKey blocks the lookup and a Mouser order is placed anyway.
 - **Not checked:** the socket datasheet was not read; it is the mating part of the same Wurth 2.54 mm family as P4.
+
+## 92. Mouser and LCSC carts made (Dec 27)
+- **What:** Mouser BOM uploaded: 7 lines, all matched (Littelfuse SMBJ5.0A, Bourns SMBJ13A) and in stock; shared cart link in
+  V1_ORDERING.md. LCSC cart: AP63203WU-7 x 5 (was 3; Bjorn's choice) and GHR-12V-S x 5, as in V1_ORDER_LCSC.csv: 7.67 USD of parts + 8.38 USD
+  shipping (10-18 business days) + 3 USD handling fee = 19.05 USD.
+- **Tried and dropped:** 11 converters + 10 housings lift the parts over 15 USD and waive the handling fee (23.61 USD in
+  all). Bjorn chose 5 converters and 5 housings instead.
+
+## 93. Order review verdict: GO (Dec 27)
+- **What:** ORDER_READINESS_REVIEW.md carries a "Current verdict: GO" note above the unchanged morning review; README status
+  says GO, ready to order. README also got the Altium 365 link, the tagline and "Changes from V0" with "Why so many components?".
+- **Why:** all four blockers fixed, upload preview and the three parts carts checked (entries 71 to 92).
+- **Left:** approve JLCPCB's production file after paying; J1 stays "v1.0-draft".

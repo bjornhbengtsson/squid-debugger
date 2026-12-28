@@ -28,6 +28,8 @@ Before ordering: sign in at JLCPCB and look at the inner planes in its Gerber vi
 
 **DigiKey list (public, read-only):** <https://www.digikey.com/en/mylists/list/6IPKZ2NBQV> = `V1_ORDER_DIGIKEY.csv` as uploaded on Dec 27: 44 lines, all matched and in stock, 134.47 USD. Open it and press Add to Cart (Assemblies 1: the quantities already cover two boards plus spares).
 
+**Mouser shared cart:** <https://www.mouser.com/en/Tools/SavedCart/Share?AccessID=c6a882e886> = `V1_ORDER_MOUSER.csv` as uploaded on Dec 27: 7 lines, all matched and in stock (U2 `TCAN330GDCNR` only 71), about 25 USD in parts plus about 3 USD estimated tariff.
+
 **Three orders since Dec 27 (changelog 84).** DigiKey: 44 lines, 386 pieces. Mouser: 5 lines, 36 pieces (U2, U9, D4, D5-D7, the 100 Ω resistors). LCSC: 2 lines, 8 pieces (U13 and the J1 cable housing `GHR-12V-S`, C489720, 24,575 in stock). Each file is in the same column layout with that seller's part number in column 3. The table below still lists all lines together; the Note column of each file says where the stock figure came from. The Mouser numbers were built from the Findchips listing and were not seen on mouser.com.
 
 Upload [`V1_ORDER_DIGIKEY.csv`](V1_ORDER_DIGIKEY.csv) on DigiKey (cart or list upload: map the Quantity, Manufacturer Part Number and Customer Reference columns). 51 lines, 430 pieces.
@@ -122,7 +124,7 @@ The values in this table come from DigiKey's and the makers' part descriptions o
 | 38 | 3 | 1 | 1 | U6 | CAN controller, SOIC-18 wide | Microchip | `MCP2515-I/SO` | MCP2515-I/SO-ND |
 | 39 | 3 | 1 | 1 | U9 | LDO 3.3 V, SOT-23-5 | Texas Instruments | `TLV70433DBVT` | - |
 | 40 | 3 | 1 | 1 | U10 | Voltage reference 2.5 V, B grade, SOT-23 | Texas Instruments | `LM4040BIM3-2.5/NOPB` | - |
-| 41 | 3 | 1 | 1 | U13 | Buck converter 3.3 V, TSOT-26 | Diodes Inc. | `AP63203WU-7` | - (LCSC C780769) |
+| 41 | 5 | 1 | 3 | U13 | Buck converter 3.3 V, TSOT-26 | Diodes Inc. | `AP63203WU-7` | - (LCSC C780769) |
 | 42 | 9 | 4 | 1 | U14-U17 | eFuse, HSOP-8 with thermal pad | Texas Instruments | `TPS259621DDAR` | - |
 | 43 | 3 | 1 | 1 | L1 | Inductor 3.9 uH shielded 3.8 A | Wurth | `744787039` | 732-4524-1-ND |
 | 44 | 3 | 1 | 1 | Y1 | Crystal 16 MHz, 18 pF, 3.2 x 2.5 mm | TXC | `7M-16.000MAAJ-T` | 887-1125-1-ND |
