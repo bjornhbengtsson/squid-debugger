@@ -11,7 +11,7 @@ Before ordering: sign in at JLCPCB and look at the inner planes in its Gerber vi
 | Setting | Value |
 | --- | --- |
 | Size, layers | 61 x 110 mm, 4 layers, 5 boards (the minimum) |
-| Thickness, material | 1.6 mm, FR-4 |
+| Thickness, material | 1.6 mm, FR-4, Material Type FR4 TG135 (TG155 adds 3.47 USD and is not needed), green, white silkscreen |
 | Stack-up | JLC04161H-7628: Top / L2 GND / L3 GND / Bottom. The board file holds the same stack since Dec 27 (changelog 72) |
 | Copper | 1 oz outer, 0.5 oz inner |
 | Finish | ENIG (decided Dec 27: stencil and reflow, fine-pitch TPS2121 pads) |
@@ -19,6 +19,7 @@ Before ordering: sign in at JLCPCB and look at the inner planes in its Gerber vi
 | Order number | Mark on PCB = "Remove Mark" (no order number is printed; the quote page offers no "specify a location" any more). The text `JLCJLCJLCJLC` under the Pico (changelog 73) then prints as plain text |
 | Vias | Via Covering = "Plugged" ("Tented" is greyed out for this board; same price). Smallest via 0.52 mm with a 0.30 mm hole since Dec 27 (changelog 90): pick "Min via hole size 0.3mm/(0.4/0.45mm)". Holes under 0.3 mm cost 37.55 USD more (min via 17.10 + 4-wire test 16.98 + TG155 3.47) |
 | Other options | Specify Stackup = Yes, JLC04161H-7628. Confirm Production file = Yes, with "Do not confirm automatically" ticked (1.05 USD) |
+| Order as placed in the cart, Dec 28 | On the SDSL club account: 5 boards 47.65 USD + stencil 7.22 USD = 54.87 USD (engineering 25.00, ENIG 17.40, board 4.20, stencil 7.22, confirm production file 1.05). A new upload resets the options: set every row of this table again. Coupons that fit: "4-Layer PCB $5" and "Stencil Coupon $5". Shipping offered: UPS Express Saver (DDP) 30.43 USD, 2-4 business days |
 | Via-in-pad | No filled vias. 30 vias stay in thermal pads and under the TPS2121 (U3, U5, U7, U8); the other 32 were moved off their pads on Dec 27 (changelog 71) |
 | Smallest track and gap | 0.15 mm / 0.15 mm |
 | Files | [`fab/SquidDebugger_V1_gerbers.zip`](../fab/SquidDebugger_V1_gerbers.zip): Gerber + NC drill, see [`fab/README.md`](../fab/README.md). In JLCPCB's preview check that the two inner layers are solid planes |
@@ -30,7 +31,7 @@ Before ordering: sign in at JLCPCB and look at the inner planes in its Gerber vi
 
 **Mouser shared cart:** <https://www.mouser.com/en/Tools/SavedCart/Share?AccessID=c6a882e886> = `V1_ORDER_MOUSER.csv` as uploaded on Dec 27: 7 lines, all matched and in stock (U2 `TCAN330GDCNR` only 71), about 25 USD in parts plus about 3 USD estimated tariff.
 
-**Three orders since Dec 27 (changelog 84).** DigiKey: 44 lines, 386 pieces. Mouser: 5 lines, 36 pieces (U2, U9, D4, D5-D7, the 100 Ω resistors). LCSC: 2 lines, 8 pieces (U13 and the J1 cable housing `GHR-12V-S`, C489720, 24,575 in stock). Each file is in the same column layout with that seller's part number in column 3. The table below still lists all lines together; the Note column of each file says where the stock figure came from. The Mouser numbers were built from the Findchips listing and were not seen on mouser.com.
+**Three orders since Dec 27 (changelog 84).** DigiKey: 44 lines, 386 pieces. Mouser: 7 lines, 43 pieces (U2, U9, D4, D5-D7, the 100 Ω resistors, and the two parts of the CAN terminator plug). LCSC: 2 lines, 10 pieces (U13 and the J1 cable housing `GHR-12V-S`, C489720, 24,575 in stock). Each file is in the same column layout with that seller's part number in column 3. The table below still lists all lines together; the Note column of each file says where the stock figure came from. The Mouser numbers were built from the Findchips listing; all 7 lines matched in Mouser's BOM tool on Dec 27.
 
 Upload [`V1_ORDER_DIGIKEY.csv`](V1_ORDER_DIGIKEY.csv) on DigiKey (cart or list upload: map the Quantity, Manufacturer Part Number and Customer Reference columns). 51 lines, 430 pieces.
 

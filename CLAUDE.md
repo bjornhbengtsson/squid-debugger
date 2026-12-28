@@ -504,3 +504,7 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   LCSC 5 x U13 + 5 x GHR-12V-S (no share link; V1_ORDER_LCSC.csv). README has "Changes from V0" + "Why so many components?"
   (Bjorn's email wording: keep it), tagline "mantis grade bug hunting", Altium 365 link. Ordering and paying are Bjorn's / the
   team's. NEXT: JLCPCB production file for approval -> compare with fab/ (inner planes). Branch order/mouser-lcsc, not on main.
+- Dec 28 (changelog #94): JLCPCB order rebuilt in the cart of the SDSL CLUB account (same settings, 54.87 USD; Material Type must
+  be set back to FR4 TG135 after an upload); paying is the club's. Films (film/, film-review/, media/) were made by another session
+  and are on main (PRs 30-34). Last check: fab = board file (464 holes), order lists cover all parts. Known, accepted: eFuse thermal
+  pads have 4/1/1/0 vias (U15/U14/U17/U16), TI shows 6: add in a V1.1. `git fetch` hung once from the shell on Dec 28 (cause unknown).
