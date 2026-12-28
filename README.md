@@ -93,7 +93,7 @@ Same pin order as a table: [overview](docs/01-overview.md#the-squid-standard-deb
 1. [Overview](docs/01-overview.md): blocks, connectors, Pico pin map
 2. [Power architecture](docs/02-power-architecture.md): sources, muxes, enable logic, protection, the numbers
 3. [Schematic guide](docs/03-schematic-guide.md): sheet by sheet, part by part
-4. [Firmware notes](docs/04-firmware-notes.md): what the Pico firmware must and must never do
+4. [Firmware notes](docs/04-firmware-notes.md): what the Pico firmware must and must never do, and the demo code
 5. [Open items](docs/06-open-items.md)
 6. [Bench procedure](docs/07-bench-procedure.md): step-by-step connection, live-stack rules, CAN terminator, first power-up, adapter wiring, troubleshooting
 7. [Plain-language guide](docs/08-plain-language-guide.md): start here if you are new
@@ -105,7 +105,7 @@ Same pin order as a table: [overview](docs/01-overview.md#the-squid-standard-deb
 | [`hardware/`](hardware) | Altium project. Open `Debugging Board V1.PrjPcb` |
 | [`design/`](design) | Design record: plan and math, change log, layout, routing record, review, BOM |
 | [`docs/`](docs) | How the board works and how to use it |
-| [`reference/`](reference) | Team notes, SquidSat paper, datasheet links |
+| [`reference/`](reference) | SquidSat paper, V1 BOM spreadsheet, datasheet links |
 | [`screenshots/`](screenshots) | Schematic and PCB pictures, V0 and OBC references |
 
 ## Team

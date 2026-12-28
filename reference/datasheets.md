@@ -30,5 +30,4 @@ document. The revision used for the V1 design review is noted.
 | Keystone 575-4 | Banana jacks TP1–TP5 | [DigiKey 575-4 (links Keystone datasheet)](https://www.digikey.com/en/products/detail/keystone-electronics/575-4/318493). Specs are on Keystone catalog M65 p.111; keyelco.com blocks automated download |
 
 Ordering links (DigiKey/Octopart) for every new V1 part: [`design/V1_PARTS_LINKS.md`](../design/V1_PARTS_LINKS.md).
-`TPS2121_datasheet_sec10.4_XREF.png` is a short excerpt of the TPS2121 datasheet's XREF example, used in the
-design discussion.
+The TPS2121 XREF example used in the design is in section 10.4 of the TPS2121 datasheet (link above).

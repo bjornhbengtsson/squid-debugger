@@ -1,6 +1,6 @@
 # 6. Open items
 
-V1 is ready to order as built (Dec 27 2026, see [the review](../design/ORDER_READINESS_REVIEW.md)). Nothing left open below blocks the order; the open boxes are for a V1.1 / V2, the team, or the bench.
+V1 is ordered as built (Dec 28 2026; [review before ordering](../design/ORDER_READINESS_REVIEW.md)). The open boxes are for a V1.1 / V2, the team, or the bench.
 
 ## Schematic / BOM
 - [x] **CAN termination**: decided Dec 27 2026 for V1: no board change; a 120 Ω resistor in a 2-pin plug on P4 pins

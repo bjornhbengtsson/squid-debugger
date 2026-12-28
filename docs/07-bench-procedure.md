@@ -38,7 +38,7 @@ Hold the board with J1 at the bottom edge, facing you.
 
 SW1 and P3 do not use the same order: 12 V is SW1 position 4 but P3 pin 3.
 
-**Turning rails on:** the V1 firmware and PC tool are not written yet, so use SW1. Once they exist, the Pico does the
+**Turning rails on:** there is only [demo code](04-firmware-notes.md#demo-code) so far, no finished firmware or PC tool, so use SW1. Later the Pico does the
 same job on GP16 to GP19. A rail is on if SW1 **or** the Pico asks for it, so software cannot turn off a rail that SW1
 holds on.
 

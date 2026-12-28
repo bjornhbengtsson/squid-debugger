@@ -1367,3 +1367,10 @@ Numbers are backed by `tools/calc_v1.py` and the datasheets cited in `V1_PLAN.md
   2.87 / 4.35 V, DC-coupled; the old 3.0 V limit was the switch-over point itself, before any droop. (5) Limiter test with USB
   unplugged (review m3). (6) No PC tool or V1 firmware exists yet: rails are turned on with SW1.
 - **Not tested:** no board has been built, so nothing in the procedure has been run on hardware.
+
+## 96. Release v1.0.0 (Dec 28)
+- **What:** first public release, tagged v1.0.0; the board is ordered. Licence CERN-OHL-P-2.0 (agreed with Alex). `reference/Notes.docx`
+  and the TI datasheet excerpt removed. docs/04 describes the demo code from the design film.
+- **Found:** the demo checks the 3.3 V rail after 10 ms, but the ADC filter (3.3 ms) then reads 2.98 V, under its 3.0 V limit: it would
+  turn a good rail off. Noted in docs/04 (use 40 ms); code not changed, because the film shows those lines.
+- **Not tested:** no V1 board has been built yet.

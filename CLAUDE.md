@@ -398,7 +398,7 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   power-block-diagram-v2.png (for placing on the schematic). Both show the superseded v2 order.
 - tools/   diagram.py (SVG generator), template.html (page, {{SVG}} placeholder), calc.py, shot.js,
   build.py (diagram + page + PNG). Needs Python 3 and Node + `npm i playwright` (+ `npx playwright install chromium`).
-- reference/ Notes.docx, BOM xlsx, SquidSat SSC26 paper, TI §10.4 excerpt.
+- reference/ BOM xlsx, SquidSat SSC26 paper (Notes.docx and the TI §10.4 excerpt removed Dec 28, before the public release).
 - screenshots/ V1_sheet1..5 PNGs + V1_schematic.pdf (Altium Smart PDF -> PyMuPDF 250 dpi, cropped; redo after
   schematic edits), V0 PCB/schematics, whiteboard, J1 close-ups, OBC Rev2 board and crops.
 - ORDER BLOCKERS Dec 27 (changelog #71, branch fix/order-blockers): Bjorn's decisions: HAND SOLDER with stencil + reflow oven
@@ -514,3 +514,5 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
 - README Dec 28 (Bjorn's layout): Features list at the top; "Changes from V0" and "Why so many components?" REMOVED on his word (V0 history =
   V1_CHANGELOG); order = pictures, then J1 / Stackup / Dimensions as annotated film frames (docs/img/readme_*.jpg), BOM above Documentation.
   History was rewritten Dec 28: no Claude author / co-author lines in commits or PRs; do not merge branches older than that. Licence CERN-OHL-P-2.0.
+- RELEASE v1.0.0 Dec 28 (changelog #96): Bjorn says the board is ORDERED. Demo firmware = film-review/code/pico_demo.c (never run on a board; needs sleep_ms(40),
+  see docs/04 "Demo code"; the film shows sleep_ms(10)).
