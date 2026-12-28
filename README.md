@@ -144,3 +144,9 @@ Mostly it is the resistors and capacitors around the power chips that tune them 
 ## Team
 
 Bjorn Bengtsson and Alex Jaber (V0 author). Sun Devil Satellite Laboratory, Arizona State University.
+
+## License
+
+Copyright 2026 Bjorn Bengtsson and Alex Jaber. The hardware design and its documentation are open source hardware under the [CERN Open Hardware Licence Version 2 - Permissive](LICENSE) (CERN-OHL-P-2.0). They come without any warranty: V1 has not been built or tested yet.
+
+Not covered by this licence: manufacturer symbols, footprints and 3D models in `hardware/Libraries/`, the team documents in `reference/`, the SDSL logo, and third-party files that carry their own licence, such as [`film/tools/`](film/tools).
