@@ -1,0 +1,7 @@
+3.3 V rail: 3.30 V
+SWD ack 1, IDCODE 1BA01477, good
+boot ok
+CAN id 123, 3 bytes, first CA
+PASS normal run
+3.3 V rail: 0.40 V
+PASS shorted rail
