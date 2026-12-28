@@ -1,5 +1,6 @@
 # Squid Debugger design review
 
+- **Watch:** <https://youtu.be/y_n0sRXVQQA>
 - **Story:** What the board does: power in, the SquidSat boards it serves, then current through every protection, selection and control block.
 - **Length:** 4 min 30 s. Shot lengths come from the word count, or from the circuit's own story where there is a schematic (`scene/content.py`), so there is time to read.
 - **Opens:** with the first 17.4 s of the assembly film (`../film`), then the camera carries on into the review.
