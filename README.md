@@ -65,33 +65,17 @@ All six sheets as one PDF: [`screenshots/V1_schematic.pdf`](screenshots/V1_schem
 
 JST-GH 12-pin, `BM12B-GHS-TBT`, 1 A per contact. The cable is wired pin N to pin N. The pin order is **v1.0-draft**: it is what V1 is built with, and it is not yet the SquidSat standard. Do not copy it onto a new board before v1.1 is agreed (open points: 12 V between two 5 V pins, two ground pins for four rails, no UART or BOOT pin).
 
-| Pin | Signal | Pin | Signal |
-|---|---|---|---|
-| 1 | +3.3 V | 7 | CAN_H |
-| 2 | +5 V | 8 | CAN_L |
-| 3 | +12 V | 9 | SWO |
-| 4 | +5 V RF | 10 | SWCLK |
-| 5 | GND | 11 | SWDIO |
-| 6 | GND | 12 | MCU_RESET |
+<p align="center"><img src="docs/img/readme_j1.jpg" alt="J1 pin order, right to left: 1 +3.3 V, 2 +5 V, 3 +12 V, 4 +5 V RF, 5 GND, 6 GND, 7 CAN_H, 8 CAN_L, 9 SWO, 10 SWCLK, 11 SWDIO, 12 MCU_RESET"></p>
+
+Same pin order as a table: [overview](docs/01-overview.md#the-squid-standard-debug-port-j1).
 
 ## Stackup
 
-| Layer | Use |
-|---|---|
-| Top | Signals, power, most parts |
-| L2 | GND plane |
-| L3 | GND plane |
-| Bottom | Signals, eFuses, artwork |
-
-Four layers, 1.6 mm, JLCPCB JLC04161H-7628.
+<p align="center"><img src="docs/img/readme_stackup.jpg" alt="Four layers: L1 signals, power and most parts; L2 ground plane; L3 ground plane; L4 signals, eFuses and artwork. 1.6 mm, JLCPCB JLC04161H-7628"></p>
 
 ## Dimensions
 
-| | |
-|---|---|
-| Board | 61 x 110 mm |
-| Mounting holes | 4x M3 (3.2 mm) on a 51 x 100 mm rectangle |
-| Thickness | 1.6 mm |
+<p align="center"><img src="docs/img/readme_dimensions.jpg" alt="Board 61 x 110 mm, 1.6 mm thick, four M3 holes (3.2 mm) on a 51 x 100 mm rectangle, seen from the back"></p>
 
 ## Changes from V0
 
