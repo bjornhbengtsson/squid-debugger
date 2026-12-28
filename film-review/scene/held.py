@@ -8,6 +8,7 @@ linear light. The running current is then worked out per pixel from the same pat
   python held.py peek OPENING 12.5 30    single finished frames, to look at
 On a computer with an RTX card, use  film.py final  instead: it renders every frame.
 """
+import os
 import subprocess
 import sys
 import time
@@ -19,19 +20,21 @@ import numpy as np  # noqa: E402
 import content  # noqa: E402
 import film  # noqa: E402
 import panels  # noqa: E402
+import schematic  # noqa: E402
 from film import FPS, OVERRIDE, ROOT, SPAN, START, take  # noqa: E402
 
 W, H = 1920, 1080
 HELD, MOVES = ROOT / "renders/held", ROOT / "renders/moves"
 SHOTS = [s["id"] for s in content.SHOTS]
 COUNT = round(take.seconds * FPS)
-OFF = {"a": 0.0, "b": 0.0, "leds": {"D1": 0, "D2": 0, "D3": 0}, "links": [0.0] * 5}
+OFF = {"a": 0.0, "b": 0.0, "layer": 0, "lever": 0, "leds": {"D1": 0, "D2": 0, "D3": 0}, "links": [0.0] * 5}
 
 
 def lights(shot):
     here = Path(__file__).parent / "boards"
     out = [k for k in "ab" if (here / f"{shot}_{k}_top.png").exists()]
-    return out + {"led": ["D1", "D2", "D3"], "usb": ["D1"], "bus": [f"link{i}" for i in range(5)]}.get(shot, [])
+    links = [f"link{i}" for i in range(5)]
+    return out + {"led": ["D1", "D2", "D3"], "usb": ["D1"], "bus": links, "stack": ["L1", "L2", "L3", "L4"], "dip": ["lever"]}.get(shot, [])
 
 
 def held(t):
@@ -54,7 +57,7 @@ def setup(w, h, samples, exr):
 
 def shoot(bpy, path):
     a = time.time()
-    tmp = path.with_name("tmp" + path.suffix)
+    tmp = path.with_name(f"tmp{os.getpid()}{path.suffix}")  # several may run at once
     bpy.context.scene.render.filepath = str(tmp)
     bpy.ops.render.render(write_still=True)
     tmp.replace(path)
@@ -67,7 +70,7 @@ def stills(only=(), size=(W, H), samples=28):
     from bpy_extras.object_utils import world_to_camera_view
     from mathutils import Vector
     for s in only or SHOTS:
-        t = film.hold(s)[1] - (3 if s == "live" else 0.2)
+        t = film.hold(s)[1] - (3 if s == film.LAST else 0.2)
         for name in ["base", *lights(s)]:
             path = HELD / f"{s}_{name}.exr"
             if path.exists():
@@ -77,6 +80,10 @@ def stills(only=(), size=(W, H), samples=28):
                 OVERRIDE[name] = 1.0
             elif name.startswith("link"):
                 OVERRIDE["links"][int(name[4:])] = 1.0
+            elif name == "lever":
+                OVERRIDE["lever"] = 1
+            elif name[0] == "L":
+                OVERRIDE["layer"] = int(name[1])
             elif name != "base":
                 OVERRIDE["leds"][name] = 1.0
             pose(t)
@@ -137,11 +144,16 @@ class Held:
         self.shot, self.view = shot, view
         self.base = exr(HELD / f"{shot}_base.exr")
         names = lights(shot)
-        glow = {n: np.maximum(exr(HELD / f"{shot}_{n}.exr") - self.base, 0) for n in names}
+        glow = {n: np.maximum(exr(HELD / f"{shot}_{n}.exr") - self.base, 0) for n in names if n != "lever"}
+        lever = exr(HELD / f"{shot}_lever.exr") - self.base if "lever" in names else None     # the switch moved: a change, not a light
         self.still = view(self.base)
         # only pixels some light reaches are worked out each frame
         reach = sum(g.max(2) for g in glow.values()) if glow else np.zeros((H, W), np.float32)
+        if lever is not None:
+            lever[np.abs(lever).max(2) < 0.004] = 0
+            reach = np.maximum(reach, np.abs(lever).max(2))
         self.at = np.nonzero(reach.ravel() > 0.0006)[0]
+        self.lever = None if lever is None else lever.reshape(-1, 3)[self.at]
         self.base_at = self.base.reshape(-1, 3)[self.at]
         self.glow = {n: g.reshape(-1, 3)[self.at] for n, g in glow.items()}
         self.maps = {}
@@ -166,6 +178,15 @@ class Held:
             self.maps[n] = mm, on, near, far, np.clip(near / 0.12, 0, 1), q
         self.text = [self.crop(k, im) for k, im in panels.overlay(__import__("json").loads((HELD / f"{shot}.json").read_text())).layers]
 
+        self.circuit = None
+        if shot in schematic.CIRCUITS:
+            self.circuit = schematic.CIRCUITS[shot]()
+            self.target = self.on_net("muxnet") if shot == "mux" else None
+            self.nets = {n: self.on_net(*n.split(":")) for n in getattr(self.circuit, "NETS", ())}
+            if shot == "tvs":                       # the copper between the jack and D5
+                mm, on = self.maps["a"][:2]
+                self.nets["near"] = np.clip(self.spread((on * (mm < 11)).astype(np.float32), "a").ravel()[self.at], 0, 1)
+
     @staticmethod
     def crop(kind, im):
         a = np.asarray(im)
@@ -178,28 +199,53 @@ class Held:
 
     def strength(self, n, t):
         if n in "ab":
-            mm, on, near, far, close, q = self.maps[n]
             front, level = film.current(self.shot, t)["ab".index(n)]
-            if level < 0.002:
-                return 0.0
-            behind = front - mm
-            u = np.mod(behind, film.Paths.SPACING)
-            head = np.minimum(u / film.Paths.HEAD, 1)
-            p = ((head * np.exp(-u / film.Paths.TAIL)) * 2.4 + 0.55) * np.clip(behind / 10, 0, 1) * on * level
-            p = p.astype(np.float32)
-            tight = cv2.GaussianBlur(p, (0, 0), 1.6) / np.maximum(near, 1e-4)
-            wide = cv2.resize(cv2.GaussianBlur(cv2.resize(p, q, interpolation=cv2.INTER_AREA), (0, 0), 7) / far, (W // 2, H // 2))
-            f = cv2.resize(tight * close + wide * (1 - close), (W, H))
-            return f.ravel()[self.at][:, None]
+            return self.pulse(n, front) * level if level > 0.002 else 0.0
+        if n[0] == "L":
+            return film.layer_on(int(n[1]), t)
         if n.startswith("link"):
             return film.link_on(self.shot, int(n[4:]), t)
         return film.leds_on(self.shot, t)[n]
+
+    def pulse(self, n, front, idle=False, back=False):
+        """Brightness of path n at every lit pixel. idle = live copper with no current: steady."""
+        mm, on, near, far, close, q = self.maps[n]
+        behind = front - mm
+        if idle:
+            p = np.clip(behind / 10, 0, 1) * on
+        else:
+            u = np.mod(front + mm if back else behind, film.Paths.SPACING)
+            head = np.minimum(u / film.Paths.HEAD, 1)
+            p = ((head * np.exp(-u / film.Paths.TAIL)) * 2.4 + 0.55) * np.clip(behind / 10, 0, 1) * on
+        return self.spread(p.astype(np.float32), n).ravel()[self.at][:, None]
+
+    def spread(self, p, n):
+        """From path pixels to everything the path lights up."""
+        _, _, near, far, close, q = self.maps[n]
+        tight = cv2.GaussianBlur(p, (0, 0), 1.6) / np.maximum(near, 1e-4)
+        wide = cv2.resize(cv2.GaussianBlur(cv2.resize(p, q, interpolation=cv2.INTER_AREA), (0, 0), 7) / far, (W // 2, H // 2))
+        return cv2.resize(tight * close + wide * (1 - close), (W, H))
+
+    def on_net(self, name, layer="a"):
+        """1 where a path runs on one named net, 0 elsewhere, from a map of that net alone."""
+        here = Path(__file__).parent / "boards"
+        m = np.maximum(*(cv2.imread(str(here / f"{name}_{layer}_{k}.png"), -1) for k in ("top", "bot")))
+        w, h = W // 2, H // 2
+        corners = np.float32([(0, 0), (m.shape[1], 0), (m.shape[1], m.shape[0]), (0, m.shape[0])])
+        place = cv2.getPerspectiveTransform(corners, np.float32(np.load(HELD / f"{self.shot}.npy") * (w, h)))
+        one = cv2.warpPerspective((m > 0).astype(np.float32), place, (w, h), flags=cv2.INTER_LINEAR)
+        one = cv2.dilate(one, np.ones((3, 3))) * self.maps[layer][1]
+        return np.clip(self.spread(one.astype(np.float32), layer).ravel()[self.at], 0, 1)
 
     def frame(self, t):
         fade = 1 - film.ramp(t, take.seconds - 0.8, take.seconds - 0.05)
         out = self.still.reshape(-1, 3).copy()
         rgb = self.base_at.copy()
-        for n, g in self.glow.items():
+        if self.circuit:
+            rgb += schematic.board(self.circuit, self, t - SPAN[self.shot][0])
+            if self.lever is not None:
+                rgb += self.lever * self.circuit.thrown(t - SPAN[self.shot][0])
+        for n, g in () if self.circuit else self.glow.items():
             k = self.strength(n, t)
             if np.any(k):
                 rgb += g * k
@@ -216,7 +262,7 @@ class Held:
         a, z = SPAN[self.shot]
         still = film.hold(self.shot)[0]
         begin = max(a + 0.75, still - 0.4)
-        out = 1 - film.ramp(t, z - 0.75, z - 0.4) if self.shot != "live" else 1 - film.ramp(t, z - 0.8, z - 0.05)
+        out = 1 - film.ramp(t, z - 1.15, z - 0.75) if self.shot != film.LAST else 1 - film.ramp(t, z - 0.8, z - 0.05)
         if self.shot != "bus":
             pic *= 1 - SHADE * film.ramp(t, begin - 0.5, begin + 0.3) * out
         n = {"text": 0, "tag": 0}
@@ -225,13 +271,18 @@ class Held:
             if not layer:
                 continue
             kind, box, color, alpha = layer
-            at = begin + 0.22 * n[kind] if kind == "text" else max(still + 0.1, begin + 0.22 * lines) + 0.16 * n[kind]
+            if self.circuit:
+                at = a + 0.75 + 0.16 * n[kind] if kind == "text" else a + 3.9 + 0.12 * n[kind]
+            else:
+                at = begin + 0.22 * n[kind] if kind == "text" else max(still + 0.1, begin + 0.22 * lines) + 0.16 * n[kind]
             if self.shot == "bus" and kind == "tag":    # each board is named as its cable arrives
                 at = a + 1.6 + 0.7 * n[kind] if n[kind] < 5 else still + 0.1
             n[kind] += 1
             k = film.ramp(t, at, at + 0.45) * out
             if k > 0:
                 pic[box] = pic[box] * (1 - alpha * k) + color * k
+        if self.circuit and t - a > 1.3 and out > 0:
+            self.circuit.draw(t - a).over(pic, out)
         return pic
 
 
@@ -253,13 +304,15 @@ def frames(numbers, opening):
         pic = now.frame(t) if held(t) else load(MOVES / f"{i:05d}.png")
         if held(t):                                     # moving frames are softer: ease into and out of full sharpness
             a, z = film.hold(shot)
-            k = min(film.ramp(t, a - 0.05, a + 0.4), 1 if shot == "live" else 1 - film.ramp(t, z - 0.3, z + 0.05))
+            k = min(film.ramp(t, a - 0.05, a + 0.4), 1 if shot == film.LAST else 1 - film.ramp(t, z - 0.3, z + 0.05))
             if k < 1:
                 soft = cv2.resize(cv2.resize(pic, (W // 2, H // 2), interpolation=cv2.INTER_AREA), (W, H), interpolation=cv2.INTER_LANCZOS4)
                 pic = soft * (1 - k) + pic * k
-        if i < first + 4:                               # melt from the assembly film into the review before the camera picks up speed
-            k = (i - first + 1) / 5
-            pic = load(Path(opening) / f"{i:05d}.png") * (1 - k) + pic * k
+        if i < first + 30:                              # same pose as the last assembly frame, lit a little differently: ease that away
+            if i == first:
+                wide = lambda p: cv2.GaussianBlur(cv2.resize(p, (W // 8, H // 8), interpolation=cv2.INTER_AREA), (0, 0), 6) + 2  # noqa: E731
+                match = cv2.resize(np.clip(wide(load(Path(opening) / f"{i:05d}.png")) / wide(pic), 0.4, 2.5), (W, H))
+            pic = pic * (1 + (match - 1) * (1 - film.ramp(i, first, first + 30)))
         yield np.clip(now.write(pic, t) + 0.5, 0, 255).astype(np.uint8)
 
 

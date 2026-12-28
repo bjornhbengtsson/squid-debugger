@@ -32,7 +32,7 @@ PLUG = {"OBC2": "P1", "EPS05": "P3", "DANT": "P1", "BACK": "J5", "CONN": "J3"}
 CAMERA = {
     "inputs": "front, wide", "bus": "pulls back to six boards", "port": "front, at the port", "tvs": "follows the jack",
     "efuse": "rolls to the back", "aux": "back, slides down", "usb": "rolls to the front", "mux": "slides down the 5 V rail",
-    "hyst": "eases in", "ovp": "rises to all four muxes", "rail": "holds, drifts", "dip": "slides to the switch",
+    "ovp": "rises to all four muxes", "rail": "holds, drifts", "dip": "slides to the switch",
     "pico": "slides up to the Pico", "adc": "drifts", "can": "slides down to the CAN pair", "led": "drifts",
     "stack": "drops low as the layers part", "live": "rises, comes to rest",
 }
@@ -41,19 +41,24 @@ take = Take(ROOT, beats=[Beat(n, d, a, "as in the assembly film", (0.7,)) for n,
 SPAN = take.spans
 START = SPAN["inputs"][0]
 ANCHORS = {}
+CIRCUITS = {s["id"] for s in content.SHOTS if s.get("schematic")}
 OVERRIDE = {}                                       # held.py sets these to render one light at a time
 FPS = 24
+LAST = content.SHOTS[-1]["id"]
+BRIGHT = {"stack": 1.1, "bus": 0.5, "live": 0.5}     # how strongly the rig lights a section, else 0.46
 
 
 def hold(shot):
     """Seconds between which the camera and lights stand still; only current, LEDs and text change."""
     a, z = SPAN[shot]
-    return a + {"inputs": 1.65, "bus": 1.25, "stack": 2.7, "live": 1.7}.get(shot, 0.95), (z if shot == "live" else z - 0.7)
+    return a + {"inputs": 1.65, "bus": 1.25, "stack": 2.7, "live": 1.7}.get(shot, 0.95), (z if shot == LAST else z - 0.7)
 
 
 def current(shot, t):
     """How far each layer's light has run, in mm, and how bright it is."""
     a, z = SPAN[shot]
+    if shot in CIRCUITS:                            # these follow schematic.py; frames rendered in Blender show them unlit
+        return (0.0, 0.0), (0.0, 0.0)
     x, late = t - a, 0.7 if shot == "inputs" else 0.0
     level = ramp(x, 0.8 + late, 1.6 + late) * (1 - ramp(t, z - 0.5, z)) if shot != "live" else ramp(x, 0.6, 2.0) * (1 - ramp(t, z - 0.9, z))
     return (max(x - 0.9 - late, 0) * 45, 0.95 * level), (max(x - 1.6 - late, 0) * 45, 1.25 * level)
@@ -62,11 +67,34 @@ def current(shot, t):
 def leds_on(shot, t):
     level = current(shot, t)[0][1] / 0.95
     blink = {"D1": 1.0, "D2": float(int(t * 7) % 3 != 0), "D3": float(int(t * 7 + 1) % 3 != 0)}
-    return {k: level * v if shot == "led" or (shot == "usb" and k == "D1") else 0.0 for k, v in blink.items()}
+    return {k: level * v if shot not in CIRCUITS and (shot == "led" or (shot == "usb" and k == "D1")) else 0.0 for k, v in blink.items()}
 
 
 def link_on(shot, i, t):
-    return ramp(t - SPAN["bus"][0], 1.2 + 0.7 * i, 2.0 + 0.7 * i) if shot == "bus" else 0.0
+    """Cables light one after another, and go dark before the camera leaves."""
+    if shot != "bus":
+        return 0.0
+    a, z = SPAN[shot]
+    return ramp(t - a, 1.25 + 0.7 * i, 2.05 + 0.7 * i) * (1 - ramp(t, z - 1.2, z - 0.75))
+
+
+def layer_on(n, t):
+    """The stack: once it is open and labelled, each copper layer is lit in turn, then all rest."""
+    x = t - SPAN["stack"][0] - 4.0 - 1.4 * (n - 1)
+    return ramp(x, 0, 0.4) * (1 - ramp(x, 1.3, 1.8))
+
+
+def bright(t):
+    names = list(SPAN)
+    i = next(k for k, s in enumerate(names) if t <= SPAN[s][1])
+    level = lambda k: BRIGHT.get(names[min(max(k, 0), len(names) - 1)], 0.46)  # noqa: E731
+    a, z = SPAN[names[i]]
+    into = a + 0.95
+    if t < into and names[i] != "inputs":
+        return level(i - 1) + (level(i) - level(i - 1)) * ramp(t, a - 0.7, into)
+    if i + 1 == len(names):
+        return level(i)
+    return level(i) + (level(i + 1) - level(i)) * ramp(t, z - 0.7, z + 0.95)
 
 
 class Paths:
@@ -205,7 +233,7 @@ def build(look):
         links.append((ob, power))
 
     # ---- the four copper layers for the exploded view
-    sheets = []
+    sheets, lit = [], []
     size = [v / 10 for v in dbg_size()]
     for n in range(1, 5):
         w, h = size[0] / 2, size[1] / 2
@@ -228,11 +256,24 @@ def build(look):
         L.new(mix.outputs[2], bsdf.inputs["Base Color"])
         L.new(img.outputs[0], bsdf.inputs["Metallic"])
         L.new(img.outputs[1], bsdf.inputs["Alpha"])
+        L.new(mix.outputs[2], bsdf.inputs["Emission Color"])
+        bsdf.inputs["Emission Strength"].default_value = 0
+        lit.append(bsdf.inputs["Emission Strength"])
         bsdf.inputs["Roughness"].default_value = 0.38
         me.materials.append(mat)
         ob = bpy.data.objects.new(f"L{n}", me)
         bpy.context.collection.objects.link(ob)
         sheets.append(ob)
+
+    # ---- position 2 of the DIP switch: the red slider over pin 2
+    dip = dbg.parts["SW1"][0]
+    faces = [p for p in dip.data.polygons if dip.data.materials[p.material_index].name.startswith("part (1.0, 0.0")]
+    spin = dip.matrix_world.to_3x3()
+    slider = {v for p in faces for v in p.vertices if abs((dip.matrix_world @ dip.data.vertices[v].co).x + 0.127) < 0.06}
+    slider = [(dip.data.vertices[v], dip.data.vertices[v].co.copy()) for v in slider]
+    assert slider, "slider 2 not found"
+    ys = [(spin @ c).y for _, c in slider]
+    travel = spin.inverted() @ Vector((0, 0.17 - max(ys), 0))
 
     # ---- LEDs
     leds = {}
@@ -269,14 +310,14 @@ def build(look):
         "port": ((0, -3.3, 0), F, 56, 19, .18), "tvs": ((0.5, 1.7, 0), F, 60, 17, .18),
         "efuse": ((0.9, 1.5, 0), K, -118, 18, .17), "aux": ((0.2, -0.9, 0), F, 64, 24, .18),
         "usb": ((0.4, 3.0, 0), F, 62, 20, .18), "mux": ((0.6, 1.6, 0), F, 62, 18, .18),
-        "hyst": ((0.9, 0.9, 0), F, 62, 16, .18), "ovp": ((0, -0.9, 0), F, 64, 24, .18),
+        "ovp": ((0, -0.9, 0), F, 64, 24, .18),
         "rail": ((0, -0.4, 0), F, 62, 27, .17), "dip": ((0.2, -2.7, 0), F, 58, 18, .18),
         "pico": ((0, 1.0, 0), F, 62, 25, .17), "adc": ((0, -1.0, 0), F, 62, 24, .18),
         "can": ((0, -1.6, 0), F, 60, 21, .18), "led": ((0, 2.2, 0), F, 60, 20, .18),
         "stack": ((0, 0, 0.4), 205, 22, 41, .22), "live": ((0, 0.0, 0), 192, 42, 27, .18),
     }
     keys, turn = [(START, (0, 0, 0.2, -12, 40, 19.2, 0))], -12      # exactly where the assembly film leaves the camera
-    for s, (aim, az, el, dist, shift) in views.items():
+    for s, (aim, az, el, dist, shift) in ((s["id"], views[s["id"]]) for s in content.SHOTS):
         turn = turn + (az - turn + 180) % 360 - 180                             # take the short way round
         still = (*aim, turn, el, dist, shift)
         keys += [(hold(s)[0] - (1.8 if s == "stack" else 0.8 if s == "live" else 0.35 if s == "bus" else 0.05), still), (hold(s)[1], still)]
@@ -316,6 +357,13 @@ def build(look):
             on = OVERRIDE["links"][i] if "links" in OVERRIDE else f * link_on(now, i, t)
             ob.hide_render, power.default_value = on < 0.01, 2.2 * on
 
+        for n, power in enumerate(lit, 1):
+            power.default_value = 1.6 * (float(OVERRIDE["layer"] == n) if "layer" in OVERRIDE else layer_on(n, t) if now == "stack" else 0)
+        thrown = OVERRIDE.get("lever", 1 - ramp(t, SPAN["dip"][1] + 0.1, SPAN["dip"][1] + 0.7) if t > SPAN["dip"][0] + 7 else 0)
+        for v, home in slider:
+            v.co = home + travel * thrown
+        dip.data.update()
+
         # LEDs: fault steady, TX and RX blink in turn
         for ref, on in (OVERRIDE.get("leds") or leds_on(now, t)).items():
             ob, lamp, power = leds[ref]
@@ -327,9 +375,7 @@ def build(look):
         def place(right, depth, height):                                        # noqa: E306
             e_right, e_in = Vector((-math.sin(r), math.cos(r), 0)), Vector((-math.cos(r), -math.sin(r), 0)) * (1 if abs(el) < 90 else -1)
             return e_right * right + e_in * depth + Vector((0, 0, height * up)) + Vector((tx, ty, 0)) * (1 - f)
-        dim = 0.46 if now not in ("stack", "bus") else (1.1 if now == "stack" else 0.5)
-        if now == "live":
-            dim = 0.5
+        dim = bright(t)
         dim += (1.0 - dim) * (1 - ramp(t, START, START + 1.6))      # the opening is lit fully; settle into the review
         dim *= 1 if OVERRIDE else 1 - ramp(t, take.seconds - 0.8, take.seconds - 0.05)
         for lamp, spot, watts in ((key, (5, 8, 10), 1500), (rim, (6, 8, 3), 320), (fill, (-4, -12, 9), 1000)):
