@@ -2,7 +2,7 @@
 
 [![Design review clip: title, SquidSat boards, eFuse, source selection, firmware being typed, the four copper layers, the finished board](media/design_review_loop.webp)](https://youtu.be/y_n0sRXVQQA)
 
-*Click the clip to watch the [design review film on YouTube](https://youtu.be/y_n0sRXVQQA) (4 min 30 s, with sound): power inputs, protections, source selection, firmware, rail control, CAN and the stack-up, as animated schematics beside the real copper. Source: [`film-review/`](film-review/BRIEF.md). The file is also [in this repo](https://github.com/bjornhbengtsson/squid-debugger/blob/main/media/squid_debugger_design_review.mp4).*
+*Click the clip to watch the [design film on YouTube](https://youtu.be/y_n0sRXVQQA) (4 min 30 s, with sound): power inputs, protections, source selection, firmware, rail control, CAN and the stack-up, as animated schematics beside the real copper. Source: [`film-review/`](film-review/BRIEF.md). The file is also [in this repo](https://github.com/bjornhbengtsson/squid-debugger/blob/main/media/squid_debugger_design_review.mp4).*
 
 Bench and flight debugger for **SquidSat**, the modular 3U CubeSat of the Sun Devil Satellite Laboratory (ASU). It plugs into a SquidSat board through the 12-pin **Squid Standard Debug Port** and gives a PC SWD, CAN, UART and switched bench power. Designed in Altium Designer 26.
 
