@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>Storyboard, 247.4 s</title><style>
+body{background:#111;color:#ddd;font:15px system-ui,sans-serif;margin:24px}img{width:100%;display:block}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:24px 16px}b{color:#fff;font-size:18px}
+p{margin:6px 0 0}</style><h1>Storyboard, 247.4 s</h1><div class="g"><div><img src="01.jpg" alt="Frame 1"><p><b>1</b> &nbsp;2.0 s &nbsp;logo</p><p>Black. One strip of light walks across the SDSL logo on the bare back</p><p>Camera: as in the assembly film</p></div>
+<div><img src="02.jpg" alt="Frame 2"><p><b>2</b> &nbsp;5.9 s &nbsp;back</p><p>Pull back to the mantis. The back parts land in layers</p><p>Camera: as in the assembly film</p></div>
+<div><img src="03.jpg" alt="Frame 3"><p><b>3</b> &nbsp;9.4 s &nbsp;name</p><p>Light passes over &#x27;Squid Debugger V1&#x27; and the two names</p><p>Camera: as in the assembly film</p></div>
+<div><img src="04.jpg" alt="Frame 4"><p><b>4</b> &nbsp;11.9 s &nbsp;flip</p><p>Around the edge of the board to the bare front</p><p>Camera: as in the assembly film</p></div>
+<div><img src="05.jpg" alt="Frame 5"><p><b>5</b> &nbsp;16.0 s &nbsp;front</p><p>The front parts land, the Pico last. The camera keeps moving into the review</p><p>Camera: as in the assembly film</p></div>
+<div><img src="06.jpg" alt="Frame 6"><p><b>6</b> &nbsp;27.2 s &nbsp;inputs</p><p>Four-rail bench input. Five banana jacks accept every SquidSat bus rail.</p><p>Camera: front, wide</p></div>
+<div><img src="07.jpg" alt="Frame 7"><p><b>7</b> &nbsp;44.7 s &nbsp;bus</p><p>Squidsat bus interfaces. One debugger supplies, flashes and monitors the avionics.</p><p>Camera: pulls back to six boards</p></div>
+<div><img src="08.jpg" alt="Frame 8"><p><b>8</b> &nbsp;60.9 s &nbsp;port</p><p>Squid standard debug port. Power, debug and bus in a single 12-pin cable.</p><p>Camera: front, at the port</p></div>
+<div><img src="09.jpg" alt="Frame 9"><p><b>9</b> &nbsp;74.5 s &nbsp;tvs</p><p>Transient clamp. A TVS diode absorbs hot-plug and ESD spikes at the jack.</p><p>Camera: follows the jack</p></div>
+<div><img src="10.jpg" alt="Frame 10"><p><b>10</b> &nbsp;87.9 s &nbsp;efuse</p><p>Electronic fuse. Limits current, locks out undervoltage, clamps overvoltage.</p><p>Camera: rolls to the back</p></div>
+<div><img src="11.jpg" alt="Frame 11"><p><b>11</b> &nbsp;100.0 s &nbsp;aux</p><p>Auxiliary supply. Diode-ORed from every input, so the control logic is always alive.</p><p>Camera: back, slides down</p></div>
+<div><img src="12.jpg" alt="Frame 12"><p><b>12</b> &nbsp;111.5 s &nbsp;usb</p><p>Usb fallback supply. Current-limited so a shorted target cannot drop the host port.</p><p>Camera: rolls to the front</p></div>
+<div><img src="13.jpg" alt="Frame 13"><p><b>13</b> &nbsp;123.3 s &nbsp;mux</p><p>Source selection. The power mux prefers the bench supply and falls back to USB.</p><p>Camera: slides down the 5 V rail</p></div>
+<div><img src="14.jpg" alt="Frame 14"><p><b>14</b> &nbsp;137.4 s &nbsp;hyst</p><p>Switchover hysteresis. R25 feeds status back to PR1, so a marginal supply cannot chatter.</p><p>Camera: eases in</p></div>
+<div><img src="15.jpg" alt="Frame 15"><p><b>15</b> &nbsp;152.1 s &nbsp;ovp</p><p>Overvoltage cut-off. Each mux input shuts off when its OV divider passes the reference.</p><p>Camera: rises to all four muxes</p></div>
+<div><img src="16.jpg" alt="Frame 16"><p><b>16</b> &nbsp;164.5 s &nbsp;rail</p><p>Rail control. Every rail is off by default, even with the Pico removed.</p><p>Camera: holds, drifts</p></div>
+<div><img src="17.jpg" alt="Frame 17"><p><b>17</b> &nbsp;175.6 s &nbsp;dip</p><p>Manual override. A DIP switch forces rails on for bench use without a laptop.</p><p>Camera: slides to the switch</p></div>
+<div><img src="18.jpg" alt="Frame 18"><p><b>18</b> &nbsp;188.0 s &nbsp;pico</p><p>Firmware controller. A Raspberry Pi Pico runs the probe, the rails and the bus.</p><p>Camera: slides up to the Pico</p></div>
+<div><img src="19.jpg" alt="Frame 19"><p><b>19</b> &nbsp;201.0 s &nbsp;adc</p><p>Rail telemetry. Firmware confirms each rail and its source before driving signals.</p><p>Camera: drifts</p></div>
+<div><img src="20.jpg" alt="Frame 20"><p><b>20</b> &nbsp;213.0 s &nbsp;can</p><p>Can interface. Joins the satellite bus as a node, or listens silently.</p><p>Camera: slides down to the CAN pair</p></div>
+<div><img src="21.jpg" alt="Frame 21"><p><b>21</b> &nbsp;223.1 s &nbsp;led</p><p>Status indicators. Three red LEDs report USB overcurrent and UART traffic.</p><p>Camera: drifts</p></div>
+<div><img src="22.jpg" alt="Frame 22"><p><b>22</b> &nbsp;235.3 s &nbsp;stack</p><p>Four-layer stack-up. Each signal layer sits 0.21 mm from an unbroken ground plane.</p><p>Camera: drops low as the layers part</p></div>
+<div><img src="23.jpg" alt="Frame 23"><p><b>23</b> &nbsp;245.0 s &nbsp;live</p><p>Squid debugger v1. Built to debug the full SquidSat bus.</p><p>Camera: rises, comes to rest</p></div></div>
