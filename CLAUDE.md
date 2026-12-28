@@ -500,3 +500,7 @@ Altium project: C:\Users\Public\Documents\Altium\Debugging Board V1\ (DebugBoard
   Public project by File > Open Project > Browse now asks "Location of project files has changed": answer "Use this as a new
   location" (NOT "Make project local"). So the Public folder is the workspace's default path again; opening hardware/ may ask
   the same question: Cancel there. Both projects were left open in Altium (upper = hardware/, lower = Public).
+- GO Dec 27 (changelog #93): review + README status say GO, ready to order; carts: DigiKey public list, Mouser shared cart,
+  LCSC 5 x U13 + 5 x GHR-12V-S (no share link; V1_ORDER_LCSC.csv). README has "Changes from V0" + "Why so many components?"
+  (Bjorn's email wording: keep it), tagline "mantis grade bug hunting", Altium 365 link. Ordering and paying are Bjorn's / the
+  team's. NEXT: JLCPCB production file for approval -> compare with fab/ (inner planes). Branch order/mouser-lcsc, not on main.

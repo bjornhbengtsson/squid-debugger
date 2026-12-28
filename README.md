@@ -4,6 +4,10 @@ Bench and flight debugger for **SquidSat**, the modular 3U CubeSat of the Sun De
 
 <p align="center"><img src="docs/img/pcb_3d.gif" width="760" alt="Squid Debugger V1 PCB in Altium 3D: bottom artwork, then the top side"></p>
 
+<p align="center"><em>mantis grade bug hunting</em></p>
+
+Design files are also on Altium 365 (team sign-in needed): <https://americas-sun-devil-satellite-laboratory-arizona-state.365.altium.com/designs/3DDC211A-8792-4F89-9523-84A1519A1630#design>
+
 | Function | How |
 |---|---|
 | SWD | Raspberry Pi Pico (RP2040) as the probe: SWCLK, SWDIO, SWO, reset |
@@ -11,7 +15,7 @@ Bench and flight debugger for **SquidSat**, the modular 3U CubeSat of the Sun De
 | UART | Serial console on header P2 |
 | Bench power | 3.3 V, 5 V, 5 V RF and 12 V from a lab supply or USB. Each rail is switched (TPS2121), limited to 0.9 A (TPS259621), over-voltage protected and off by default |
 
-**Status:** V1 schematic and PCB are complete (6 sheets, 161 parts, 369 of 369 connections routed, Dec 18 2026). **Not ordered yet.** The four blockers of the [order-readiness review](design/ORDER_READINESS_REVIEW.md) (Dec 27 2026) are fixed, and the fabrication files and the DigiKey cart exist. Left before ordering: look at JLCPCB's preview of the upload and at stock in the cart.
+**Status: GO, ready to order (Dec 27 2026).** V1 schematic and PCB are complete (6 sheets, 161 parts, 369 of 369 connections routed). The blockers of the [order-readiness review](design/ORDER_READINESS_REVIEW.md) are fixed, the fabrication files passed JLCPCB's upload preview, and the DigiKey, Mouser and LCSC carts are matched and in stock. Not ordered yet. J1 pin order is still "v1.0-draft".
 
 ## BOM and ordering
 
@@ -106,6 +110,28 @@ The front and back pictures were taken before routing.
 | Board | 61 x 110 mm |
 | Mounting holes | 4x M3 (3.2 mm) on a 51 x 100 mm rectangle |
 | Thickness | 1.6 mm |
+
+## Changes from V0
+
+- **Power:** every J1 power rail (3.3 V, 5 V, 5 V RF, 12 V) has a source through its own TPS2121 mux (bench supply priority, USB backup on 3.3 V and 5 V).
+- **Auxiliary supply added:** a small always-on 3.3 V regulator, fed from whichever source is connected, powers the mux reference and the rail on/off logic, so the board behaves the same on bench power, USB or both.
+- **Protection added:** each bench rail has a 0.9 A eFuse with an overvoltage clamp and a TVS (transient voltage suppression) diode.
+- **Rail control added:** every rail is off until the Pico turns it on, and the Pico's firmware measures the 3.3 V, 5 V and 12 V outputs.
+- **DIP (dual in-line package) switch added:** a 4-position switch turns each rail on by hand, for bench use with only the power supply connected and no laptop.
+- **USB power fixed:** V0 used the active-low MIC2544-2 with its enable pin tied high, so USB power never reached the board; V1 uses the active-high MIC2544-1.
+- **Back-powering fixed:** V0 ran the CAN chips from the target's 3.3 V on J1; V1 runs them from the Pico's own 3.3 V, and series resistors on the debug lines limit the current a live target can push into an unpowered Pico.
+- **New board:** 161 components on a 61 x 110 mm four-layer board (SIG-GND-GND-SIG), fully routed.
+
+### Why so many components?
+
+Mostly it is the resistors and capacitors around the power chips that tune them to proper function (thresholds, limits, timing):
+
+- **Four TPS2121 muxes, about 12 parts each.** Each needs two dividers for its overvoltage trip points, a divider plus a hysteresis resistor for the switchover threshold, a current-limit resistor, a soft-start capacitor, a status pull-up, and decoupling input and bulk output capacitors.
+- **Four eFuses, about 6 parts each.** Each has a current-limit resistor, an enable divider, an overvoltage-select resistor and capacitors.
+- **A shared 2.5 V reference.** The muxes compare against it, so it needs its own small regulator, a reference diode and the diodes that power it from whichever supply is present.
+- **Off-by-default switching.** Each rail stays off until the Pico or the DIP switch turns it on. A pull-up resistor holds the mux disabled through a dual diode, and a transistor (or the switch) releases it by pulling that line to ground.
+- **Voltage monitoring.** Three dividers bring the 3.3 V, 5 V and 12 V outputs down to the Pico's ADC range (measures voltage in firmware).
+- **Protection and signal parts.** Four TVS diodes on the jacks and six series resistors on the debug lines.
 
 ## Documentation
 

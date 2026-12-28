@@ -2,14 +2,23 @@
 
 Dec 27 2026 · reviewed at `main` = `94f6748` (board fully routed 369/369, finishing pass done) · read-only review, no design file was changed or saved.
 
-> **Update, Dec 27 2026 (later the same day).** The text below is the review as written and is kept unchanged. Since then:
-> B1 fabrication files are in [`fab/`](../fab/README.md); B2 TP4 mask opening, B3 crystal Y1 and B4 paste rule are fixed
-> in the board; M9 (5 V jack diodes), M13 (outline), M14 (vias in pads), M15 (layer stack) and the four small vias are
-> done; M4 (CAN terminator) is decided as a plug on P4. Parts come from DigiKey and are soldered by hand, so the JLCPCB
-> assembly items no longer apply. Details: changelog entries 71 to 78. Still open: the port decisions M1 to M5 with
-> Alex and the team, the minor items, JLCPCB's upload preview and DigiKey stock.
+> **Current verdict: GO (Dec 27 2026, evening).** The board is ready to order. The text below is the review as written
+> that morning (verdict then: NO-GO) and is kept unchanged. What changed since:
+> - **Blockers:** B1 fabrication files are in [`fab/`](../fab/README.md); B2 TP4 mask opening, B3 crystal Y1 and B4 paste
+>   rule are fixed in the board.
+> - **Majors:** M9 (5 V jack diodes), M13 (outline), M14 (vias in pads), M15 (layer stack) and the small vias are done
+>   (smallest via now 0.52 / 0.30 mm); M4 (CAN terminator) is a plug on P4.
+> - **Upload checks:** JLCPCB detects 4 layers, 61 x 110 mm; its viewer shows the outline and both inner planes filled.
+>   DRC 49 = 48 neck-down + 1 silk to mask, accepted.
+> - **Parts:** DigiKey (44 lines), Mouser (7) and LCSC (2) carts matched line by line and in stock; the eight substitutes
+>   were read at the makers. Parts are soldered by hand, so the JLCPCB assembly items no longer apply.
+> - **Accepted as built:** J1 pin order is "v1.0-draft" (M1 to M5 are settled with Alex before any target uses J1); four
+>   GND vias 0.08 to 0.10 mm from a pad (vias plugged).
+> - **Still to do after paying:** approve JLCPCB's production file against `fab/` (inner planes above all).
+>
+> Details: changelog entries 71 to 93 and [V1_ORDERING.md](V1_ORDERING.md).
 
-## 1. Verdict: NO-GO today
+## 1. Verdict when reviewed: NO-GO (superseded, see the note above)
 
 The copper is electrically clean and no finding needs re-routing of the power or signal design. The board is not ready to order because the fabrication data does not exist yet, one jack pad has no solder-mask opening, the paste layer is wrong for a stencil or JLCPCB assembly, and one BOM part cannot be bought. These are hours of work, not a redesign.
 
