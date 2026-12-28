@@ -37,7 +37,17 @@ SHOTS = {       # name: (nets, parts the light starts from)
     "aux_a": (PSU + ["+VBUS", "VAUX", "+3V3_AUX"], JACKS + ["U1"]), "aux_b": (["XREF_2V5"], ["U10"]),
     "usb_a": (["+VBUS", "+VBUS_PROT", "NetC21_2", "+3V3_USB"], ["U1"]), "usb_b": (["NetD1_A", "NetD1_K"], ["D1"]),
     "mux_a": (["+5V_PSU", "+5V_LIM", "+5V_TGT"], ["TP1"]), "mux_b": (["+VBUS", "+VBUS_PROT"], ["U1"]),
-    "hyst_a": (["+5V_TGT"], ["U5"]), "hyst_b": (["PR1_5V", "ST_5V", "XREF_2V5"], ["U5"]),
+    "muxnet_a": (["+5V_TGT"], ["U5"]),      # which part of mux_a lies after the switch
+    # single nets of the paths above that switch on their own
+    "efuselim_a": (["+5V_LIM"], ["U15"]), "auxusb_a": (["+VBUS"], ["U1"]), "aux12_a": (["+12V_PSU"], ["TP2"]),
+    "auxoff_a": (["+3V3_PSU", "+5V_PSU", "+5V_RF_PSU"], JACKS), "auxvaux_a": (["VAUX"], ["D8"]),
+    "usbbuck_a": (["NetC21_2", "+3V3_USB"], ["U13"]), "ledd1_a": (["NetD1_A", "NetD1_K"], ["D1"]),
+    "en5_b": (["EN_5V", "G_5V"], ["U1"]), "dis5_b": (["DIS_5V", "OV1_5V", "OV2_5V"], ["D14"]),
+    "enoff_b": ([n for n in EN + G if n not in ("EN_5V", "G_5V")], ["U1"]),
+    "cantx_b": (["CAN_TX"], ["U6"]), "cans_b": (["CAN_S"], ["U1"]), "canback_b": (["CAN_RX", "CAN_H", "CAN_L", "CAN_SPI_MISO"], ["U2", "U6"]),
+    "adc5_b": (["ADC_5V", "ST_5V", "PICO_ST_5V"], ["R52", "U5"]),
+    "picoswd_b": (["PICO_SWCLK", "PICO_SWDIO", "SWCLK", "SWDIO"], ["U1"]), "picouart_b": (UART[:2], ["U1"]),
+    "picospi_b": (SPI[:4], ["U1"]), "picopower_b": (["EN_3V3", "ADC_3V3"], ["U1"]),
     "ovp_a": (TGT, ["U3", "U5", "U7", "U8"]), "ovp_b": (OV, ["U3", "U5", "U7", "U8"]),
     "rail_a": (TGT, ["U3", "U5", "U7", "U8"]), "rail_b": (EN + G + DIS + OV, ["U1"]),
     "dip_a": (TGT, ["U3", "U5", "U7", "U8"]), "dip_b": (DIS + OV, ["SW1"]),
@@ -45,14 +55,14 @@ SHOTS = {       # name: (nets, parts the light starts from)
                            "ADC_3V3", "ADC_5V", "ADC_12V", "PICO_ST_3V3", "PICO_ST_5V"] + UART[:2] + SWD, ["U1"]),
     "adc_a": (["+3V3_TGT", "+5V_TGT", "+12V_TGT"], ["U3", "U5", "U8"]),
     "adc_b": (["ADC_3V3", "ADC_5V", "ADC_12V", "ST_3V3", "ST_5V", "PICO_ST_3V3", "PICO_ST_5V"], ["R50", "R52", "R54", "U3", "U5"]),
-    "can_b": (SPI + ["CAN_TX", "CAN_RX", "CAN_H", "CAN_L"], ["U1"]),
+    "can_b": (SPI + ["CAN_TX", "CAN_RX", "CAN_H", "CAN_L", "CAN_S"], ["U1"]),
     "led_a": (["+VBUS", "NetD1_A", "NetD1_K"], ["U1"]), "led_b": (UART, ["U1"]),
     "live_a": (PSU + LIM + TGT, JACKS), "live_b": (SPI + SWD + ["PICO_SWCLK", "PICO_SWDIO", "PICO_SWO", "PICO_MCU_RESET",
                                                                    "CAN_TX", "CAN_RX", "CAN_H", "CAN_L"] + EN, ["U1"]),
 }
 
 
-def main(path, out, height=2048):
+def main(path, out, only=None, height=2048):
     q = pcb.Pcb(path)
     lo, hi = q.outline.min(0), q.outline.max(0)
     S = height / (hi - lo).max()
@@ -66,6 +76,8 @@ def main(path, out, height=2048):
         return int((x - lo[0]) * S * 8), int((H - (y - lo[1]) * S) * 8)
 
     for shot, (nets, starts) in SHOTS.items():
+        if only and shot != only:
+            continue
         want = {ident[n] for n in nets}
         assert len(want) == len(nets), shot
         # graph: track ends per net, pads, and hops across parts
@@ -147,6 +159,8 @@ def main(path, out, height=2048):
             cv2.imwrite(str(out / f"{shot}_{side}.png"), np.clip(dist * 100, 0, 65535).astype(np.uint16))
         print(shot, f"{max(far.values()):.0f} mm")
 
+    if only:
+        return
     # the four copper layers, RGBA: copper in red, board outline minus holes in alpha
     import cairosvg
     from gerbonara import GerberFile
@@ -165,4 +179,4 @@ def main(path, out, height=2048):
         cv2.imwrite(str(out / f"L{n}.png"), cv2.merge([cu, cu, cu, body]))
 
 
-main(*sys.argv[1:3])
+main(*sys.argv[1:4])
