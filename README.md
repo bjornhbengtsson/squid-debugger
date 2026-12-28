@@ -15,12 +15,6 @@ Each rail is switched (TPS2121), limited to 0.9 A (TPS259621), over-voltage prot
 USB fallback supply for 3.3 V and 5 V
 4-layer board, 161 parts
 
-## BOM and ordering
-
-- [`design/V1_ORDERING.md`](design/V1_ORDERING.md): what to buy and where, with the JLCPCB order settings
-- Order lists, parts for 2 boards plus spares: [`DigiKey`](design/V1_ORDER_DIGIKEY.csv), [`Mouser`](design/V1_ORDER_MOUSER.csv), [`LCSC`](design/V1_ORDER_LCSC.csv)
-- [`fab/`](fab/): Gerber and drill files for the board order
-
 ## Debugging process
 
 Follow the [bench procedure](docs/07-bench-procedure.md): connecting a board on the bench or in a powered stack, the CAN terminator, first power-up, cable and adapter wiring, and troubleshooting.
@@ -120,6 +114,12 @@ Mostly it is the resistors and capacitors around the power chips that tune them 
 - **Off-by-default switching.** Each rail stays off until the Pico or the DIP switch turns it on. A pull-up resistor holds the mux disabled through a dual diode, and a transistor (or the switch) releases it by pulling that line to ground.
 - **Voltage monitoring.** Three dividers bring the 3.3 V, 5 V and 12 V outputs down to the Pico's ADC range (measures voltage in firmware).
 - **Protection and signal parts.** Four TVS diodes on the jacks and six series resistors on the debug lines.
+
+## BOM and ordering
+
+- [`design/V1_ORDERING.md`](design/V1_ORDERING.md): what to buy and where, with the JLCPCB order settings
+- Order lists, parts for 2 boards plus spares: [`DigiKey`](design/V1_ORDER_DIGIKEY.csv), [`Mouser`](design/V1_ORDER_MOUSER.csv), [`LCSC`](design/V1_ORDER_LCSC.csv)
+- [`fab/`](fab/): Gerber and drill files for the board order
 
 ## Documentation
 
